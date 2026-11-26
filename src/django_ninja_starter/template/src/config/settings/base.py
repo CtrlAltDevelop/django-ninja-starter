@@ -969,6 +969,8 @@ APP_TRANSPORTS = {
     "apps.club": CLUB_TRANSPORTS,
     "apps.webhooks": WEBHOOKS_TRANSPORTS,
     "apps.files": FILES_TRANSPORTS,
+    # Always installed, through `api_registry.json`.
+    "apps.audit": ("rest", "graph", "grpc"),
 }
 
 # How often one caller may ask, whichever endpoint they are asking. A correct
