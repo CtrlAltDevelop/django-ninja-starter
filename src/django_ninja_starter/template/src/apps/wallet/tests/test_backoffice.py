@@ -168,3 +168,23 @@ def test_an_empty_wallet_closes_and_stays_closed(alice: Any, cash: PaymentMethod
 def test_a_status_that_is_not_one_is_refused(funded: Any) -> None:
     with pytest.raises(WalletError, match="not a wallet status"):
         wallet_service.set_wallet_status(_wallet(funded).pk, "asleep")
+
+
+def test_back_office_actions_land_in_the_audit_log(funded: Any, operator: Any) -> None:
+    from apps.audit.models import AuditEntry
+
+    for _ in range(2):  # the replay is not a second adjustment
+        wallet_service.adjust(
+            funded,
+            kind=str(EntryKind.BONUS),
+            amount=Decimal("10"),
+            reference="adjustment:audited",
+            reason="Goodwill",
+            by=operator,
+        )
+    wallet_service.set_wallet_status(_wallet(funded).pk, str(WalletStatus.FROZEN), by=operator)
+
+    rows = list(AuditEntry.objects.filter(actor=operator).order_by("created_at"))
+    assert [row.action for row in rows] == ["adjust", "set_status"]
+    assert rows[0].target_model == "wallet.walletentry"
+    assert rows[1].changes == {"status": [str(WalletStatus.ACTIVE), str(WalletStatus.FROZEN)]}

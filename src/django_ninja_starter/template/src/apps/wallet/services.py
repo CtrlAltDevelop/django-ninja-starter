@@ -61,6 +61,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import OuterRef, Subquery
 from django.utils import timezone
 
+from apps.audit.services import record
 from apps.wallet import gateways, signals
 from apps.wallet.balances import Balance, balance_of
 from apps.wallet.catalog import Applies, ExchangeRate, PaymentMethod
@@ -875,6 +876,7 @@ class WalletService:
                 raise InvalidTransition(
                     f"A {entry.get_status_display().lower()} entry cannot expire."
                 )
+            previous = entry.status
             entry.status = str(EntryStatus.EXPIRED)
             fields = ["status"]
             note = {
@@ -885,6 +887,7 @@ class WalletService:
                 entry.metadata = {**entry.metadata, **note}
                 fields.append("metadata")
             entry.save(update_fields=fields)
+            record(by, "expire", entry, {"status": [previous, entry.status]})
             signals.announce(signals.entry_expired, entry=entry_payload(entry, staff=True))
             return entry_payload(entry)
 
@@ -959,14 +962,24 @@ class WalletService:
         metadata: dict[str, Any] = {"reason": reason}
         if getattr(by, "pk", None):
             metadata["adjusted_by"] = str(by.pk)
-        return self._record_system(
-            user,
-            kind=kind,
-            amount=amount,
-            reference=reference,
-            description=reason,
-            metadata=metadata,
-        )
+        with transaction.atomic():
+            replay = self._existing(self.wallet_for(user), reference) is not None
+            adjusted = self._record_system(
+                user,
+                kind=kind,
+                amount=amount,
+                reference=reference,
+                description=reason,
+                metadata=metadata,
+            )
+            if not replay:
+                record(
+                    by,
+                    "adjust",
+                    WalletEntry.objects.get(pk=adjusted["id"]),
+                    {"kind": kind, "amount": str(amount), "reason": reason},
+                )
+        return adjusted
 
     def pay(
         self,
@@ -1184,6 +1197,7 @@ class WalletService:
                     )
             locked.status = status
             locked.save(update_fields=["status", "updated_at"])
+            record(by, "set_status", locked, {"status": [previous, status]})
             change = {
                 "id": locked.pk,
                 "status": status,
@@ -1265,6 +1279,7 @@ class WalletService:
             entry.reviewed_at = timezone.now()
             entry.review_note = note
             entry.save(update_fields=["approval", "reviewed_by", "reviewed_at", "review_note"])
+            record(by, "approve", entry, {"approval": ["requested", "approved"]})
             signals.announce(signals.entry_approved, entry=entry_payload(entry, staff=True))
 
             rail = entry.payment_method.spec if entry.payment_method_id else None
@@ -1403,6 +1418,7 @@ class WalletService:
                 entry.status = str(EntryStatus.CANCELLED)
                 fields.append("status")
             entry.save(update_fields=fields)
+            record(by, "reject", entry, {"approval": ["requested", "rejected"]})
             signals.announce(signals.entry_rejected, entry=entry_payload(entry, staff=True))
             if cancelled:
                 signals.announce(signals.entry_cancelled, entry=entry_payload(entry, staff=True))
@@ -1519,9 +1535,11 @@ class WalletService:
             metadata=metadata,
             counterparty=original,
         )
+        previous = original.status
         original.status = str(EntryStatus.REVERSED)
         original.metadata = {**original.metadata, "reversed_by": str(correction.pk)}
         original.save(update_fields=["status", "metadata"])
+        record(by, "reverse", original, {"status": [previous, original.status]})
         signals.announce(
             signals.entry_reversed,
             entry=entry_payload(original, staff=True),
@@ -2011,6 +2029,7 @@ class WalletService:
                 self._check_wallet(locked, entry.direction)
                 self._check_funds(locked, entry.amount, already_held=entry.amount)
 
+            previous = entry.status
             entry.status = status
             fields = ["status"]
             if external_reference:
@@ -2021,6 +2040,7 @@ class WalletService:
                 entry.metadata = {**entry.metadata, **note}
                 fields.append("metadata")
             entry.save(update_fields=fields)
+            record(by or user, "set_status", entry, {"status": [previous, status]})
             signals.announce(signals.STATUS_SIGNALS[status], entry=entry_payload(entry, staff=True))
             return entry_payload(entry)
 
