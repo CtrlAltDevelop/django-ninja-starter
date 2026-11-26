@@ -43,6 +43,7 @@ def build_apis() -> dict[str, NinjaAPI]:
             *credential_routes,
             *settings.CLUB_ROUTERS,
             *settings.CMS_ROUTERS,
+            *settings.FLAGS_ROUTERS,
             *settings.NOTIFICATIONS_ROUTERS,
             *settings.SHOP_ROUTERS,
             *settings.SUPPORT_ROUTERS,

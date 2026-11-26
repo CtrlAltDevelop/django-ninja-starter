@@ -758,6 +758,30 @@ CLUB_JOIN_ON_SIGNUP = os.getenv("DJANGO_CLUB_JOIN_ON_SIGNUP", "").strip()
 CLUB_PAGE_SIZE = int(os.getenv("DJANGO_CLUB_PAGE_SIZE", "50"))
 CLUB_MAX_PAGE_SIZE = int(os.getenv("DJANGO_CLUB_MAX_PAGE_SIZE", "200"))
 
+# The feature flags app. Optional the same way the others are: naming it
+# installs its two tables, its routes and its admin. `apps.flags.is_enabled`
+# answers False in a project that does not name it, so other apps may call it.
+FLAGS_ENABLED = os.getenv("DJANGO_FLAGS_ENABLED", "false").lower() == "true"
+FLAGS_APP = "apps.flags.apps.FlagsConfig"
+FLAGS_INSTALLED_APPS = [FLAGS_APP] if FLAGS_ENABLED else []
+FLAGS_TRANSPORTS = app_transports("flags", ("rest", "graph", "grpc")) if FLAGS_ENABLED else ()
+FLAGS_ROUTERS = (
+    [
+        {
+            "prefix": "/flags",
+            "router": "apps.flags.rest.router",
+            "tag": "Feature flags",
+            "description": (
+                "Feature flags: a global switch, per-account overrides and a "
+                "percentage rollout. `/flags/me` is every flag evaluated for the "
+                "caller; everything else is for staff."
+            ),
+        }
+    ]
+    if "rest" in FLAGS_TRANSPORTS
+    else []
+)
+
 # The support app. Optional the same way the CMS, the notifications and the shop
 # are: naming it installs its tables, its routes, its admin and its socket, and
 # a project that does not name it never imports the package.
@@ -971,6 +995,7 @@ APP_TRANSPORTS = {
     "apps.files": FILES_TRANSPORTS,
     # Always installed, through `api_registry.json`.
     "apps.audit": ("rest", "graph", "grpc"),
+    "apps.flags": FLAGS_TRANSPORTS,
 }
 
 # How often one caller may ask, whichever endpoint they are asking. A correct
@@ -1085,6 +1110,7 @@ INSTALLED_APPS = [
     *CLUB_INSTALLED_APPS,
     *WEBHOOKS_INSTALLED_APPS,
     *FILES_INSTALLED_APPS,
+    *FLAGS_INSTALLED_APPS,
     # The transports beside REST. Both are installed whether or not they are
     # published: `generateproto` and the schema check have to be able to run in a
     # deployment that serves neither.

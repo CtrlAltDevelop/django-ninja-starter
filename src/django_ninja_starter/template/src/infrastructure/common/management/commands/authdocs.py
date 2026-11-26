@@ -49,6 +49,7 @@ PROJECT_LABELS = frozenset(
         "cms",
         "club",
         "files",
+        "flags",
         "notifications",
         "shop",
         "support",

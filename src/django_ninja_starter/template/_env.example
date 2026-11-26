@@ -231,6 +231,10 @@ DJANGO_CLUB_ENABLED=false
 DJANGO_CLUB_JOIN_ON_SIGNUP=
 DJANGO_CLUB_PAGE_SIZE=50
 DJANGO_CLUB_MAX_PAGE_SIZE=200
+# Feature flags: a global switch, per-account overrides and a percentage
+# rollout. `apps.flags.is_enabled(key, user)` answers False while this is off.
+DJANGO_FLAGS_ENABLED=false
+# DJANGO_FLAGS_TRANSPORTS=rest,graph,grpc
 # The two transports beside REST. These decide which doors are open, never what
 # is behind them.
 DJANGO_GRAPHQL_ENABLED=true
