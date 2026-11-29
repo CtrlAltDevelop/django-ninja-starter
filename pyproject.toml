@@ -74,6 +74,10 @@ dev = [
   "redis>=5.0,<9.0",
   "fakeredis>=2.26,<3.0",
   "mypy-protobuf>=3.6",
+  # protoc's output carries its version and `protos --check` compares bytes, so
+  # the committed stubs only match when everyone generates with this release.
+  # Bump it together with a `manage.py protos` run.
+  "grpcio-tools==1.84.0",
   "ruff>=0.11",
   "strawberry-graphql-django>=0.88,<1.0",
   "twine>=6.0",
