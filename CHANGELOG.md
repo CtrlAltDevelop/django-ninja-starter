@@ -4,6 +4,34 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-11-26
+
+### Added
+
+- **`apps.audit`: an append-only audit log.** Who changed what and when (actor,
+  action, target, JSON diff, request IP), readable by staff over REST, GraphQL and
+  gRPC and never editable on any transport. Shop orders and wallet back-office
+  changes write entries. Always installed.
+- **`apps.files`: owned file uploads** (`DJANGO_FILES_ENABLED`). Django's storage
+  API, local or S3; sniffed content types, random storage names, owner-or-staff
+  access. Shares its validation with support attachments.
+- **`apps.webhooks`: signed outgoing webhooks** (`DJANGO_WEBHOOKS_ENABLED`).
+  Per-endpoint secrets, HMAC-SHA256 signatures, retries with exponential backoff
+  through `manage.py webhooks_deliver`, every attempt recorded, and private,
+  loopback and link-local targets refused at send time.
+- **`apps.flags`: feature flags** (`DJANGO_FLAGS_ENABLED`). A global switch,
+  per-account overrides and a stable percentage rollout; `is_enabled(key, user)`
+  is cached and invalidated on save.
+
+### Changed
+
+- **Relicensed from MIT to AGPL-3.0-only.** Releases from 2.2.0 on are under the
+  GNU Affero General Public License v3; earlier releases keep their MIT license.
+- **Releases publish from this repository's own workflow.** PyPI's
+  trusted publishing rejects the shared reusable publish workflow with
+  `invalid-publisher`, so the build and publish jobs live in `release.yml`, still run by
+  publishing a GitHub Release.
+
 ## [2.1.1] - 2026-10-15
 
 ### Changed

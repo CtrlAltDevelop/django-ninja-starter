@@ -21,9 +21,9 @@ alone is enough.
 1. Generates `example-api` with the packaged generator.
 2. Copies `env.example` in as the project's `.env` — four login methods, four
    second factors, four social providers and all three token modes installed
-   with `rotation` issuing, plus all six feature apps the template ships: the
+   with `rotation` issuing, plus all seven feature apps the template ships: the
    **CMS**, **notifications**, the **shop**, the **support desk**, the
-   **wallet** and the **club**.
+   **wallet**, the **club** and **feature flags**.
 3. Runs the project's own `manage.py startapi notes --api-version v1` and `v2`,
    then copies `notes/` over the scaffolding it wrote.
 4. Runs `migrate`, so `make serve` inside the built project serves the API —
@@ -58,15 +58,16 @@ tour runs them:
 | 10 | A support desk | `apps.support` | One conversation from both sides: a ticket, a queue, a staff-only note, and then the same thing live over a socket |
 | 11 | A wallet | `apps.wallet` | Every wallet route: configured payment methods, a priced deposit a signed webhook settles or fails, requests applied and refused, a payout cancelled, a free transfer, a chargeback the rail signs for, and a balance that survives being archived |
 | 12 | A club | `apps.club` | A ladder, and missions nobody claims: a welcome paid on joining, then a sign-in, an order and a deposit each paying XP without the client reporting any of them, a replayed settlement paying nothing, and a ledger that adds up to the level |
-| 13 | One-time code by email | `auth_email_code` | Ticket to the client, code to the inbox, neither alone a login |
-| 14 | One-time code by SMS | `auth_sms_code` | The same two steps over a phone number and no address at all |
-| 15 | Magic link | `auth_magic_link` | One emailed link, good exactly once |
-| 16 | Second factors | `auth_twofactor` | TOTP, SMS, email and recovery codes, enrolled and then used to log in |
-| 17 | Token mode | `oauth_core`, `oauth_rotation` | Sessions, refresh, ending another session, revoking your own |
-| 18 | Social sign-in | `oauth_google`, `oauth_apple`, `oauth_microsoft`, `oauth_github` | The start half of all four redirects |
-| 19 | What was recorded | `auth_core`, `oauth_core` | The audit rows all of the above left, and the JWT claims |
-| 20 | The document all of that produced | `config.api` | Both OpenAPI schemas, group by group |
-| 21 | The admin, every app of it | all apps | Every model any installed app registered, opened as a superuser |
+| 13 | Feature flags | `apps.flags` | Members refused the staff routes, a 50% rollout, a pin that beats it, every flag evaluated for the caller, and a deleted flag that answers off |
+| 14 | One-time code by email | `auth_email_code` | Ticket to the client, code to the inbox, neither alone a login |
+| 15 | One-time code by SMS | `auth_sms_code` | The same two steps over a phone number and no address at all |
+| 16 | Magic link | `auth_magic_link` | One emailed link, good exactly once |
+| 17 | Second factors | `auth_twofactor` | TOTP, SMS, email and recovery codes, enrolled and then used to log in |
+| 18 | Token mode | `oauth_core`, `oauth_rotation` | Sessions, refresh, ending another session, revoking your own |
+| 19 | Social sign-in | `oauth_google`, `oauth_apple`, `oauth_microsoft`, `oauth_github` | The start half of all four redirects |
+| 20 | What was recorded | `auth_core`, `oauth_core` | The audit rows all of the above left, and the JWT claims |
+| 21 | The document all of that produced | `config.api` | Both OpenAPI schemas, group by group |
+| 22 | The admin, every app of it | all apps | Every model any installed app registered, opened as a superuser |
 
 The rest of this section is what each one calls, and the property it is there to
 demonstrate. Every path below is printed by the tour, and is the path a real
@@ -375,6 +376,19 @@ against the club's router, as the wallet and support ones do.
 | `POST /api/v1/club/leave`, then `join` | The history stays, and coming back picks the ladder up where it was left |
 | `POST /api/v1/club/missions/first-order/claim` | A **404**. No transport lets a client claim a mission |
 
+### Feature flags — `apps.flags`
+
+A switch, a pin for one account, and a percentage rollout. The section ends by
+checking it called every route the flags router publishes.
+
+| Call | What it shows |
+| --- | --- |
+| `GET /api/v1/flags/`, `PUT …/new-checkout` as a member | A **403**: managing flags is staff work |
+| `PUT /api/v1/flags/new-checkout`, `…/dark-mode` | Staff create a 50% rollout and a flag that is off |
+| `PUT /api/v1/flags/dark-mode/overrides/{id}` | A pin beats the switch and the rollout; `null` clears it |
+| `GET /api/v1/flags/me` | Every flag evaluated for the caller, matching `is_enabled()` |
+| `DELETE /api/v1/flags/dark-mode` | A deleted flag answers off |
+
 ### A feature app of your own — `apps.notes`
 
 The app `build.py` adds, and the only one here that the starter does not ship.
@@ -462,16 +476,17 @@ An app that is not enabled is not skipped silently: the CMS, notification, shop,
 support, wallet and club sections still print their heading and say which variable
 would have turned them on.
 
-## The six feature apps that ship
+## The seven feature apps that ship
 
-`cms/`, `notifications/`, `shop/`, `support/`, `wallet/` and `club/` are not in this
+`cms/`, `notifications/`, `shop/`, `support/`, `wallet/`, `club/` and `flags/` are not in this
 directory. They come out of the generator inside every project it writes, and the
 `.env` above is the whole of what turns them on — which is the property worth
 seeing, so the tour reads their settings back before it calls them. Their full
 reference is [`docs/cms.md`](../docs/cms.md),
 [`docs/notifications.md`](../docs/notifications.md),
 [`docs/shop.md`](../docs/shop.md), [`docs/support.md`](../docs/support.md),
-[`docs/wallet.md`](../docs/wallet.md) and [`docs/club.md`](../docs/club.md).
+[`docs/wallet.md`](../docs/wallet.md), [`docs/club.md`](../docs/club.md) and
+[`docs/flags.md`](../docs/flags.md).
 
 ## The notes app
 

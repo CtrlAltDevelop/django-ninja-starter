@@ -7,6 +7,13 @@
         "router": "infrastructure.common.rest.api.router",
         "tag": "Health",
         "description": "Liveness and readiness probes, for a load balancer and an orchestrator. Public, so a probe needs no credential."
+      },
+      {
+        "app_config": "apps.audit.apps.AuditConfig",
+        "prefix": "/audit",
+        "router": "apps.audit.rest.router",
+        "tag": "Audit",
+        "description": "Append-only record of who changed what and when. Staff read it; nothing writes it over the API."
       }
     ]
   }

@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package config.audit;
+
+import "google/protobuf/struct.proto";
+
+service AuditController {
+    rpc ListEntries(ListEntriesRequest) returns (EntryList) {}
+}
+
+message Entry {
+    string id = 1;
+    string actor_id = 2;
+    string action = 3;
+    string target_model = 4;
+    string target_id = 5;
+    google.protobuf.Struct changes = 6;
+    string ip = 7;
+    string created_at = 8;
+}
+
+message EntryList {
+    repeated Entry entries = 1;
+    int32 count = 2;
+}
+
+message ListEntriesRequest {
+    string actor_id = 1;
+    string target_model = 2;
+    string target_id = 3;
+    string since = 4;
+    string until = 5;
+    int32 limit = 6;
+    int32 offset = 7;
+}
+

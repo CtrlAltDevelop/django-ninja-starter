@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package config.flags;
+
+import "google/protobuf/empty.proto";
+
+service FlagController {
+    rpc DeleteFlag(DeleteFlagRequest) returns (DeleteFlagResult) {}
+    rpc ListFlags(google.protobuf.Empty) returns (FlagList) {}
+    rpc MyFlags(google.protobuf.Empty) returns (EvaluatedFlagList) {}
+    rpc SaveFlag(SaveFlagRequest) returns (FlagResult) {}
+    rpc SetOverride(SetOverrideRequest) returns (OverrideResult) {}
+}
+
+message DeleteFlagRequest {
+    string key = 1;
+}
+
+message DeleteFlagResult {
+    bool deleted = 1;
+}
+
+message EvaluatedFlag {
+    string key = 1;
+    bool enabled = 2;
+}
+
+message EvaluatedFlagList {
+    repeated EvaluatedFlag flags = 1;
+}
+
+message Flag {
+    string key = 1;
+    string description = 2;
+    bool is_enabled = 3;
+    int32 rollout_percentage = 4;
+    repeated FlagOverride overrides = 5;
+}
+
+message FlagList {
+    repeated Flag flags = 1;
+}
+
+message FlagOverride {
+    string user_id = 1;
+    bool is_enabled = 2;
+}
+
+message FlagResult {
+    Flag flag = 1;
+}
+
+message OverrideResult {
+    Flag flag = 1;
+}
+
+message SaveFlagRequest {
+    string key = 1;
+    string description = 2;
+    bool is_enabled = 3;
+    int32 rollout_percentage = 4;
+}
+
+message SetOverrideRequest {
+    string key = 1;
+    string user_id = 2;
+    bool enabled = 3;
+    bool clear = 4;
+}
+

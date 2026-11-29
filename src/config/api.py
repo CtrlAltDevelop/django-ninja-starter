@@ -43,10 +43,13 @@ def build_apis() -> dict[str, NinjaAPI]:
             *credential_routes,
             *settings.CLUB_ROUTERS,
             *settings.CMS_ROUTERS,
+            *settings.FLAGS_ROUTERS,
             *settings.NOTIFICATIONS_ROUTERS,
             *settings.SHOP_ROUTERS,
             *settings.SUPPORT_ROUTERS,
             *settings.WALLET_ROUTERS,
+            *settings.WEBHOOKS_ROUTERS,
+            *settings.FILES_ROUTERS,
         ]
         guarded = {id(route["router"]) for route in credential_routes}
         api = EnvelopeAPI(

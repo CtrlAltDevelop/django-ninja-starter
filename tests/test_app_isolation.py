@@ -38,7 +38,7 @@ BASE_ENV = {
 METHODS = ["password", "email_code", "sms_code", "magic_link"]
 #: The optional apps, each of which has to install, work and be removable on its
 #: own. Adding an app here is what gives it isolation coverage.
-FEATURE_APPS = ["cms", "club", "notifications", "shop", "support", "wallet"]
+FEATURE_APPS = ["cms", "club", "files", "flags", "notifications", "shop", "support", "wallet"]
 TOKEN_MODES = ["sliding", "session", "rotation"]
 PROVIDERS = {
     "google": {
@@ -418,6 +418,8 @@ def _admin_page(environment: dict[str, str], database: Path) -> dict[str, list[s
 ADMIN_SECTIONS = {
     "cms": "Content",
     "club": "Club",
+    "files": "Files",
+    "flags": None,
     "notifications": "Notifications",
     "shop": "Shop",
     "support": "Support",
@@ -431,7 +433,7 @@ def test_the_admin_front_page_renders_with_nothing_enabled(tmp_path: Path) -> No
     drawn = _admin_page({}, tmp_path / "db.sqlite3")
 
     assert "Overview" in drawn["groups"]
-    for section in ADMIN_SECTIONS.values():
+    for section in filter(None, ADMIN_SECTIONS.values()):
         assert section not in drawn["sections"], section
 
 
@@ -445,7 +447,8 @@ def test_a_feature_app_brings_its_own_admin_and_only_its_own(app: str, tmp_path:
     """
     drawn = _admin_page({_enabled(app): "true"}, tmp_path / "db.sqlite3")
 
-    assert ADMIN_SECTIONS[app] in drawn["sections"], f"enabling {app} contributed no section"
+    if ADMIN_SECTIONS[app] is not None:
+        assert ADMIN_SECTIONS[app] in drawn["sections"], f"enabling {app} contributed no section"
     for other, section in ADMIN_SECTIONS.items():
-        if other != app:
+        if other != app and section is not None:
             assert section not in drawn["sections"], f"enabling {app} drew {other}'s section"

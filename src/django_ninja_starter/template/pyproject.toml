@@ -35,6 +35,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The S3 backend for DJANGO_STORAGE_BACKEND=s3.
+s3 = ["django-storages[s3]>=1.14,<2.0"]
 # Social sign-in, for talking to the providers.
 oauth = ["httpx>=0.28,<1.0"]
 # The challenge store that survives a restart and reaches every worker.
@@ -55,6 +57,10 @@ dev = [
   # Type stubs for the generated protobuf messages, so a misspelled field is a
   # type error rather than an AttributeError raised while answering a call.
   "mypy-protobuf>=3.6",
+  # protoc's output carries its version and `protos --check` compares bytes, so
+  # the committed stubs only match when everyone generates with this release.
+  # Bump it together with a `manage.py protos` run.
+  "grpcio-tools==1.84.0",
   "pytest>=8.3",
   "pytest-cov>=6.0",
   "pytest-django>=4.11",

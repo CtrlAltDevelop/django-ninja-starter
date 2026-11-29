@@ -36,6 +36,7 @@ REPORTED_KEYS = (
     "support",
     "wallet",
     "club",
+    "flags",
     "socket",
 )
 
@@ -79,6 +80,7 @@ def test_the_example_project_has_every_app_on(example_project: Path) -> None:
     assert reported["support"] == "on"
     assert reported["wallet"] == "on"
     assert reported["club"] == "on"
+    assert reported["flags"] == "on"
     assert reported["socket"] == "/ws/notifications,/ws/support"
 
 
@@ -98,6 +100,7 @@ print("shop=" + ("on" if settings.SHOP_ENABLED else "off"))
 print("support=" + ("on" if settings.SUPPORT_ENABLED else "off"))
 print("wallet=" + ("on" if settings.WALLET_ENABLED else "off"))
 print("club=" + ("on" if settings.CLUB_ENABLED else "off"))
+print("flags=" + ("on" if settings.FLAGS_ENABLED else "off"))
 print("socket=" + ",".join(path for path, _ in websocket_routes()))
 """
 
@@ -220,6 +223,9 @@ def test_the_walkthrough_visits_every_app(example_project: Path) -> None:
     club = re.search(r"toured (\d+) of (\d+) club endpoints", result.stdout)
     assert club is not None, "the club section printed no coverage line"
     assert club.group(1) == club.group(2), result.stdout
+    flags = re.search(r"toured (\d+) of (\d+) flags endpoints", result.stdout)
+    assert flags is not None, "the flags section printed no coverage line"
+    assert flags.group(1) == flags.group(2), result.stdout
     assert "admin pages opened" in result.stdout, "the admin was not toured"
 
 

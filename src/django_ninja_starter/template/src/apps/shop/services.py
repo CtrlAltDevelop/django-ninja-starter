@@ -34,6 +34,7 @@ from django.db.models import Count, F, Q, QuerySet, Value
 from django.db.models.functions import Greatest
 from django.utils import timezone
 
+from apps.audit.services import record
 from apps.shop import options, signals
 from apps.shop.attributes import AttributeType, normalize_value
 from apps.shop.models import (
@@ -1015,6 +1016,7 @@ class ShopService:
             OrderEvent.objects.create(
                 order=order, status=OrderStatus.PENDING, note="Placed.", actor=user
             )
+            record(user, "create", order, {"status": [None, str(OrderStatus.PENDING)]})
             cart.items.all().delete()
         return order
 
@@ -1087,6 +1089,12 @@ class ShopService:
             )
             locked.status = OrderStatus.PAID
             locked.save(update_fields=["status", "updated_at"])
+            record(
+                actor,
+                "settle",
+                locked,
+                {"status": [str(OrderStatus.PENDING), str(OrderStatus.PAID)]},
+            )
             OrderEvent.objects.create(
                 order=locked,
                 status=OrderStatus.PAID,
@@ -1185,6 +1193,7 @@ class ShopService:
                 note=f"Payment attempt refused{f': {reason}' if reason else ''}."[:300],
                 actor=actor,
             )
+            record(actor, "reject_payment", locked, {"payment": ["pending", "failed"]})
         return locked
 
     def confirm_payment(self, user: Any, number: str, *, reference: str = "") -> Order:
@@ -1226,6 +1235,12 @@ class ShopService:
                 status=OrderStatus.CANCELLED,
                 note="Cancelled by the shopper.",
                 actor=user,
+            )
+            record(
+                user,
+                "cancel",
+                order,
+                {"status": [str(OrderStatus.PENDING), str(OrderStatus.CANCELLED)]},
             )
         return order
 
@@ -1291,8 +1306,10 @@ class ShopService:
                 locked.tracking_number = tracking_number or locked.tracking_number
                 locked.tracking_url = tracking_url or locked.tracking_url
                 changed += ["shipped_at", "carrier", "tracking_number", "tracking_url"]
+            previous = str(locked.status)
             locked.status = wanted
             locked.save(update_fields=changed)
+            record(actor, "set_status", locked, {"status": [previous, wanted]})
             OrderEvent.objects.create(order=locked, status=wanted, note=note[:300], actor=actor)
         return locked
 

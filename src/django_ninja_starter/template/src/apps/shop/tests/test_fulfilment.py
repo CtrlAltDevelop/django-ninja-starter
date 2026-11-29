@@ -207,3 +207,19 @@ class TestWhatTheShopperSees:
     def test_the_amount_collected_is_read_off_the_payments(self, paid: Order) -> None:
         assert paid.paid_amount == Decimal(str(paid.total))
         assert Payment.objects.filter(order=paid, status=PaymentStatus.SUCCEEDED).count() == 1
+
+
+def test_every_status_change_lands_in_the_audit_log(paid: Order) -> None:
+    from apps.audit.models import AuditEntry
+
+    shop_service.start_processing(paid)
+
+    trail = AuditEntry.objects.filter(target_model="shop.order", target_id=str(paid.pk))
+    assert list(trail.order_by("created_at").values_list("action", flat=True)) == [
+        "create",
+        "settle",
+        "set_status",
+    ]
+    assert trail.get(action="set_status").changes == {
+        "status": [str(OrderStatus.PAID), str(OrderStatus.PROCESSING)]
+    }

@@ -4,10 +4,11 @@
     python examples/walkthrough.py
 
 Four login methods, four second factors, four social providers, a token mode,
-the accounts and health endpoints, all six feature apps the starter ships --
+the accounts and health endpoints, all seven feature apps the starter ships --
 the CMS, notifications with its socket, the shop from catalogue to settled
 invoice, the support desk from both sides of it, the wallet from an empty
-balance to a settled one, and the club paying for what the other apps did --
+balance to a settled one, the club paying for what the other apps did, feature
+flags from a rollout to a pin --
 the notes app you would write yourself, the audit
 trail, the generated OpenAPI documents, and every admin screen any of them
 registers. All of it printed as a transcript of the calls a real client would
@@ -525,6 +526,7 @@ def section_configuration() -> None:
     print(f"  support          {support}")
     print(f"  wallet           {'on' if settings.WALLET_ENABLED else 'off'}")
     print(f"  club             {'on' if settings.CLUB_ENABLED else 'off'}")
+    print(f"  flags            {'on' if settings.FLAGS_ENABLED else 'off'}")
     print()
     for app in settings.INSTALLED_APPS:
         marker = " " if app.startswith("django.contrib") else "•"
@@ -2995,9 +2997,99 @@ def _club_surface_covered(api: Api) -> None:
     print(f"  {DIM}│ toured {total} of {total} club endpoints{OFF}")
 
 
-def section_email_code(api: Api) -> None:
+def section_flags(api: Api) -> None:
+    """Feature flags: a switch, a pin for one account, and a rollout nobody can game."""
+    from django.apps import apps as django_apps
+    from django.conf import settings
+
+    if not settings.FLAGS_ENABLED or not django_apps.is_installed("apps.flags"):
+        heading(
+            13, "Feature flags", "apps.flags", "Not installed: DJANGO_FLAGS_ENABLED is not set."
+        )
+        return
+
+    from django.contrib.auth import get_user_model
+
+    from apps.flags import is_enabled
+
     heading(
         13,
+        "Feature flags",
+        "apps.flags",
+        "A global switch, a pin for one account, and a percentage rollout bucketed "
+        "by a stable hash. Staff manage them; every account reads its own answers.",
+    )
+
+    flora = get_user_model().objects.create_user(
+        username="flora", email="flora@example.com", is_staff=True
+    )
+    staff = desk_token(flora)
+    member = api.token
+
+    note("Managing flags is staff work. A member asking is refused, not ignored.")
+    api.get("/api/v1/flags/", expect=403, show=False)
+    api.put("/api/v1/flags/new-checkout", {"is_enabled": True}, expect=403, show=False)
+
+    note(
+        "An operator creates a flag that is on for half of everybody. Which half is "
+        "a hash of the account and the key, so it never changes between requests."
+    )
+    api.put(
+        "/api/v1/flags/new-checkout",
+        {"is_enabled": True, "rollout_percentage": 50, "description": "The new checkout."},
+        token=staff,
+    )
+    api.put("/api/v1/flags/dark-mode", {"is_enabled": False}, token=staff)
+    api.get("/api/v1/flags/new-checkout", token=staff)
+
+    note("A pin for one account beats the switch and the rollout, both ways.")
+    me = api.get("/api/v1/users/me", show=False)
+    api.put(f"/api/v1/flags/dark-mode/overrides/{me['id']}", {"enabled": True}, token=staff)
+
+    note("Every flag, evaluated for whoever is asking -- and only for them.")
+    mine = {row["key"]: row["enabled"] for row in api.get("/api/v1/flags/me", token=member)}
+    if mine["dark-mode"] is not True:
+        raise WalkthroughError("a pinned flag did not answer on for its account")
+    caller = get_user_model().objects.get(pk=me["id"])
+    if mine["new-checkout"] != is_enabled("new-checkout", caller):
+        raise WalkthroughError("the API and is_enabled() disagree")
+
+    note("Clearing the pin puts the flag's own rules back; deleting it makes it off.")
+    api.put(f"/api/v1/flags/dark-mode/overrides/{me['id']}", {"enabled": None}, token=staff)
+    api.get("/api/v1/flags/", token=staff, show=False)
+    api.delete("/api/v1/flags/dark-mode", token=staff)
+    if is_enabled("dark-mode", caller):
+        raise WalkthroughError("a deleted flag still answered on")
+
+    _flags_surface_covered(api)
+
+
+def _flags_surface_covered(api: Api) -> None:
+    """Assert the section above called every route the flags app publishes."""
+    from apps.flags.rest.v1 import router
+
+    missed: list[str] = []
+    total = 0
+    for path, view in router.path_operations.items():
+        literals = re.split(r"\{[^}]+\}", f"/api/v1/flags{path}")
+        pattern = re.compile("^" + "[^/]+".join(re.escape(part) for part in literals) + "$")
+        for operation in view.operations:
+            for method in operation.methods:
+                total += 1
+                if not any(
+                    seen_method == method and pattern.match(seen_path)
+                    for seen_method, seen_path in api.visited
+                ):
+                    missed.append(f"{method} /api/v1/flags{path}")
+
+    if missed:
+        raise WalkthroughError("the flags tour skipped " + ", ".join(sorted(missed)))
+    print(f"  {DIM}│ toured {total} of {total} flags endpoints{OFF}")
+
+
+def section_email_code(api: Api) -> None:
+    heading(
+        14,
         "One-time code by email",
         "auth_email_code",
         "No password at all: a ticket goes to the client, a code goes to the "
@@ -3043,7 +3135,7 @@ def section_email_code(api: Api) -> None:
 
 def section_sms_code(api: Api) -> None:
     heading(
-        14,
+        15,
         "One-time code by SMS",
         "auth_sms_code",
         "The same two steps over a phone number, which is the one identifier "
@@ -3060,7 +3152,7 @@ def section_sms_code(api: Api) -> None:
 
 def section_magic_link(api: Api) -> None:
     heading(
-        15,
+        16,
         "Magic link",
         "auth_magic_link",
         "One emailed link, good once. The client never sees a code: the token in "
@@ -3076,7 +3168,7 @@ def section_magic_link(api: Api) -> None:
 
 def section_twofactor(api: Api) -> None:
     heading(
-        16,
+        17,
         "Second factors",
         "auth_twofactor",
         "Four factors on one app. Enrolment is not real until a code confirms "
@@ -3168,7 +3260,7 @@ def section_tokens(api: Api) -> None:
 
     mode = settings.AUTH_TOKEN_MODE
     heading(
-        17,
+        18,
         f"Token mode: {mode}",
         "no token app" if mode == "none" else f"oauth_core, oauth_{mode}",
         "All three modes publish the same endpoints under /auth/token, so a "
@@ -3226,7 +3318,7 @@ def section_social(api: Api) -> None:
     from django.conf import settings
 
     heading(
-        18,
+        19,
         "Social sign-in",
         ", ".join(f"oauth_{name}" for name in settings.OAUTH_PROVIDERS),
         "Each provider mounts a start and a callback. Start is the half this "
@@ -3246,7 +3338,7 @@ def section_audit(api: Api) -> None:
     from infrastructure.oauth.core import jwt_tokens
 
     heading(
-        19,
+        20,
         "What was recorded",
         "auth_core, oauth_core",
         "Every step above left an audit row, and every credential above was a "
@@ -3276,7 +3368,7 @@ def section_audit(api: Api) -> None:
 
 def section_openapi(api: Api) -> None:
     heading(
-        20,
+        21,
         "The document all of that produced",
         "config.api",
         "One NinjaAPI per registered version, every enabled app's router "
@@ -3364,7 +3456,7 @@ def section_admin(api: Api) -> None:
     from django.urls import reverse
 
     heading(
-        21,
+        22,
         "The admin, every app of it",
         "all apps",
         "The API is half the project; the other half is the screen the people "
@@ -3554,6 +3646,7 @@ def tour() -> int:
         section_support(api)
         section_wallet(api)
         section_club(api)
+        section_flags(api)
         section_email_code(api)
         section_sms_code(api)
         section_magic_link(api)
