@@ -29,7 +29,17 @@ TEMPLATE_SAMPLE = ROOT / "src" / "django_ninja_starter" / "template" / "_env.exa
 EXAMPLE_SAMPLE = ROOT / "examples" / "env.example"
 SETTINGS = ROOT / "src" / "config" / "settings" / "base.py"
 
-FEATURE_APPS = ("CMS", "NOTIFICATIONS", "SHOP", "SUPPORT", "WALLET", "CLUB", "WEBHOOKS", "FILES", "FLAGS")
+FEATURE_APPS = (
+    "CMS",
+    "NOTIFICATIONS",
+    "SHOP",
+    "SUPPORT",
+    "WALLET",
+    "CLUB",
+    "WEBHOOKS",
+    "FILES",
+    "FLAGS",
+)
 
 
 def flag(sample: Path, app: str) -> str | None:
