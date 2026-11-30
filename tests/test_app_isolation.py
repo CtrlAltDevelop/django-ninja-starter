@@ -85,6 +85,8 @@ def _run(
         env={
             "PATH": os.environ.get("PATH", ""),
             "HOME": os.environ.get("HOME", ""),
+            # Windows cannot initialise Winsock (and so asyncio) without it.
+            **({"SYSTEMROOT": os.environ["SYSTEMROOT"]} if "SYSTEMROOT" in os.environ else {}),
             **BASE_ENV,
             **environment,
             "DJANGO_DB_NAME": str(database),
