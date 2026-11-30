@@ -85,8 +85,9 @@ def _run(
         env={
             "PATH": os.environ.get("PATH", ""),
             "HOME": os.environ.get("HOME", ""),
-            # Windows cannot initialise Winsock (and so asyncio) without it.
-            **({"SYSTEMROOT": os.environ["SYSTEMROOT"]} if "SYSTEMROOT" in os.environ else {}),
+            # Windows needs SYSTEMROOT for Winsock (and so asyncio), and SQLite needs a
+            # writable TEMP for the temporary files of a table rebuild.
+            **{key: os.environ[key] for key in ("SYSTEMROOT", "TEMP", "TMP") if key in os.environ},
             **BASE_ENV,
             **environment,
             "DJANGO_DB_NAME": str(database),
