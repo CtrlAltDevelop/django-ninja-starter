@@ -5,6 +5,7 @@ from django.contrib import admin
 from django.http import Http404, HttpRequest, HttpResponse
 from django.urls import path
 from django.views.decorators.csrf import csrf_exempt
+from django.views.generic import TemplateView
 from ninja.openapi.docs import Redoc
 from strawberry.django.views import AsyncGraphQLView
 
@@ -34,6 +35,7 @@ def api_redoc(request: HttpRequest, version: str = "") -> HttpResponse:
 
 
 urlpatterns = [
+    path("", TemplateView.as_view(template_name="landing/index.html"), name="landing"),
     path("admin/", admin.site.urls),
     path("api/docs", api_docs, name="api-docs"),
     path("api/redoc", api_redoc, name="api-redoc"),

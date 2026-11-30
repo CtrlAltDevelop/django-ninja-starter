@@ -1241,6 +1241,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# Files that ship with the project itself, such as the landing page's vendored
+# Three.js. Apps keep finding their own `static/` directories as before.
+STATICFILES_DIRS = [BASE_DIR / "src" / "static"]
 # Uploaded files, as opposed to files that ship with the code. Settings rather
 # than constants because the two differ per deployment more than almost anything
 # else here: a container mounts a volume, a platform points MEDIA_URL at a CDN,
