@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - 2026-11-30
+
+### Added
+
+- **A landing page.** In this repository, `/` now serves a page with a Three.js network globe, the opt-in
+  apps, the login methods, the four transports, a quick start and an FAQ. Three.js
+  0.170.0 is vendored under `src/static/vendor/three` rather than loaded from a CDN,
+  and `STATICFILES_DIRS` now includes `src/static`.
+- **The landing page on GitHub Pages.** `scripts/build_landing_site.py` renders the
+  same template without Django, and `.github/workflows/pages.yml` deploys it from
+  `main` to <https://ctrlaltdevelop.github.io/django-ninja-starter/>.
+
 ## [2.2.0] - 2026-11-26
 
 ### Added
