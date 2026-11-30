@@ -10,7 +10,7 @@ dynamic = ["version"]
 description = "A production-oriented Django Ninja API template and project generator"
 readme = "README.md"
 requires-python = ">=3.15"
-license = "AGPL-3.0-only"
+license = "MIT"
 keywords = [
   "django",
   "django-ninja",
