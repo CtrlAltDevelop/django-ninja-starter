@@ -15,8 +15,8 @@
 name: Release
 
 on:
-  release:
-    types: [published]
+  pull_request:
+    branches: [main]
 
 permissions: {}
 
@@ -33,7 +33,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       - name: Tag matches the package version
         run: |
           version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/django_ninja_starter/__init__.py)

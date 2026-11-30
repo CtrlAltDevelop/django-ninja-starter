@@ -5,14 +5,13 @@
 name: Pages
 
 on:
-  push:
+  pull_request:
     branches: [main]
     paths:
-      - src/templates/landing/**
-      - src/static/vendor/**
-      - scripts/build_landing_site.py
-      - .github/workflows/pages.yml
-  workflow_dispatch:
+      - 'src/templates/landing/**'
+      - 'src/static/vendor/**'
+      - 'scripts/build_landing_site.py'
+      - '.github/workflows/pages.yml'
 
 concurrency:
   group: pages
