@@ -1,0 +1,49 @@
+# Publishes the landing page to GitHub Pages whenever it changes on main.
+# The site is the same template `/` serves locally, rendered without Django
+# by scripts/build_landing_site.py.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/templates/landing/**
+      - src/static/vendor/**
+      - scripts/build_landing_site.py
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/configure-pages@v5
+      - run: python3 scripts/build_landing_site.py _site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

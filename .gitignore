@@ -17,3 +17,6 @@ staticfiles/
 
 # The example project, rebuilt on demand by examples/build.py.
 examples/.build/
+
+# Static landing page built for GitHub Pages
+_site/
