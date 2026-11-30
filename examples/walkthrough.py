@@ -287,7 +287,7 @@ class Socket:
         self._to_client: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
 
-    async def __aenter__(self) -> "Socket":
+    async def __aenter__(self) -> Socket:
         return self
 
     async def __aexit__(self, *exception: object) -> None:

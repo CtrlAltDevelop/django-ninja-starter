@@ -75,7 +75,7 @@ def second_agent(db: None) -> Any:
 
 
 @pytest.fixture
-def category(db: None) -> "Category":
+def category(db: None) -> Category:
     """A category that promises something, so the SLA has numbers to work with."""
     return Category.objects.create(
         name="Billing",
@@ -86,25 +86,25 @@ def category(db: None) -> "Category":
 
 
 @pytest.fixture
-def slow_category(db: None) -> "Category":
+def slow_category(db: None) -> Category:
     """A category that promises nothing, so "no promise" has a case too."""
     return Category.objects.create(name="General")
 
 
 @pytest.fixture
-def tag(db: None) -> "Tag":
+def tag(db: None) -> Tag:
     return Tag.objects.create(name="Escalated", colour="#dc2626")
 
 
 @pytest.fixture
-def canned(db: None) -> "CannedReply":
+def canned(db: None) -> CannedReply:
     return CannedReply.objects.create(
         title="Asking for an invoice number", body="Could you send us the invoice number?"
     )
 
 
 @pytest.fixture
-def ticket(client_user: Any, category: "Category") -> "Ticket":
+def ticket(client_user: Any, category: Category) -> Ticket:
     """One open ticket with one message in it, from the client."""
     created = create_ticket(client_user, subject="I was charged twice", category=category)
     post_message(created, client_user, "There are two charges on the 3rd.")
@@ -113,7 +113,7 @@ def ticket(client_user: Any, category: "Category") -> "Ticket":
 
 
 @pytest.fixture
-def chat(client_user: Any) -> "Ticket":
+def chat(client_user: Any) -> Ticket:
     """A live chat: no subject, no category, no promise."""
     from apps.support.models import Kind
 

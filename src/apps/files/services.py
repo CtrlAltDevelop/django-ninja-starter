@@ -76,7 +76,7 @@ def _visible(user: Any) -> QuerySet[StoredFile]:
 def _row(user: Any, file_id: UUID | str) -> StoredFile:
     try:
         return _visible(user).get(pk=UUID(str(file_id)))
-    except (StoredFile.DoesNotExist, ValueError):
+    except StoredFile.DoesNotExist, ValueError:
         raise FileNotFound("No such file.") from None
 
 

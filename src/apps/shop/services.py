@@ -905,7 +905,7 @@ class ShopService:
                 shipping = ShippingMethod.objects.filter(
                     pk=shipping_method_id, is_active=True
                 ).first()
-            except (ValueError, ValidationError):
+            except ValueError, ValidationError:
                 address, shipping = None, None
             if address is None or shipping is None:
                 raise ShopNotFound("No such delivery address or shipping method.")
@@ -1449,7 +1449,7 @@ class ShopService:
         """One of *this* account's addresses, or a 404 -- never a 403."""
         try:
             address = Address.objects.filter(pk=address_id, user=user).first()
-        except (ValueError, ValidationError):
+        except ValueError, ValidationError:
             address = None
         if address is None:
             raise ShopNotFound("No such address.")
@@ -1550,7 +1550,7 @@ class ShopService:
             raise ShopRefused("This product has no variants.")
         try:
             variant = product.variants.filter(pk=variant_id, is_active=True).first()
-        except (ValueError, ValidationError):
+        except ValueError, ValidationError:
             variant = None
         if variant is None:
             raise ShopNotFound("No such variant of this product.")
@@ -1603,7 +1603,7 @@ class ShopService:
                 .filter(pk=offer_id, product=product, variant=variant)
                 .first()
             )
-        except (ValueError, ValidationError):
+        except ValueError, ValidationError:
             offer = None
         if offer is None:
             raise ShopNotFound("No such offer for this product.")
@@ -1645,7 +1645,7 @@ class ShopService:
                 .filter(pk=item_id, cart__user=user)
                 .first()
             )
-        except (ValueError, ValidationError):
+        except ValueError, ValidationError:
             line = None
         if line is None:
             raise ShopNotFound("No such item in your cart.")

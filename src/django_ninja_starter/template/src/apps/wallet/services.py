@@ -199,7 +199,7 @@ def _check_metadata(metadata: Any) -> None:
         return
     try:
         size = len(json.dumps(metadata, default=str).encode())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise WalletError("metadata has to be JSON-serialisable.") from None
     if size > cap:
         raise WalletError(f"metadata is {size} bytes; the most one movement may carry is {cap}.")

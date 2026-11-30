@@ -70,7 +70,7 @@ def _amount(value: str, field: str) -> Decimal:
     """
     try:
         return Decimal(value)
-    except (InvalidOperation, TypeError):
+    except InvalidOperation, TypeError:
         raise ApiError(
             f"{field} has to be a number, written as a string: got {value!r}.",
             status=400,

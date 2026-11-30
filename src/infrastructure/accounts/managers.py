@@ -25,7 +25,7 @@ class UserManager(BaseUserManager["User"]):
         email: str | None,
         password: str | None,
         **extra_fields: Any,
-    ) -> "User":
+    ) -> User:
         if not username:
             raise ValueError("A user needs a username.")
         user = self.model(
@@ -49,7 +49,7 @@ class UserManager(BaseUserManager["User"]):
         email: str | None = None,
         password: str | None = None,
         **extra_fields: Any,
-    ) -> "User":
+    ) -> User:
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
         return self._create(username, email, password, **extra_fields)
@@ -60,7 +60,7 @@ class UserManager(BaseUserManager["User"]):
         email: str | None = None,
         password: str | None = None,
         **extra_fields: Any,
-    ) -> "User":
+    ) -> User:
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         if not extra_fields["is_staff"] or not extra_fields["is_superuser"]:

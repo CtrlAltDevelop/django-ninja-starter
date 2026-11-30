@@ -70,7 +70,7 @@ def operator(db: None) -> Any:
 
 
 @pytest.fixture
-def cash(db: None) -> "PaymentMethod":
+def cash(db: None) -> PaymentMethod:
     """Money over a counter: settles at once, and needs nobody's permission.
 
     The simplest method there is, and the one most tests use when what they are
@@ -90,7 +90,7 @@ def cash(db: None) -> "PaymentMethod":
 
 
 @pytest.fixture
-def counter(db: None) -> "PaymentMethod":
+def counter(db: None) -> PaymentMethod:
     """Cash that an operator has to apply: the request flow, at its simplest."""
     method = PaymentMethod.objects.create(
         code="counter",
@@ -106,7 +106,7 @@ def counter(db: None) -> "PaymentMethod":
 
 
 @pytest.fixture
-def card(db: None) -> "PaymentMethod":
+def card(db: None) -> PaymentMethod:
     """A card processor charging a commission with a tax on top of it.
 
     The interesting fee shape, and the reason :class:`Basis` exists: the tax is
@@ -149,7 +149,7 @@ def card(db: None) -> "PaymentMethod":
 
 
 @pytest.fixture
-def crypto(db: None) -> "PaymentMethod":
+def crypto(db: None) -> PaymentMethod:
     """USDT on two chains, with different fees and different address shapes.
 
     Two chains rather than one on purpose: a test that only ever sees a single
@@ -190,7 +190,7 @@ def crypto(db: None) -> "PaymentMethod":
 
 
 @pytest.fixture
-def usdt_rate(db: None) -> "ExchangeRate":
+def usdt_rate(db: None) -> ExchangeRate:
     """USDT to USD at parity, with a 1% spread, so conversions are easy to read."""
     return ExchangeRate.objects.create(
         base="USDT",
@@ -202,13 +202,13 @@ def usdt_rate(db: None) -> "ExchangeRate":
 
 
 @pytest.fixture
-def eur_rate(db: None) -> "ExchangeRate":
+def eur_rate(db: None) -> ExchangeRate:
     """EUR to USD at 1.10, with no spread, so the arithmetic is checkable by hand."""
     return ExchangeRate.objects.create(base="EUR", quote="USD", rate=Decimal("1.10"), source="test")
 
 
 @pytest.fixture
-def funded(alice: Any, cash: "PaymentMethod") -> Any:
+def funded(alice: Any, cash: PaymentMethod) -> Any:
     """Alice, with 1000 settled in her wallet, for tests about spending it."""
     from apps.wallet.services import wallet_service
 

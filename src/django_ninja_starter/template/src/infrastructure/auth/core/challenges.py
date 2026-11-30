@@ -122,11 +122,11 @@ def _challenge_from(record: dict[str, str]) -> Challenge:
 class RedisChallengeStore:
     """Keeps challenges in Redis, keyed by a digest of the ticket."""
 
-    def __init__(self, client: "redis.Redis | None" = None) -> None:
+    def __init__(self, client: redis.Redis | None = None) -> None:
         self._client = client
 
     @property
-    def client(self) -> "redis.Redis":
+    def client(self) -> redis.Redis:
         """Connect on first use, importing the driver only when this store is chosen.
 
         Deferring the import is what lets ``redis`` be an optional dependency: a

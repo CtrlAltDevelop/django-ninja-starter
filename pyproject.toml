@@ -9,7 +9,7 @@ name = "django-ninja-starter"
 dynamic = ["version"]
 description = "A production-oriented Django Ninja API template and project generator"
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.15"
 license = "AGPL-3.0-only"
 keywords = [
   "django",
@@ -30,8 +30,7 @@ classifiers = [
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.12",
-  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.15",
   "Topic :: Internet :: WWW/HTTP",
   "Topic :: Software Development :: Code Generators",
   "Topic :: System :: Systems Administration :: Authentication/Directory",
@@ -110,7 +109,7 @@ addopts = "--strict-markers --strict-config"
 markers = ["slow: builds an example project in a subprocess"]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py315"
 line-length = 100
 src = ["src"]
 # Written by protoc, byte for byte, every time `manage.py protos` runs. Linting
@@ -127,12 +126,13 @@ ignore = ["DJ001"]
 # be undone the next time the file is regenerated.
 [tool.ruff.lint.per-file-ignores]
 "**/migrations/*.py" = ["E501"]
+"**/graph/*.py" = ["UP037"]  # Strawberry resolves these forward references at runtime
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config", "django_ninja_starter", "infrastructure"]
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.15"
 plugins = []
 check_untyped_defs = true
 disallow_untyped_defs = true

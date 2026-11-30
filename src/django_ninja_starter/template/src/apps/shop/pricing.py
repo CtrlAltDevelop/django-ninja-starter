@@ -110,9 +110,9 @@ def reach(discounts: list[Discount]) -> dict[UUID, set[UUID]]:
 
 
 def base_price(
-    product: "Product",
-    variant: "ProductVariant | None" = None,
-    offer: "ProductOffer | None" = None,
+    product: Product,
+    variant: ProductVariant | None = None,
+    offer: ProductOffer | None = None,
 ) -> Decimal:
     """What is charged for this before any campaign touches it.
 
@@ -138,7 +138,7 @@ def _saving(discount: Discount, amount: Decimal) -> Decimal:
 
 
 def best_discount(
-    product: "Product",
+    product: Product,
     amount: Decimal,
     discounts: list[Discount],
     branches: dict[UUID, set[UUID]] | None = None,
@@ -164,11 +164,11 @@ def best_discount(
 
 
 def price_of(
-    product: "Product",
-    variant: "ProductVariant | None" = None,
+    product: Product,
+    variant: ProductVariant | None = None,
     discounts: list[Discount] | None = None,
     branches: dict[UUID, set[UUID]] | None = None,
-    offer: "ProductOffer | None" = None,
+    offer: ProductOffer | None = None,
 ) -> Price:
     """What a shopper pays for this product, in this variant, from this seller.
 
@@ -202,9 +202,9 @@ def price_of(
 
 
 def shelf(
-    product: "Product",
-    variant: "ProductVariant | None" = None,
-    offer: "ProductOffer | None" = None,
+    product: Product,
+    variant: ProductVariant | None = None,
+    offer: ProductOffer | None = None,
 ) -> int:
     """How many of one thing one seller has, read off the row that owns the count.
 
@@ -223,9 +223,9 @@ def shelf(
 
 
 def can_fill(
-    product: "Product",
-    variant: "ProductVariant | None" = None,
-    offer: "ProductOffer | None" = None,
+    product: Product,
+    variant: ProductVariant | None = None,
+    offer: ProductOffer | None = None,
     quantity: int = 1,
 ) -> bool:
     """Whether that one seller could fill an order for that many, right now.
@@ -240,7 +240,7 @@ def can_fill(
 
 
 def sellable_offers(
-    product: "Product", variant: "ProductVariant | None" = None, *, any_variant: bool = False
+    product: Product, variant: ProductVariant | None = None, *, any_variant: bool = False
 ) -> list[Any]:
     """The other sellers who could fill an order for this, cheapest first.
 
@@ -266,7 +266,7 @@ def sellable_offers(
     )
 
 
-def total_stock(product: "Product", variant: "ProductVariant | None" = None) -> int:
+def total_stock(product: Product, variant: ProductVariant | None = None) -> int:
     """Every unit of this one thing anybody could sell, across all of its sellers.
 
     The number a product page prints next to a size. A shopper does not care
@@ -278,7 +278,7 @@ def total_stock(product: "Product", variant: "ProductVariant | None" = None) -> 
 
 
 def is_available(
-    product: "Product", variant: "ProductVariant | None" = None, quantity: int = 1
+    product: Product, variant: ProductVariant | None = None, quantity: int = 1
 ) -> bool:
     """Whether *anybody* -- the shop or another seller -- could fill an order for this."""
     if can_fill(product, variant, None, quantity):
@@ -289,8 +289,8 @@ def is_available(
 
 
 def buy_box(
-    product: "Product",
-    variant: "ProductVariant | None" = None,
+    product: Product,
+    variant: ProductVariant | None = None,
     discounts: list[Discount] | None = None,
     branches: dict[UUID, set[UUID]] | None = None,
 ) -> tuple[Any | None, Price]:
@@ -318,7 +318,7 @@ def buy_box(
     return min(candidates, key=lambda row: (row[1].amount, _lead_time(row[0])))
 
 
-def own_row_is_sellable(product: "Product", variant: "ProductVariant | None" = None) -> bool:
+def own_row_is_sellable(product: Product, variant: ProductVariant | None = None) -> bool:
     """Whether the primary seller could fill an order for one of these."""
     return can_fill(product, variant)
 
@@ -328,7 +328,7 @@ def _lead_time(offer: Any | None) -> int:
     return 0 if offer is None else offer.lead_time_days
 
 
-def discounted_ids(products: list["Product"], discounts: list[Discount] | None = None) -> set[UUID]:
+def discounted_ids(products: list[Product], discounts: list[Discount] | None = None) -> set[UUID]:
     """Which of these products a campaign is currently reaching.
 
     What "on sale" means as a filter. Computed rather than stored for the same

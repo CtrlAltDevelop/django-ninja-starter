@@ -88,7 +88,7 @@ def verify(method_code: str, body: bytes, timestamp: str, signature: str) -> Non
         raise SignatureInvalid("This confirmation could not be verified.")
     try:
         sent_at = int(timestamp)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise SignatureInvalid("This confirmation could not be verified.") from None
     if abs(int(time.time()) - sent_at) > tolerance():
         raise SignatureInvalid("This confirmation could not be verified.")

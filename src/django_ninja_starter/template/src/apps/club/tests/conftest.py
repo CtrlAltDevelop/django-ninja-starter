@@ -68,7 +68,7 @@ def test_event(db: None) -> str:
 
 
 @pytest.fixture
-def club(db: None) -> "Club":
+def club(db: None) -> Club:
     """A club with a four-rung ladder: 0, 100, 300, 600."""
     made = Club.objects.create(name="Explorers", slug="explorers")
     for position, (name, xp) in enumerate(
@@ -79,14 +79,14 @@ def club(db: None) -> "Club":
 
 
 @pytest.fixture
-def other_club(db: None) -> "Club":
+def other_club(db: None) -> Club:
     made = Club.objects.create(name="Voyagers", slug="voyagers")
     ClubLevel.objects.create(club=made, position=1, name="Start", xp_required=0)
     return made
 
 
 @pytest.fixture
-def mission(club: "Club", test_event: str) -> "Mission":
+def mission(club: Club, test_event: str) -> Mission:
     """One enabled mission paying 50 XP the first time the test event happens."""
     return Mission.objects.create(
         club=club,
@@ -100,7 +100,7 @@ def mission(club: "Club", test_event: str) -> "Mission":
 
 
 @pytest.fixture
-def member(alice: Any, club: "Club") -> Any:
+def member(alice: Any, club: Club) -> Any:
     """Alice, already in the club, for tests about earning rather than joining."""
     from apps.club.services import club_service
 

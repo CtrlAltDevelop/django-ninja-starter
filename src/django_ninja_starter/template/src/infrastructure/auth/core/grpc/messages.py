@@ -49,7 +49,7 @@ LOGIN_RESPONSE = [
 ]
 
 
-def login_message(result: "LoginResult", pb2: Any) -> Any:
+def login_message(result: LoginResult, pb2: Any) -> Any:
     """Render a login outcome into an app's own generated ``LoginResult`` message.
 
     Each app compiles its own copy of the message, so the module is passed in

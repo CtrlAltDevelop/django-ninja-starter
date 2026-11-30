@@ -115,14 +115,14 @@ class Basis(models.TextChoices):
 
 
 class PaymentMethodQuerySet(models.QuerySet["PaymentMethod"]):
-    def enabled(self) -> "PaymentMethodQuerySet":
+    def enabled(self) -> PaymentMethodQuerySet:
         return self.filter(is_enabled=True)
 
-    def for_direction(self, direction: str) -> "PaymentMethodQuerySet":
+    def for_direction(self, direction: str) -> PaymentMethodQuerySet:
         field = "supports_deposit" if direction == str(Direction.CREDIT) else "supports_withdrawal"
         return self.filter(**{field: True})
 
-    def usable(self) -> "PaymentMethodQuerySet":
+    def usable(self) -> PaymentMethodQuerySet:
         """Enabled rows whose rail this deployment also allows.
 
         Both gates, in one query. A row can be enabled in the admin and still be
@@ -241,7 +241,7 @@ class PaymentMethod(models.Model):
         return self.name
 
     @property
-    def spec(self) -> "MethodSpec":
+    def spec(self) -> MethodSpec:
         """The rail's declaration: what this method physically is."""
         return rail_spec(self.rail)
 
@@ -274,7 +274,7 @@ class PaymentMethod(models.Model):
         )
         return bool(allowed and self.spec.carries(direction))
 
-    def currency(self, code: str) -> "MethodCurrency | None":
+    def currency(self, code: str) -> MethodCurrency | None:
         """This method's row for one currency, if it takes it and it is switched on."""
         return self.currencies.filter(currency=code.upper(), is_enabled=True).first()
 
@@ -605,7 +605,7 @@ class MethodFee(models.Model):
 
 
 class ExchangeRateQuerySet(models.QuerySet["ExchangeRate"]):
-    def live(self, *, now: Any = None) -> "ExchangeRateQuerySet":
+    def live(self, *, now: Any = None) -> ExchangeRateQuerySet:
         """Rates that are switched on and have come into effect."""
         return self.filter(is_enabled=True, effective_from__lte=now or timezone.now())
 

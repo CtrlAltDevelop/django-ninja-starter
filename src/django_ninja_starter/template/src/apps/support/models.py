@@ -243,11 +243,11 @@ class Tag(models.Model):
 class TicketQuerySet(models.QuerySet["Ticket"]):
     """Every way a ticket list is narrowed. No method here widens what a caller sees."""
 
-    def for_client(self, user: Any) -> "TicketQuerySet":
+    def for_client(self, user: Any) -> TicketQuerySet:
         """Only the threads this account opened. The whole of a client's world."""
         return self.filter(client=user)
 
-    def visible_to(self, user: Any) -> "TicketQuerySet":
+    def visible_to(self, user: Any) -> TicketQuerySet:
         """What one account is entitled to see at all.
 
         Three rules, and the second is the one to read twice.
@@ -274,7 +274,7 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             return self.filter(mine | findable | Q(kind__in=DESK_KINDS)).distinct()
         return self.filter(mine | findable).distinct()
 
-    def listed_for(self, user: Any) -> "TicketQuerySet":
+    def listed_for(self, user: Any) -> TicketQuerySet:
         """What belongs in this account's own list of conversations.
 
         :meth:`visible_to` minus discovery. A public channel you have not joined
@@ -290,20 +290,20 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             return self.filter(mine | Q(kind__in=DESK_KINDS)).distinct()
         return self.filter(mine).distinct()
 
-    def live(self) -> "TicketQuerySet":
+    def live(self) -> TicketQuerySet:
         """Still wanting somebody's attention."""
         return self.filter(status__in=LIVE_STATUSES)
 
-    def settled(self) -> "TicketQuerySet":
+    def settled(self) -> TicketQuerySet:
         return self.filter(status__in=SETTLED_STATUSES)
 
-    def assigned_to(self, user: Any) -> "TicketQuerySet":
+    def assigned_to(self, user: Any) -> TicketQuerySet:
         return self.filter(assignee=user)
 
-    def unassigned(self) -> "TicketQuerySet":
+    def unassigned(self) -> TicketQuerySet:
         return self.filter(assignee__isnull=True)
 
-    def search(self, term: str) -> "TicketQuerySet":
+    def search(self, term: str) -> TicketQuerySet:
         """Match a term against the reference, the subject and what was said in it.
 
         Deliberately ``icontains`` rather than a full-text index: this project
@@ -325,7 +325,7 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             | Q(messages__body__icontains=term)
         ).distinct()
 
-    def for_search_by(self, user: Any, term: str) -> "TicketQuerySet":
+    def for_search_by(self, user: Any, term: str) -> TicketQuerySet:
         """Search, without letting a client match on an internal note.
 
         Searching the message body is what makes search useful and is also the
@@ -348,7 +348,7 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             )
         ).distinct()
 
-    def with_activity(self) -> "TicketQuerySet":
+    def with_activity(self) -> TicketQuerySet:
         """Annotate ``message_count`` and ``last_activity_at`` in the list query.
 
         A queue that renders "12 messages, last one an hour ago" per row would
@@ -360,7 +360,7 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             last_activity_at=Max("messages__created_at"),
         )
 
-    def with_unread(self, user: Any) -> "TicketQuerySet":
+    def with_unread(self, user: Any) -> TicketQuerySet:
         """Annotate how many messages this account has not read, per thread.
 
         A correlated count rather than a join: a join against the messages would
@@ -408,7 +408,7 @@ class TicketQuerySet(models.QuerySet["Ticket"]):
             ),
         )
 
-    def ordered_for_queue(self) -> "TicketQuerySet":
+    def ordered_for_queue(self) -> TicketQuerySet:
         """Newest activity first, falling back to when it was opened.
 
         ``last_message_at`` is denormalised onto the row precisely so that this
@@ -644,7 +644,7 @@ class Ticket(models.Model):
     def breached(self) -> bool:
         return self.first_response_breached or self.resolution_breached
 
-    def participant_for(self, user: Any) -> "Participant | None":
+    def participant_for(self, user: Any) -> Participant | None:
         return self.participants.filter(user=user).first()
 
     def readable_by(self, user: Any) -> bool:
@@ -724,14 +724,14 @@ class Participant(models.Model):
 
 
 class MessageQuerySet(models.QuerySet["Message"]):
-    def alive(self) -> "MessageQuerySet":
+    def alive(self) -> MessageQuerySet:
         """Everything not deleted. A deletion is a tombstone -- see :class:`Message`."""
         return self.filter(deleted_at__isnull=True)
 
-    def public(self) -> "MessageQuerySet":
+    def public(self) -> MessageQuerySet:
         return self.filter(visibility=Visibility.PUBLIC)
 
-    def readable_by(self, user: Any) -> "MessageQuerySet":
+    def readable_by(self, user: Any) -> MessageQuerySet:
         """What one account may read: everything for staff, the public half otherwise.
 
         The single chokepoint for the app's one real confidentiality rule. Every
@@ -742,7 +742,7 @@ class MessageQuerySet(models.QuerySet["Message"]):
             return self
         return self.public()
 
-    def unread_for(self, user: Any, since: Any) -> "MessageQuerySet":
+    def unread_for(self, user: Any, since: Any) -> MessageQuerySet:
         """What this account has not read: newer than its watermark, and not its own.
 
         Your own messages are never unread. A client that sent three messages

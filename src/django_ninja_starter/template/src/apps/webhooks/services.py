@@ -121,7 +121,7 @@ def delivery_data(delivery: Delivery) -> dict[str, Any]:
 def _owned(user: Any, endpoint_id: str | UUID) -> Endpoint:
     try:
         return Endpoint.objects.get(id=UUID(str(endpoint_id)), owner=user)
-    except (Endpoint.DoesNotExist, ValueError):
+    except Endpoint.DoesNotExist, ValueError:
         raise _not_found() from None
 
 

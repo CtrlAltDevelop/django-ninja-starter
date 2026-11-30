@@ -58,11 +58,11 @@ class Level(models.TextChoices):
 
 
 class NotificationQuerySet(models.QuerySet["Notification"]):
-    def visible_to(self, user: Any) -> "NotificationQuerySet":
+    def visible_to(self, user: Any) -> NotificationQuerySet:
         """Everything addressed to this account, plus everything addressed to everybody."""
         return self.filter(Q(audience=Audience.GLOBAL) | Q(recipient=user))
 
-    def with_state(self, user: Any) -> "NotificationQuerySet":
+    def with_state(self, user: Any) -> NotificationQuerySet:
         """Annotate ``read_at`` and ``dismissed_at`` for this account.
 
         Correlated subqueries rather than a join, because the same notification
@@ -77,23 +77,23 @@ class NotificationQuerySet(models.QuerySet["Notification"]):
             dismissed_at=Subquery(receipts.values("dismissed_at")[:1]),
         )
 
-    def with_read_state(self, user: Any) -> "NotificationQuerySet":
+    def with_read_state(self, user: Any) -> NotificationQuerySet:
         """Deprecated alias for :meth:`with_state`, kept for callers outside this app."""
         return self.with_state(user)
 
-    def unread(self) -> "NotificationQuerySet":
+    def unread(self) -> NotificationQuerySet:
         """Only the unread ones. Requires :meth:`with_state` to have run first."""
         return self.filter(read_at__isnull=True)
 
-    def read(self) -> "NotificationQuerySet":
+    def read(self) -> NotificationQuerySet:
         """Only the read ones. Requires :meth:`with_state` to have run first."""
         return self.filter(read_at__isnull=False)
 
-    def undismissed(self) -> "NotificationQuerySet":
+    def undismissed(self) -> NotificationQuerySet:
         """Only what is still in the tray. Requires :meth:`with_state` to have run first."""
         return self.filter(dismissed_at__isnull=True)
 
-    def for_user(self, user: Any, *, include_dismissed: bool = False) -> "NotificationQuerySet":
+    def for_user(self, user: Any, *, include_dismissed: bool = False) -> NotificationQuerySet:
         """The list one account is entitled to see, each row carrying its own state.
 
         Dismissed rows are left out by default, because dismissing is a request
@@ -225,7 +225,7 @@ class NotificationReceipt(models.Model):
         return self.dismissed_at is not None
 
 
-def _touch(user: Any, notification: "Notification", **state: Any) -> bool:
+def _touch(user: Any, notification: Notification, **state: Any) -> bool:
     """Set state on this account's receipt, creating it if this is the first touch.
 
     Returns whether the state actually changed, which is what every caller wants
@@ -347,7 +347,7 @@ def prune(older_than: Any) -> int:
 
 def receipts_for(
     user: Any, notifications: Iterable[Notification]
-) -> dict[Any, "NotificationReceipt"]:
+) -> dict[Any, NotificationReceipt]:
     """This account's receipts for a batch of notifications, keyed by notification id."""
     identifiers = [notification.pk for notification in notifications]
     return {

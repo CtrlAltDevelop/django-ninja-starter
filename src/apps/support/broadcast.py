@@ -102,7 +102,7 @@ class Broker(Protocol):
 class MemorySubscription:
     """A queue fed straight from :meth:`MemoryBroker.publish`, in whatever thread it ran."""
 
-    def __init__(self, broker: "MemoryBroker") -> None:
+    def __init__(self, broker: MemoryBroker) -> None:
         self._broker = broker
         self._loop = asyncio.get_running_loop()
         self._queue: asyncio.Queue[Payload] = asyncio.Queue()
@@ -167,7 +167,7 @@ class RedisSubscription:
     a pub/sub connection is safe.
     """
 
-    def __init__(self, broker: "RedisBroker") -> None:
+    def __init__(self, broker: RedisBroker) -> None:
         self._broker = broker
         self._pubsub: Any | None = None
         self._pending: list[str] = []
@@ -224,7 +224,7 @@ class RedisBroker:
             self._client = redis.Redis.from_url(settings.SUPPORT_REDIS_URL)
         return self._client
 
-    def async_client(self) -> "redis.asyncio.Redis":
+    def async_client(self) -> redis.asyncio.Redis:
         if self._async_client is None:
             import redis.asyncio
 

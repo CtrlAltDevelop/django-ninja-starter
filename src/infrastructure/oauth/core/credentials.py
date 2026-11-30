@@ -80,7 +80,7 @@ def by_public_id(queryset: Any, public_id: str) -> Any | None:
     """
     try:
         return queryset.filter(pk=public_id).first()
-    except (ValidationError, ValueError, TypeError):
+    except ValidationError, ValueError, TypeError:
         return None
 
 

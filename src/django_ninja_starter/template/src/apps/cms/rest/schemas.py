@@ -35,7 +35,7 @@ class SectionOut(Schema):
     name: str
     shared: bool = False
     fields: list[FieldOut] = []
-    children: list["SectionOut"] = []
+    children: list[SectionOut] = []
 
 
 class PageSummaryOut(Schema):
@@ -95,7 +95,7 @@ class MenuItemOut(Schema):
     page: str | None = None
     url: str | None = None
     new_tab: bool = False
-    children: list["MenuItemOut"] = []
+    children: list[MenuItemOut] = []
 
 
 class MenuOut(Schema):

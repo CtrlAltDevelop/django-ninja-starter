@@ -119,7 +119,7 @@ def _identifier(value: Any, what: str = "ticket") -> UUID:
     """Read an id out of a frame, or refuse the frame."""
     try:
         return UUID(str(value))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise SocketError(BAD_REQUEST, f"That is not a {what} id.") from None
 
 
