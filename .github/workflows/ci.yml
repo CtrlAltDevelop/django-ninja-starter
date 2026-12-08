@@ -16,7 +16,7 @@ permissions: {}
 jobs:
   test:
     name: Test
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
@@ -27,7 +27,7 @@ jobs:
   # The wallet's row-lock tests need a real PostgreSQL; on SQLite they skip.
   locks:
     name: Row locks (PostgreSQL)
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
