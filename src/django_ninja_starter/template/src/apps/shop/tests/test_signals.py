@@ -25,7 +25,7 @@ class Heard:
         self.signal = signal
         self.payloads: list[dict[str, Any]] = []
 
-    def __enter__(self) -> "Heard":
+    def __enter__(self) -> Heard:
         self.signal.connect(self._receive)
         return self
 

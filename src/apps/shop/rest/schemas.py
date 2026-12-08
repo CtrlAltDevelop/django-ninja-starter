@@ -105,7 +105,7 @@ class CategorySummaryOut(Schema):
 
 
 class CategoryNodeOut(CategorySummaryOut):
-    children: list["CategoryNodeOut"] = []
+    children: list[CategoryNodeOut] = []
 
 
 class SeoOut(Schema):

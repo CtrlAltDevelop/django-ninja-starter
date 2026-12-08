@@ -287,7 +287,7 @@ class Socket:
         self._to_client: asyncio.Queue[dict[str, Any]] = asyncio.Queue()
         self._task: asyncio.Task[None] | None = None
 
-    async def __aenter__(self) -> "Socket":
+    async def __aenter__(self) -> Socket:
         return self
 
     async def __aexit__(self, *exception: object) -> None:
@@ -456,6 +456,9 @@ def child_environment(project: Path) -> dict[str, str]:
     environment = {
         "PATH": os.environ.get("PATH", ""),
         "HOME": os.environ.get("HOME", ""),
+        # Windows needs SYSTEMROOT for Winsock (and so asyncio), and SQLite needs a
+        # writable TEMP for the temporary files of a table rebuild.
+        **{key: os.environ[key] for key in ("SYSTEMROOT", "TEMP", "TMP") if key in os.environ},
         # The tour imports the *project's* config and infrastructure packages.
         "PYTHONPATH": str(project / "src"),
         IN_PROJECT: str(project),

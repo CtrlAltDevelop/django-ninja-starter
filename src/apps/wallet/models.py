@@ -351,7 +351,7 @@ class WalletCheckpoint(models.Model):
 
 
 class WalletEntryQuerySet(models.QuerySet["WalletEntry"]):
-    def counted(self) -> "WalletEntryQuerySet":
+    def counted(self) -> WalletEntryQuerySet:
         """Everything a balance is made of: settled, and settled-then-reversed.
 
         Not the same as :meth:`settled` -- see :data:`COUNTED` for why a reversed
@@ -359,14 +359,14 @@ class WalletEntryQuerySet(models.QuerySet["WalletEntry"]):
         """
         return self.filter(status__in=COUNTED)
 
-    def settled(self) -> "WalletEntryQuerySet":
+    def settled(self) -> WalletEntryQuerySet:
         """The only entries a balance is made of."""
         return self.filter(status=SETTLED)
 
-    def pending(self) -> "WalletEntryQuerySet":
+    def pending(self) -> WalletEntryQuerySet:
         return self.filter(status=str(EntryStatus.PENDING))
 
-    def awaiting_approval(self) -> "WalletEntryQuerySet":
+    def awaiting_approval(self) -> WalletEntryQuerySet:
         """Movements a person can still actually decide about.
 
         Both halves matter. ``approval`` alone would include movements that have
@@ -376,11 +376,11 @@ class WalletEntryQuerySet(models.QuerySet["WalletEntry"]):
         """
         return self.pending().filter(approval=Approval.REQUESTED)
 
-    def unarchived(self) -> "WalletEntryQuerySet":
+    def unarchived(self) -> WalletEntryQuerySet:
         """Everything no checkpoint has counted yet."""
         return self.filter(checkpoint__isnull=True)
 
-    def archivable(self) -> "WalletEntryQuerySet":
+    def archivable(self) -> WalletEntryQuerySet:
         """Unarchived entries that can no longer change.
 
         A pending entry is excluded however old it is: folding it into a sum

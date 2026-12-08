@@ -212,10 +212,10 @@ class Seller(ActivatableModel):
 
 
 class CategoryQuerySet(models.QuerySet["Category"]):
-    def live(self) -> "CategoryQuerySet":
+    def live(self) -> CategoryQuerySet:
         return self.filter(is_active=True)
 
-    def roots(self) -> "CategoryQuerySet":
+    def roots(self) -> CategoryQuerySet:
         return self.filter(parent__isnull=True)
 
 
@@ -291,7 +291,7 @@ class Category(ActivatableModel):
                 )
             parent = parent.parent
 
-    def ancestors(self, *, including_self: bool = False) -> list["Category"]:
+    def ancestors(self, *, including_self: bool = False) -> list[Category]:
         """This category's parents, outermost first: the breadcrumb trail."""
         trail: list[Category] = [self] if including_self else []
         parent = self.parent
@@ -300,7 +300,7 @@ class Category(ActivatableModel):
             parent = parent.parent
         return list(reversed(trail))
 
-    def descendants(self) -> list["Category"]:
+    def descendants(self) -> list[Category]:
         """Every category under this one, at any depth, excluding itself."""
         found: list[Category] = []
         frontier = list(self.children.all())
@@ -314,7 +314,7 @@ class Category(ActivatableModel):
         """This category and everything under it: what "products in Kitchen" means."""
         return [self.pk, *(category.pk for category in self.descendants())]
 
-    def attribute_schema(self) -> list["CategoryAttribute"]:
+    def attribute_schema(self) -> list[CategoryAttribute]:
         """Every attribute a product here answers, inherited ones included.
 
         Outermost first, so a spec table reads from the general to the specific.
@@ -436,7 +436,7 @@ class ProductStatus(models.TextChoices):
 
 
 class ProductQuerySet(models.QuerySet["Product"]):
-    def live(self, at: datetime | None = None) -> "ProductQuerySet":
+    def live(self, at: datetime | None = None) -> ProductQuerySet:
         """Active, and not waiting for a date that has not arrived.
 
         The three states are not a boolean. A draft has never been sold; an
@@ -449,11 +449,11 @@ class ProductQuerySet(models.QuerySet["Product"]):
             Q(published_at__isnull=True) | Q(published_at__lte=moment)
         )
 
-    def in_branch(self, category: Category) -> "ProductQuerySet":
+    def in_branch(self, category: Category) -> ProductQuerySet:
         """Everything in this category and in every category under it."""
         return self.filter(category_id__in=category.branch_ids())
 
-    def search(self, term: str) -> "ProductQuerySet":
+    def search(self, term: str) -> ProductQuerySet:
         """Match a shopper's words against the fields they would expect.
 
         Case-insensitive substring matching across name, summary, description,
@@ -476,7 +476,7 @@ class ProductQuerySet(models.QuerySet["Product"]):
             )
         return matches.distinct() if words else self
 
-    def in_stock(self) -> "ProductQuerySet":
+    def in_stock(self) -> ProductQuerySet:
         """What can be bought right now, from anybody selling it.
 
         Counts variants for products that have them, and other sellers' offers
@@ -919,11 +919,11 @@ class OfferCondition(models.TextChoices):
 
 
 class ProductOfferQuerySet(models.QuerySet["ProductOffer"]):
-    def live(self) -> "ProductOfferQuerySet":
+    def live(self) -> ProductOfferQuerySet:
         """Offers a shopper could actually buy from: shown, by a shown seller."""
         return self.filter(is_active=True, seller__is_active=True)
 
-    def sellable(self) -> "ProductOfferQuerySet":
+    def sellable(self) -> ProductOfferQuerySet:
         """The same, and with something on the shelf or a backorder allowed."""
         return self.live().filter(Q(stock__gt=0) | Q(product__allow_backorder=True))
 
@@ -1071,7 +1071,7 @@ class DiscountKind(models.TextChoices):
 
 
 class DiscountQuerySet(models.QuerySet["Discount"]):
-    def running(self, at: datetime | None = None) -> "DiscountQuerySet":
+    def running(self, at: datetime | None = None) -> DiscountQuerySet:
         """The campaigns that are on right now.
 
         A window with open ends: no start means "since always", no end means
@@ -1304,7 +1304,7 @@ class ReviewStatus(models.TextChoices):
 
 
 class ReviewQuerySet(models.QuerySet["Review"]):
-    def published(self) -> "ReviewQuerySet":
+    def published(self) -> ReviewQuerySet:
         return self.filter(status=ReviewStatus.APPROVED)
 
 
@@ -1457,7 +1457,7 @@ class PaymentStatus(models.TextChoices):
 
 
 class AddressQuerySet(models.QuerySet["Address"]):
-    def default_first(self) -> "AddressQuerySet":
+    def default_first(self) -> AddressQuerySet:
         """The order an address book is read in: the chosen one, then the newest."""
         return self.order_by("-is_default", "-updated_at")
 

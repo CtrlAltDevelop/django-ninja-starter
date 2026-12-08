@@ -21,6 +21,12 @@ from django.apps import AppConfig, apps
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _windows_runtime() -> dict[str, str]:
+    """Windows cannot initialise Winsock (and so asyncio) without SYSTEMROOT."""
+    root = os.environ.get("SYSTEMROOT")
+    return {"SYSTEMROOT": root} if root else {}
+
+
 def publishing_apps() -> list[AppConfig]:
     """Every installed app of this project's own that mounts a router.
 
@@ -145,7 +151,11 @@ def test_the_committed_protos_match_what_the_services_declare() -> None:
         cwd=ROOT,
         capture_output=True,
         text=True,
-        env={"DJANGO_SETTINGS_MODULE": "config.settings.test", "PATH": "/usr/bin:/bin"},
+        env={
+            "DJANGO_SETTINGS_MODULE": "config.settings.test",
+            "PATH": "/usr/bin:/bin",
+            **_windows_runtime(),
+        },
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
@@ -197,7 +207,7 @@ def _settings_module(dotted: str) -> dict[str, object]:
         cwd=ROOT,
         # From nothing, so this machine's own `.env` -- which may well set
         # `DJANGO_GRAPHQL_GRAPHIQL` -- does not decide what the shipped default is.
-        env={"PATH": os.environ["PATH"], "DJANGO_ENV_FILE": ""},
+        env={"PATH": os.environ["PATH"], "DJANGO_ENV_FILE": "", **_windows_runtime()},
     )
     assert result.returncode == 0, result.stdout + result.stderr
     values: dict[str, object] = json.loads(result.stdout)

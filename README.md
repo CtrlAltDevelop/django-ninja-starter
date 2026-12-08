@@ -2,7 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/django-ninja-starter.svg)](https://pypi.org/project/django-ninja-starter/)
 [![CI](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml)
-[![license: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/blob/main/LICENSE)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org)
 [![Django](https://img.shields.io/badge/Django-5.2%2B-092E20.svg?logo=django)](https://www.djangoproject.com)
 [![Django Ninja](https://img.shields.io/badge/Django%20Ninja-1.4%2B-0f766e.svg)](https://django-ninja.dev)
@@ -591,4 +591,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to propose changes and [SECURITY.
 
 ## License
 
-AGPL-3.0-only. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

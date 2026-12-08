@@ -60,7 +60,7 @@ class AppleProvider(AuthorizationCodeProvider):
             parsed_user = json.loads(callback_data.get("user", "{}"))
             if isinstance(parsed_user, dict):
                 apple_user = parsed_user
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
         name = apple_user.get("name", {})
         if not isinstance(name, dict):

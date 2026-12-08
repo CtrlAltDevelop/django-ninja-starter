@@ -169,7 +169,7 @@ def set_override(actor: Any, key: str, user_id: Any, enabled: bool | None) -> di
         raise FlagNotFound(f"No flag {key!r}.")
     try:
         target = get_user_model().objects.filter(pk=user_id).first()
-    except (ValidationError, ValueError):
+    except ValidationError, ValueError:
         target = None
     if target is None:
         raise FlagNotFound(f"No account {user_id!r}.")

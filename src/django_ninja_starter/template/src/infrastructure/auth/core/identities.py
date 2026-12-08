@@ -54,7 +54,7 @@ def user_by_id(subject: str) -> Any | None:
         return None
     try:
         return get_user_model()._default_manager.filter(pk=subject).first()
-    except (ValidationError, ValueError, TypeError):
+    except ValidationError, ValueError, TypeError:
         return None
 
 

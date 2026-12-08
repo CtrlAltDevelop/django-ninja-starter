@@ -30,7 +30,7 @@ class Heard:
     def __call__(self, sender: Any, **payload: Any) -> None:
         self.payloads.append(payload)
 
-    def __enter__(self) -> "Heard":
+    def __enter__(self) -> Heard:
         self.signal.connect(self, weak=False)
         return self
 

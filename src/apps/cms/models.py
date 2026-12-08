@@ -284,7 +284,7 @@ class PageStatus(models.TextChoices):
 
 
 class PageQuerySet(models.QuerySet["Page"]):
-    def live(self, at: datetime | None = None) -> "PageQuerySet":
+    def live(self, at: datetime | None = None) -> PageQuerySet:
         """Published, and not waiting for a date that has not arrived."""
         moment = at or timezone.now()
         return self.filter(status=PageStatus.PUBLISHED).filter(
@@ -750,7 +750,7 @@ class SiteEventKind(models.TextChoices):
 
 
 class SiteEventQuerySet(models.QuerySet["SiteEvent"]):
-    def watched(self) -> "SiteEventQuerySet":
+    def watched(self) -> SiteEventQuerySet:
         """The events still being kept an eye on.
 
         Ticked-off ones stay in: a yearly event that was handled last year is
