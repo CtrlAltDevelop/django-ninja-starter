@@ -5,7 +5,7 @@ import warnings
 
 from apps.files.grpc import files_pb2 as apps_dot_files_dot_grpc_dot_files__pb2
 
-GRPC_GENERATED_VERSION = '1.84.0'
+GRPC_GENERATED_VERSION = '1.86.0'
 GRPC_VERSION = grpc.__version__
 _version_not_supported = False
 
