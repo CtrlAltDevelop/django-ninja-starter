@@ -4,8 +4,8 @@
 [![CI](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org)
-[![Django](https://img.shields.io/badge/Django-5.2%2B-092E20.svg?logo=django)](https://www.djangoproject.com)
-[![Django Ninja](https://img.shields.io/badge/Django%20Ninja-1.4%2B-0f766e.svg)](https://django-ninja.dev)
+[![Django](https://img.shields.io/badge/Django-6.1%2B-092E20.svg?logo=django)](https://www.djangoproject.com)
+[![Django Ninja](https://img.shields.io/badge/Django%20Ninja-1.8%2B-0f766e.svg)](https://django-ninja.dev)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-supported-4169E1.svg?logo=postgresql&logoColor=white)](https://www.postgresql.org)
 [![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/django-ninja-starter.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/commits)
 
@@ -51,7 +51,7 @@ projects do not include it.
 ## Requirements
 
 - Python 3.12 or newer
-- Django 5.2 or newer (Django 6.x is supported)
+- Django 6.1 or newer
 
 ## Create a project
 

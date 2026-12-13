@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Dependencies upgraded to their latest releases; Django 6.1 or newer is now required.
+- Python 3.12 or newer is supported again (2.2.2 required 3.15); development and CI use 3.15.3.
+
 ## [2.2.2] - 2026-12-08
 
 - Licensed under MIT. Requires Python 3.15; dependencies upgraded. No change to the public API.
