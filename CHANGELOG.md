@@ -8,6 +8,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Account data export and deletion.** `GET /users/me/export` and `POST /users/me/delete`. Deletion
+  asks again for the password (or an emailed or texted code, plus the second factor if enrolled),
+  anonymises the account rather than removing its row, keeps wallet, order and audit records, and is
+  refused while the wallet holds money or an order is in progress. REST only.
 - **The generator writes `.env`** with a random `DJANGO_SECRET_KEY`, and takes `--with` and `--auth`
   to turn feature apps and login methods on. An existing `.env` is never overwritten.
 - **Shared Redis cache.** `DJANGO_CACHE_URL` makes Redis the Django cache (off by default, needs the

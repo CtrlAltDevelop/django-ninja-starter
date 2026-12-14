@@ -11,8 +11,36 @@ to swap one in later.
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/users/me` | Bearer | The signed-in account and its profile |
+| `POST` | `/api/v1/users/me/delete` | Bearer | Delete (anonymise) the signed-in account |
+| `POST` | `/api/v1/users/me/delete/code` | Bearer | Send the codes an account deletion needs |
+| `GET` | `/api/v1/users/me/export` | Bearer | Download everything held about the signed-in account |
 | `PATCH` | `/api/v1/users/me/profile` | Bearer | Update the signed-in account's profile |
 <!-- /generated:routes -->
+
+## Export and deletion
+
+`GET /api/v1/users/me/export` returns what the project holds about the caller, and only the
+caller. Password hashes, token hashes and secrets are not part of it.
+
+`POST /api/v1/users/me/delete` cannot be undone. It asks the owner to prove themselves again:
+
+| Account | Send |
+| --- | --- |
+| Has a password | `password` |
+| Has none (code, magic link, social) | `POST /users/me/delete/code` first, then `ticket` and `code` |
+| Has a second factor | also `second_factor` and `second_factor_code` (plus `second_factor_ticket` for `sms` and `email`, from the same `/code` call) |
+
+It answers `409` while the wallet has a balance or a pending movement, or an order is in
+progress. Otherwise the user row is kept and anonymised so that orders, invoices, wallet
+entries (the wallet is closed) and audit entries still resolve. Shipping addresses are cut to
+the country, sign-in events lose their address and device, and everything else that is the
+account's own is deleted: profile, credentials, social links, addresses, basket, reviews,
+notifications, files, webhooks, club membership and the support tickets it opened. Invoices
+are financial documents and are left as issued. Messages it wrote in other people's tickets
+stay, attributed to the anonymised account.
+
+A table your own app adds is not covered until you add it to
+`infrastructure/accounts/erasure.py` and `export.py`.
 
 ## Models
 
