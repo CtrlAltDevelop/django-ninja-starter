@@ -1,5 +1,6 @@
 import os
 from decimal import Decimal
+from importlib.util import find_spec
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -1226,6 +1227,22 @@ DATABASES = {
         "PORT": os.getenv("DJANGO_DB_PORT", ""),
     }
 }
+
+# The shared cache. Unset leaves Django's per-process default, so the throttle
+# counters and the flag cache are each worker's own. A Redis URL shares them
+# across workers, and `/health/ready` then checks it. Needs the `redis` extra.
+CACHE_URL = os.getenv("DJANGO_CACHE_URL", "")
+if CACHE_URL:
+    if find_spec("redis") is None:
+        raise ImproperlyConfigured("DJANGO_CACHE_URL needs the `redis` extra installed.")
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": CACHE_URL,
+            # Without these a blackholed server hangs every request behind it.
+            "OPTIONS": {"socket_connect_timeout": 5, "socket_timeout": 5},
+        }
+    }
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

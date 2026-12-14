@@ -28,6 +28,9 @@ liveness probe that fails when the database is slow gets the process killed for
 somebody else's outage. `ready` answers "should traffic come here?" and does
 check, returning `503` when it cannot.
 
+Readiness checks the database, and also the cache once `DJANGO_CACHE_URL` names a Redis (see
+`.env.example`). Neither probe is rate-limited.
+
 ## Models
 
 <!-- generated:models -->

@@ -6,6 +6,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Shared Redis cache.** `DJANGO_CACHE_URL` makes Redis the Django cache (off by default, needs the
+  `redis` extra). `/health/ready` then reports a `cache` check, and the health probes are no longer
+  rate-limited, so they answer while the cache is down.
+
+### Changed
+
 - Dependencies upgraded to their latest releases; Django 6.1 or newer is now required.
 - Python 3.12 or newer is supported again (2.2.2 required 3.15); development and CI use 3.15.3.
 
