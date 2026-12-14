@@ -1276,6 +1276,12 @@ if LOG_FORMAT:
         },
     }
 
+# How long `manage.py prune` keeps what has expired or finished, in days. Zero,
+# the default, keeps everything.
+RETENTION_TOKENS_DAYS = int(os.getenv("DJANGO_RETENTION_TOKENS_DAYS", "0"))
+RETENTION_AUTH_EVENTS_DAYS = int(os.getenv("DJANGO_RETENTION_AUTH_EVENTS_DAYS", "0"))
+RETENTION_WEBHOOK_DELIVERIES_DAYS = int(os.getenv("DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS", "0"))
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

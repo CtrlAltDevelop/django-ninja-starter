@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **`manage.py prune`** deletes expired tokens, old sign-in events and finished webhook deliveries.
+  Each `DJANGO_RETENTION_*_DAYS` window is 0 (keep everything) by default; `--dry-run` only counts.
 - **Request IDs and structured logging.** Every response carries `X-Request-ID` (a well-formed
   incoming one is kept). `DJANGO_LOG_FORMAT=json` or `text` logs each request and every record with
   that ID; unset leaves Django's logging alone.

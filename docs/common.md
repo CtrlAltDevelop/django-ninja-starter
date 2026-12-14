@@ -39,6 +39,15 @@ characters or fewer of letters, digits, `.`, `_` and `-`; anything else is repla
 for the same in plain lines. The request line logs the path without its query string.
 WebSocket and gRPC calls have no ID.
 
+## Pruning
+
+`manage.py prune` deletes what has outlived its window: expired tokens, sessions,
+authorisation codes and social login attempts (`DJANGO_RETENTION_TOKENS_DAYS`), sign-in and
+OAuth events (`DJANGO_RETENTION_AUTH_EVENTS_DAYS`), and delivered or abandoned webhook
+deliveries with their attempts (`DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS`). Each is off at
+`0`, the default. Run it with `--dry-run` first, then from your scheduler. Live credentials,
+pending deliveries and the audit log are never touched.
+
 ## Models
 
 <!-- generated:models -->
