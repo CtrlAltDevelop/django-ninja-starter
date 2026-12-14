@@ -311,6 +311,12 @@ def revoke_all_for_user(user: Any, reason: str = "password_changed") -> int:
             for family in families:
                 family.revoke(reason)
                 revoked += 1
+    if apps.is_installed("apps.apikeys"):
+        revoked += (
+            apps.get_model("apikeys", "ApiKey")
+            .objects.filter(user=user, revoked_at__isnull=True)
+            .update(revoked_at=now)
+        )
     return revoked
 
 

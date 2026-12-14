@@ -37,6 +37,7 @@ FEATURES: Final = (
     "webhooks",
     "files",
     "flags",
+    "apikeys",
 )
 AUTH_METHODS: Final = ("password", "email_code", "sms_code", "magic_link")
 

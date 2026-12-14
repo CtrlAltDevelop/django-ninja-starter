@@ -44,6 +44,7 @@ OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
     ("webhooks", "Endpoint", "owner"),
     ("support", "Participant", "user"),
     ("files", "StoredFile", "owner"),
+    ("apikeys", "ApiKey", "user"),
 )
 # Their own `delete()` keeps a cached total in step, which a bulk delete skips.
 DELETED_ONE_BY_ONE = {("shop", "Review"), ("shop", "ProductLike")}

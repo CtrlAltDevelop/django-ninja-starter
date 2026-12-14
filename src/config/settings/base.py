@@ -783,6 +783,32 @@ FLAGS_ROUTERS = (
     else []
 )
 
+# Scoped API keys for scripts and services. Optional like every feature app.
+# A key opens only the endpoints that ask for `apps.apikeys.auth.ApiKeyAuth`,
+# and can only be given scopes named here, so none can be made while it is empty.
+APIKEYS_ENABLED = os.getenv("DJANGO_APIKEYS_ENABLED", "false").lower() == "true"
+APIKEYS_APP = "apps.apikeys.apps.ApiKeysConfig"
+APIKEYS_INSTALLED_APPS = [APIKEYS_APP] if APIKEYS_ENABLED else []
+APIKEYS_TRANSPORTS = app_transports("apikeys", ("rest",)) if APIKEYS_ENABLED else ()
+APIKEYS_ROUTERS = (
+    [
+        {
+            "prefix": "/api-keys",
+            "router": "apps.apikeys.rest.router",
+            "tag": "API keys",
+            "description": (
+                "Create and revoke scoped, expiring keys. A key is shown once and is "
+                "sent as `X-API-Key` to the endpoints that accept one."
+            ),
+        }
+    ]
+    if "rest" in APIKEYS_TRANSPORTS
+    else []
+)
+API_KEY_SCOPES = [
+    scope.strip() for scope in os.getenv("DJANGO_API_KEY_SCOPES", "").split(",") if scope.strip()
+]
+
 # The support app. Optional the same way the CMS, the notifications and the shop
 # are: naming it installs its tables, its routes, its admin and its socket, and
 # a project that does not name it never imports the package.
@@ -997,6 +1023,7 @@ APP_TRANSPORTS = {
     # Always installed, through `api_registry.json`.
     "apps.audit": ("rest", "graph", "grpc"),
     "apps.flags": FLAGS_TRANSPORTS,
+    "apps.apikeys": APIKEYS_TRANSPORTS,
 }
 
 # How often one caller may ask, whichever endpoint they are asking. A correct
@@ -1112,6 +1139,7 @@ INSTALLED_APPS = [
     *WEBHOOKS_INSTALLED_APPS,
     *FILES_INSTALLED_APPS,
     *FLAGS_INSTALLED_APPS,
+    *APIKEYS_INSTALLED_APPS,
     # The transports beside REST. Both are installed whether or not they are
     # published: `generateproto` and the schema check have to be able to run in a
     # deployment that serves neither.

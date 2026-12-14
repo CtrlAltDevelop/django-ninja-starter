@@ -45,6 +45,7 @@ SECTIONS = ("routes", "models", "admin", "settings")
 PROJECT_LABELS = frozenset(
     {
         "accounts",
+        "apikeys",
         "common",
         "cms",
         "club",

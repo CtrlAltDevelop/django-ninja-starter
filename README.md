@@ -91,7 +91,7 @@ Turn feature apps and login methods on while generating:
 django-ninja-starter my-api --with shop,cms --auth password
 ```
 
-`--with` takes `cms`, `notifications`, `shop`, `support`, `wallet`, `club`, `webhooks`,
+`--with` takes `cms`, `notifications`, `shop`, `support`, `wallet`, `club`, `webhooks`, `apikeys`,
 `files` and `flags`; `--auth` takes `password`, `email_code`, `sms_code` and `magic_link`.
 Login methods keep one-time codes in Redis by default, and `magic_link` also needs
 `DJANGO_AUTH_MAGIC_LINK_BASE_URL`.

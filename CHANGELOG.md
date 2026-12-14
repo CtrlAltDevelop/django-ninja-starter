@@ -8,6 +8,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Scoped API keys** (`DJANGO_APIKEYS_ENABLED`, REST). Only hashes are stored, the key is shown
+  once, keys expire (90 days by default, 365 at most) and can be revoked. No endpoint accepts one
+  unless it declares `ApiKeyAuth("<scope>")`, and scopes must be listed in `DJANGO_API_KEY_SCOPES`.
+  Ships with a migration.
 - **Webhook test pings and redelivery** over REST, GraphQL and gRPC. Both only queue; sending stays
   with `webhooks_deliver`, with the same signing and private-address checks.
 - **Docker and Compose** in generated projects (API, PostgreSQL, Redis), with a `postgres` extra

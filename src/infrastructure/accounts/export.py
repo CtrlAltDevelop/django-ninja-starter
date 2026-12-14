@@ -99,6 +99,12 @@ SECTIONS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
     "club": ("club", "Membership", "user", ("club__name", "status", "joined_at")),
     "xp": ("club", "XpAward", "membership__user", ("xp", "reason", "created_at")),
     "feature_flags": ("flags", "FlagOverride", "user", ("flag__key", "is_enabled")),
+    "api_keys": (
+        "apikeys",
+        "ApiKey",
+        "user",
+        ("name", "prefix", "scopes", "created_at", "expires_at", "revoked_at", "last_used_at"),
+    ),
     "webhooks": ("webhooks", "Endpoint", "owner", ("url", "events", "is_active", "created_at")),
     "support_tickets": (
         "support",
