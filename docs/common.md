@@ -31,6 +31,14 @@ check, returning `503` when it cannot.
 Readiness checks the database, and also the cache once `DJANGO_CACHE_URL` names a Redis (see
 `.env.example`). Neither probe is rate-limited.
 
+## Request IDs and logs
+
+Every HTTP response carries `X-Request-ID`. A proxy's own value is kept when it is 64
+characters or fewer of letters, digits, `.`, `_` and `-`; anything else is replaced. Set
+`DJANGO_LOG_FORMAT=json` for one JSON object per line, each stamped with the ID, or `text`
+for the same in plain lines. The request line logs the path without its query string.
+WebSocket and gRPC calls have no ID.
+
 ## Models
 
 <!-- generated:models -->

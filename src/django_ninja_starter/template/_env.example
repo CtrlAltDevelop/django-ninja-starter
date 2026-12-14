@@ -298,3 +298,8 @@ DJANGO_WEBHOOKS_TIMEOUT_SECONDS=10
 # feature flags stop being per process, and /health/ready checks it. Needs the
 # `redis` extra. Empty keeps Django's in-process cache.
 DJANGO_CACHE_URL=
+
+# Structured logging. Empty keeps Django's default; `text` or `json` logs every
+# request to stderr with its X-Request-ID.
+DJANGO_LOG_FORMAT=
+DJANGO_LOG_LEVEL=INFO

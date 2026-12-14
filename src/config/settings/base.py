@@ -1187,6 +1187,8 @@ UNFOLD = {
 }
 
 MIDDLEWARE = [
+    # First, so every line logged while serving a request carries its ID.
+    "infrastructure.common.observability.request_id_middleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -1242,6 +1244,36 @@ if CACHE_URL:
             # Without these a blackholed server hangs every request behind it.
             "OPTIONS": {"socket_connect_timeout": 5, "socket_timeout": 5},
         }
+    }
+
+# Structured logs. Unset leaves Django's logging exactly as it is. `text` or
+# `json` sends everything to stderr with the request ID, plus one line per request.
+LOG_FORMAT = os.getenv("DJANGO_LOG_FORMAT", "").lower()
+LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", "INFO").upper()
+if LOG_FORMAT not in {"", "text", "json"}:
+    raise ImproperlyConfigured("DJANGO_LOG_FORMAT must be one of: text, json (or empty)")
+if LOG_FORMAT:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "filters": {"request_id": {"()": "infrastructure.common.observability.RequestIdFilter"}},
+        "formatters": {
+            "text": {"format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+            "json": {"()": "infrastructure.common.observability.JsonFormatter"},
+        },
+        "handlers": {
+            "console": {
+                "class": "logging.StreamHandler",
+                "filters": ["request_id"],
+                "formatter": LOG_FORMAT,
+            }
+        },
+        "root": {"handlers": ["console"], "level": LOG_LEVEL},
+        # Django's own handlers would print these a second time.
+        "loggers": {
+            name: {"handlers": [], "level": LOG_LEVEL, "propagate": True}
+            for name in ("django", "django.server")
+        },
     }
 
 AUTH_PASSWORD_VALIDATORS = [
