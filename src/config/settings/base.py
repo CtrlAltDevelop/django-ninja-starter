@@ -790,7 +790,7 @@ FLAGS_ROUTERS = (
 APIKEYS_ENABLED = os.getenv("DJANGO_APIKEYS_ENABLED", "false").lower() == "true"
 APIKEYS_APP = "apps.apikeys.apps.ApiKeysConfig"
 APIKEYS_INSTALLED_APPS = [APIKEYS_APP] if APIKEYS_ENABLED else []
-APIKEYS_TRANSPORTS = app_transports("apikeys", ("rest",)) if APIKEYS_ENABLED else ()
+APIKEYS_TRANSPORTS = app_transports("apikeys", ("rest", "graph", "grpc")) if APIKEYS_ENABLED else ()
 APIKEYS_ROUTERS = (
     [
         {

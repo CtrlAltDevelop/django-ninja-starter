@@ -1,5 +1,6 @@
 """Keys are stored as hashes, shown once, and open only what names their scope."""
 
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
@@ -172,3 +173,39 @@ def test_staff_cannot_add_or_edit_keys_in_the_admin() -> None:
     assert not model_admin.has_add_permission(request)
     assert not model_admin.has_change_permission(request)
     assert "key_hash" in (model_admin.exclude or ())
+
+
+def test_graphql_round_trip(alice: Any, client: Any) -> None:
+    headers = {"HTTP_AUTHORIZATION": f"Bearer {access_token(alice)}"}
+
+    def ask(query: str) -> Any:
+        return client.post(
+            "/graphql", {"query": query}, content_type="application/json", **headers
+        ).json()["data"]
+
+    made = ask('mutation { createApiKey(name: "ci", scopes: ["reports:read"]) { id key } }')
+    key, key_id = made["createApiKey"]["key"], made["createApiKey"]["id"]
+    assert ask("{ apiKeys { id } }")["apiKeys"] == [{"id": key_id}]
+    assert ask(f'mutation {chr(123)} revokeApiKey(keyId: "{key_id}") {chr(125)}') == {
+        "revokeApiKey": True
+    }
+    assert present(key)[0] is None
+
+
+def test_grpc_round_trip(transactional_db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
+    from google.protobuf.empty_pb2 import Empty
+
+    from apps.apikeys.grpc import apikeys_pb2, apikeys_pb2_grpc
+
+    stub = apikeys_pb2_grpc.ApiKeyControllerStub
+    token = access_token(alice)
+
+    made = grpc_call(
+        stub, "Create", apikeys_pb2.CreateRequest(name="ci", scopes=["reports:read"]), token
+    )
+    listed = grpc_call(stub, "List", Empty(), token)
+    revoked = grpc_call(stub, "Revoke", apikeys_pb2.RevokeRequest(key_id=made.api_key.id), token)
+
+    assert made.key.startswith("dnk_")
+    assert [row.id for row in listed.keys] == [made.api_key.id]
+    assert revoked.revoked and present(made.key)[0] is None

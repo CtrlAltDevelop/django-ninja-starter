@@ -5,6 +5,9 @@ shown once when it is made; only its SHA-256 hash is stored. It expires (90 days
 `expires_in_days` says otherwise, 365 at most), can be revoked, and is revoked with every other
 credential when the password changes. Signing out does not revoke it.
 
+Keys are managed over REST, GraphQL and gRPC with a normal sign-in; a key itself is accepted only
+by REST endpoints that declare it.
+
 ## Routes
 
 <!-- generated:routes -->

@@ -11,7 +11,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **CORS allowlist and Content Security Policy**, both off by default:
   `DJANGO_CORS_ALLOWED_ORIGINS` (exact origins, `*` refused), `DJANGO_CSP_POLICY` and
   `DJANGO_CSP_REPORT_ONLY` through Django's own CSP middleware.
-- **Scoped API keys** (`DJANGO_APIKEYS_ENABLED`, REST). Only hashes are stored, the key is shown
+- **Scoped API keys** (`DJANGO_APIKEYS_ENABLED`; managed over REST, GraphQL and gRPC). Only hashes are stored, the key is shown
   once, keys expire (90 days by default, 365 at most) and can be revoked. No endpoint accepts one
   unless it declares `ApiKeyAuth("<scope>")`, and scopes must be listed in `DJANGO_API_KEY_SCOPES`.
   Ships with a migration.
