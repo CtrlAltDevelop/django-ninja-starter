@@ -79,7 +79,19 @@ Choose a different output directory when needed:
 django-ninja-starter my-api --directory ./services/my-api
 ```
 
-The generator refuses to overwrite a non-empty directory.
+The generator refuses to overwrite a non-empty directory. It writes `.env` from
+`.env.example` with a random `DJANGO_SECRET_KEY`, and never overwrites an existing one.
+
+Turn feature apps and login methods on while generating:
+
+```bash
+django-ninja-starter my-api --with shop,cms --auth password
+```
+
+`--with` takes `cms`, `notifications`, `shop`, `support`, `wallet`, `club`, `webhooks`,
+`files` and `flags`; `--auth` takes `password`, `email_code`, `sms_code` and `magic_link`.
+Login methods keep one-time codes in Redis by default, and `magic_link` also needs
+`DJANGO_AUTH_MAGIC_LINK_BASE_URL`.
 
 ### Option 2: GitHub Template
 
@@ -96,7 +108,7 @@ in `pyproject.toml`, then follow the setup below.
 python3 -m venv .venv
 source .venv/bin/activate
 make install
-cp .env.example .env
+cp .env.example .env   # GitHub Template only; the generator has already written .env
 make migrate
 make run
 ```

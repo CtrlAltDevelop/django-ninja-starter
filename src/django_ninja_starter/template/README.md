@@ -34,10 +34,13 @@ models, admin, setup and usage.
 python3 -m venv .venv
 source .venv/bin/activate
 make install
-cp .env.example .env
 make migrate
 make run
 ```
+
+The generator has already written `.env`, with a random `DJANGO_SECRET_KEY` that only
+that file holds. In a fresh clone, where `.env` is not committed, copy `.env.example` to
+`.env` and set your own key.
 
 Open <http://127.0.0.1:8000/api/docs> for interactive API documentation. Use Swagger's
 top-bar selector to switch between registered API versions, or

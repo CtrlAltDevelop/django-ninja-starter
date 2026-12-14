@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The generator writes `.env`** with a random `DJANGO_SECRET_KEY`, and takes `--with` and `--auth`
+  to turn feature apps and login methods on. An existing `.env` is never overwritten.
 - **Shared Redis cache.** `DJANGO_CACHE_URL` makes Redis the Django cache (off by default, needs the
   `redis` extra). `/health/ready` then reports a `cache` check, and the health probes are no longer
   rate-limited, so they answer while the cache is down.

@@ -1,11 +1,12 @@
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
-from django_ninja_starter.cli import create_project, main
+from django_ninja_starter.cli import FEATURES, create_project, main, write_env
 
 
 def test_create_project_renders_complete_starter(tmp_path: Path) -> None:
@@ -136,3 +137,91 @@ def test_main_creates_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     main()
 
     assert (target / "manage.py").is_file()
+
+
+def _env(target: Path) -> dict[str, str]:
+    lines = (target / ".env").read_text().splitlines()
+    return dict(line.split("=", 1) for line in lines if "=" in line and not line.startswith("#"))
+
+
+def test_generated_env_carries_a_random_secret_key(tmp_path: Path) -> None:
+    first = _env(create_project("one", tmp_path / "one"))
+    second = _env(create_project("two", tmp_path / "two"))
+
+    assert len(first["DJANGO_SECRET_KEY"]) >= 50
+    assert first["DJANGO_SECRET_KEY"] != second["DJANGO_SECRET_KEY"]
+    sample = (tmp_path / "one" / ".env.example").read_text()
+    assert first["DJANGO_SECRET_KEY"] not in sample
+    assert (tmp_path / "one" / ".env").stat().st_mode & 0o077 == 0 or os.name == "nt"
+
+
+def test_an_existing_env_is_never_overwritten(tmp_path: Path) -> None:
+    env = tmp_path / ".env"
+    env.write_text("DJANGO_SECRET_KEY=mine\n")
+
+    write_env(tmp_path, {})
+
+    assert env.read_text() == "DJANGO_SECRET_KEY=mine\n"
+
+
+def test_with_and_auth_write_the_matching_env_choices(tmp_path: Path) -> None:
+    target = create_project(
+        "chosen", tmp_path / "chosen", features=["shop", "cms"], auth=["password"]
+    )
+    env = _env(target)
+
+    assert env["DJANGO_SHOP_ENABLED"] == env["DJANGO_CMS_ENABLED"] == "true"
+    assert env["DJANGO_WALLET_ENABLED"] == "false"
+    assert env["DJANGO_AUTH_METHODS"] == "password"
+    result = subprocess.run(
+        [sys.executable, "manage.py", "check"],
+        cwd=target,
+        check=False,
+        capture_output=True,
+        text=True,
+        env=_pristine_environment(),
+    )
+    assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize(
+    ("option", "value"), [("features", "shopp"), ("auth", "passkey"), ("features", "")]
+)
+def test_unknown_choices_are_refused_before_anything_is_written(
+    tmp_path: Path, option: str, value: str
+) -> None:
+    with pytest.raises(ValueError, match="unknown|empty"):
+        create_project("nope", tmp_path / "nope", **{option: [value]})
+
+    assert not (tmp_path / "nope").exists()
+
+
+def test_main_accepts_comma_separated_choices(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    target = tmp_path / "cli"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "django-ninja-starter",
+            "cli",
+            "--directory",
+            str(target),
+            "--with",
+            "shop,cms",
+            "--auth",
+            "password",
+        ],
+    )
+
+    main()
+
+    assert _env(target)["DJANGO_SHOP_ENABLED"] == "true"
+
+
+def test_the_feature_choices_match_the_template_switches() -> None:
+    sample = Path(__file__).resolve().parents[1] / "src/django_ninja_starter/template/_env.example"
+    switches = re.findall(r"^DJANGO_(\w+)_ENABLED=", sample.read_text(), re.MULTILINE)
+
+    assert set(FEATURES) == {name.lower() for name in switches} - {"graphql", "grpc"}
