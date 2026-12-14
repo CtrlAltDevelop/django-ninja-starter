@@ -88,3 +88,15 @@ class Mutation:
     @resolver
     def rotate_webhook_secret(self, info: Info[Any, Any], endpoint_id: str) -> WebhookEndpointType:
         return _endpoint(services.rotate_secret(_caller(info), endpoint_id))
+
+    @strawberry.mutation(description="Queue a test event for one endpoint.")
+    @resolver
+    def ping_webhook_endpoint(self, info: Info[Any, Any], endpoint_id: str) -> WebhookDeliveryType:
+        return _delivery(services.ping(_caller(info), endpoint_id))
+
+    @strawberry.mutation(description="Queue a finished delivery again.")
+    @resolver
+    def redeliver_webhook(
+        self, info: Info[Any, Any], endpoint_id: str, delivery_id: str
+    ) -> WebhookDeliveryType:
+        return _delivery(services.redeliver(_caller(info), endpoint_id, delivery_id))

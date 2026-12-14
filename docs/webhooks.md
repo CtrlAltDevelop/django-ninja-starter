@@ -21,6 +21,11 @@ until `DJANGO_WEBHOOKS_MAX_ATTEMPTS` is reached and it is marked `failed`. Every
 try is kept as a `DeliveryAttempt`, readable at
 `GET /api/v1/webhooks/{id}/deliveries`.
 
+`POST /api/v1/webhooks/{id}/ping` queues a `ping` event to try an endpoint, and
+`POST /api/v1/webhooks/{id}/deliveries/{delivery_id}/redeliver` queues a finished
+delivery again with the same `id` in its body. Neither sends anything itself.
+A delivery that had used up its attempts gets one more.
+
 ## Verifying a delivery
 
 Each request carries `X-Webhook-Event` and
@@ -43,6 +48,8 @@ endpoint is registered **and again before each send**. Redirects are not followe
 | `POST` | `/api/v1/webhooks` | Bearer | Register a webhook endpoint |
 | `DELETE` | `/api/v1/webhooks/{endpoint_id}` | Bearer | Delete a webhook endpoint |
 | `GET` | `/api/v1/webhooks/{endpoint_id}/deliveries` | Bearer | Recent deliveries to an endpoint, with every attempt |
+| `POST` | `/api/v1/webhooks/{endpoint_id}/deliveries/{delivery_id}/redeliver` | Bearer | Queue a finished delivery again |
+| `POST` | `/api/v1/webhooks/{endpoint_id}/ping` | Bearer | Queue a test event |
 | `POST` | `/api/v1/webhooks/{endpoint_id}/rotate-secret` | Bearer | Replace the signing secret |
 <!-- /generated:routes -->
 

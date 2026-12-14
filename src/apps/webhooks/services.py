@@ -30,6 +30,7 @@ from infrastructure.common.responses import ResponseTitle
 
 SIGNATURE_HEADER = "X-Webhook-Signature"
 EVENT_HEADER = "X-Webhook-Event"
+PING_EVENT = "ping"
 EVENT_PATTERN = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
 MAX_EVENTS = 50
 MAX_ERROR_LENGTH = 2000
@@ -169,6 +170,41 @@ def emit(user: Any, event: str, payload: dict[str, Any]) -> list[Delivery]:
         for endpoint in endpoints
         if event in endpoint.events
     ]
+
+
+def _require_active(endpoint: Endpoint) -> None:
+    if not endpoint.is_active:
+        raise ApiError("This endpoint is inactive.", status=409)
+
+
+def ping(user: Any, endpoint_id: str | UUID) -> dict[str, Any]:
+    """Queue a test event for one endpoint, whatever it subscribes to."""
+    endpoint = _owned(user, endpoint_id)
+    _require_active(endpoint)
+    delivery = Delivery.objects.create(
+        endpoint=endpoint, event=PING_EVENT, payload={}, next_attempt_at=timezone.now()
+    )
+    return delivery_data(delivery)
+
+
+def redeliver(user: Any, endpoint_id: str | UUID, delivery_id: str | UUID) -> dict[str, Any]:
+    """Queue a finished delivery again, keeping its id so a receiver can spot the repeat.
+
+    Sending stays with ``webhooks_deliver``, so the address is checked again as
+    for any delivery. One that had used up its attempts gets one more.
+    """
+    endpoint = _owned(user, endpoint_id)
+    _require_active(endpoint)
+    with transaction.atomic():
+        try:
+            delivery = endpoint.deliveries.select_for_update().get(id=UUID(str(delivery_id)))
+        except (Delivery.DoesNotExist, ValueError):
+            raise ApiError("No such delivery.", status=404, title=ResponseTitle.NOT_FOUND) from None
+        if delivery.status == DeliveryStatus.PENDING:
+            raise ApiError("This delivery is already waiting to be sent.", status=409)
+        delivery.status, delivery.next_attempt_at = DeliveryStatus.PENDING, timezone.now()
+        delivery.save(update_fields=["status", "next_attempt_at"])
+    return delivery_data(delivery)
 
 
 class _NoRedirects(urllib.request.HTTPRedirectHandler):

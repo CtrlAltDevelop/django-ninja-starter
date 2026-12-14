@@ -8,6 +8,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Webhook test pings and redelivery** over REST, GraphQL and gRPC. Both only queue; sending stays
+  with `webhooks_deliver`, with the same signing and private-address checks.
 - **Docker and Compose** in generated projects (API, PostgreSQL, Redis), with a `postgres` extra
   for the driver. No secret is built into the image; the generator puts a random
   `POSTGRES_PASSWORD` in `.env`.
