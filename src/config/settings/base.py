@@ -1,4 +1,5 @@
 import os
+import re
 from decimal import Decimal
 from importlib.util import find_spec
 from pathlib import Path
@@ -1218,6 +1219,9 @@ MIDDLEWARE = [
     # First, so every line logged while serving a request carries its ID.
     "infrastructure.common.observability.request_id_middleware",
     "django.middleware.security.SecurityMiddleware",
+    # Both do nothing until their settings below name something.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "infrastructure.common.cors.cors_middleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -1309,6 +1313,32 @@ if LOG_FORMAT:
 RETENTION_TOKENS_DAYS = int(os.getenv("DJANGO_RETENTION_TOKENS_DAYS", "0"))
 RETENTION_AUTH_EVENTS_DAYS = int(os.getenv("DJANGO_RETENTION_AUTH_EVENTS_DAYS", "0"))
 RETENTION_WEBHOOK_DELIVERIES_DAYS = int(os.getenv("DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS", "0"))
+
+# Browser origins allowed to call this API, exactly as the browser sends them
+# (`https://app.example.com`). Empty sends no CORS header at all.
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("DJANGO_CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if not all(re.fullmatch(r"https?://[^/*\s]+", origin) for origin in CORS_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured(
+        "DJANGO_CORS_ALLOWED_ORIGINS takes whole origins such as https://app.example.com, "
+        "comma-separated: no `*`, path or trailing slash."
+    )
+# Needed only when the browser must send cookies across origins.
+CORS_ALLOW_CREDENTIALS = os.getenv("DJANGO_CORS_ALLOW_CREDENTIALS", "false").lower() == "true"
+
+# Content Security Policy, written as the header is: `default-src 'self'; ...`.
+# Empty sends none. Report-only logs violations in the browser without blocking.
+_csp = {
+    parts[0]: parts[1:] or True
+    for parts in (part.split() for part in os.getenv("DJANGO_CSP_POLICY", "").split(";"))
+    if parts
+}
+_csp_report_only = os.getenv("DJANGO_CSP_REPORT_ONLY", "false").lower() == "true"
+SECURE_CSP = {} if _csp_report_only else _csp
+SECURE_CSP_REPORT_ONLY = _csp if _csp_report_only else {}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

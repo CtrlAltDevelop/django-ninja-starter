@@ -48,6 +48,22 @@ deliveries with their attempts (`DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS`). Eac
 `0`, the default. Run it with `--dry-run` first, then from your scheduler. Live credentials,
 pending deliveries and the audit log are never touched.
 
+## CORS and CSP
+
+Both are off until set.
+
+`DJANGO_CORS_ALLOWED_ORIGINS` lists the browser origins that may call the API, matched
+exactly; `*` is refused at start-up. `DJANGO_CORS_ALLOW_CREDENTIALS=true` is only for a
+frontend that sends cookies; cross-origin writes then also need `CSRF_TRUSTED_ORIGINS` in your
+settings, which this project does not read from the environment. A frontend
+using the bearer token needs neither. WebSockets have their own allowlist,
+`DJANGO_WEBSOCKET_ALLOWED_ORIGINS`.
+
+`DJANGO_CSP_POLICY` is the header as written, sent by Django's CSP middleware. The bundled
+pages need more than `default-src 'self'`: Swagger and ReDoc load scripts from a CDN, and
+the Unfold admin needs `'unsafe-eval'`. Set `DJANGO_CSP_REPORT_ONLY=true` first and read the
+browser console before enforcing.
+
 ## Models
 
 <!-- generated:models -->
