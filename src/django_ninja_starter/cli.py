@@ -14,6 +14,7 @@ from django_ninja_starter import __version__
 
 _VALID_PROJECT_NAME: Final = re.compile(r"^[A-Za-z][A-Za-z0-9._-]*$")
 _RENAMED_PARTS: Final = {
+    "_dockerignore": ".dockerignore",
     "_env.example": ".env.example",
     "_github": ".github",
     "_gitignore": ".gitignore",
@@ -60,14 +61,18 @@ def _checked(kind: str, chosen: Iterable[str], allowed: tuple[str, ...]) -> list
 
 def write_env(target: Path, choices: dict[str, str]) -> None:
     """Write ``.env`` from the sample with a fresh secret key. Never overwrites one."""
-    values = {"DJANGO_SECRET_KEY": secrets.token_urlsafe(50), **choices}
+    values = {
+        "DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+        "POSTGRES_PASSWORD": secrets.token_urlsafe(24),
+        **choices,
+    }
     sample = target / ".env.example"
     content = sample.read_text(encoding="utf-8") if sample.exists() else ""
     for key, value in values.items():
         # Neither a token nor a validated choice holds a backslash, so this is literal.
         content = re.sub(rf"(?m)^{key}=.*$", f"{key}={value}", content)
     try:
-        # Owner-only from the first byte: the file holds the signing key.
+        # Owner-only from the first byte: the file holds the secrets.
         descriptor = os.open(target / ".env", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     except FileExistsError:
         return

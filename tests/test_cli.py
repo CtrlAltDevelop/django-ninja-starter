@@ -1,5 +1,6 @@
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -225,3 +226,36 @@ def test_the_feature_choices_match_the_template_switches() -> None:
     switches = re.findall(r"^DJANGO_(\w+)_ENABLED=", sample.read_text(), re.MULTILINE)
 
     assert set(FEATURES) == {name.lower() for name in switches} - {"graphql", "grpc"}
+
+
+def test_generated_project_ships_docker_without_baked_in_secrets(tmp_path: Path) -> None:
+    target = create_project("boxed", tmp_path / "boxed")
+    env = _env(target)
+    password = env["POSTGRES_PASSWORD"]
+
+    assert len(password) >= 24
+    for name in ("Dockerfile", "compose.yaml", ".dockerignore"):
+        text = (target / name).read_text()
+        assert password not in text and env["DJANGO_SECRET_KEY"] not in text
+    assert ".env" in (target / ".dockerignore").read_text().splitlines()
+    assert "postgres = [" in (target / "pyproject.toml").read_text()
+
+
+@pytest.mark.skipif(shutil.which("docker") is None, reason="needs the docker CLI")
+def test_compose_file_resolves_with_the_generated_env(tmp_path: Path) -> None:
+    """`config` only parses and interpolates: nothing is pulled, built or started."""
+    target = create_project("boxed", tmp_path / "boxed")
+
+    result = subprocess.run(
+        ["docker", "compose", "config"],
+        cwd=target,
+        check=False,
+        capture_output=True,
+        text=True,
+        env=_pristine_environment(),
+    )
+    if "is not a docker command" in result.stderr:
+        pytest.skip("needs the compose plugin")
+
+    assert result.returncode == 0, result.stderr
+    assert "config.settings.production" in result.stdout

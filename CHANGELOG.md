@@ -8,6 +8,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Docker and Compose** in generated projects (API, PostgreSQL, Redis), with a `postgres` extra
+  for the driver. No secret is built into the image; the generator puts a random
+  `POSTGRES_PASSWORD` in `.env`.
 - **`manage.py prune`** deletes expired tokens, old sign-in events and finished webhook deliveries.
   Each `DJANGO_RETENTION_*_DAYS` window is 0 (keep everything) by default; `--dry-run` only counts.
 - **Request IDs and structured logging.** Every response carries `X-Request-ID` (a well-formed

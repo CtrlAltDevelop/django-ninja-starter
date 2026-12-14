@@ -37,6 +37,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The PostgreSQL driver, for DJANGO_DB_ENGINE=django.db.backends.postgresql.
+postgres = ["psycopg[binary]>=3.2,<4"]
 # The S3 backend for DJANGO_STORAGE_BACKEND=s3.
 s3 = ["django-storages[s3]>=1.14.6,<2.0"]
 # Social sign-in, for talking to the providers.

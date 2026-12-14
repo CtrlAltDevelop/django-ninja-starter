@@ -309,3 +309,7 @@ DJANGO_LOG_LEVEL=INFO
 DJANGO_RETENTION_TOKENS_DAYS=0
 DJANGO_RETENTION_AUTH_EVENTS_DAYS=0
 DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS=0
+
+# The database password `compose.yaml` gives Postgres and the app. The generator
+# fills it in; nothing outside Docker reads it.
+POSTGRES_PASSWORD=
