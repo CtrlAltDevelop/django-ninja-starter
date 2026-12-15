@@ -4,13 +4,19 @@ Asked before anything irreversible. An account with a password gives it; one
 without (code, magic-link and social signups) redeems a code sent to its own
 address or number. An account with a second factor gives that too, so deleting
 is never easier than signing in.
+
+A project with social login only has no challenge store to hold that code, so
+its ticket is a signed, expiring value carrying a keyed digest of the code.
 """
 
 from dataclasses import dataclass
 from typing import Any
 
 from django.apps import apps
+from django.conf import settings
+from django.core import signing
 from django.http import HttpRequest
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from infrastructure.common.errors import ApiError
 from infrastructure.common.responses import ResponseTitle
@@ -53,10 +59,45 @@ def _guard(user: Any) -> None:
         guard_rate(f"{PURPOSE}:{user.pk}", ATTEMPTS_PER_HOUR, 3600)
 
 
+def _digest(user: Any, code: str) -> str:
+    return salted_hmac(PURPOSE, f"{user.pk}:{code}", algorithm="sha256").hexdigest()
+
+
+def _send_signed_code(user: Any) -> str:
+    """Email a code and return its ticket, for a project with no challenge store."""
+    from infrastructure.auth.core.codes import generate_numeric_code
+    from infrastructure.auth.core.delivery import send_email
+
+    email = str(user.email or "")
+    if not email:
+        raise ApiError(
+            "This account has no email address to send a code to. Ask an administrator.",
+            status=409,
+        )
+    guard_rate(f"{PURPOSE}:send:{user.pk}", settings.AUTH_MAX_SENDS_PER_HOUR, 3600)
+    code = generate_numeric_code()
+    subject = "Your account deletion code"
+    send_email(email, subject, f"{subject}: {code}")
+    return signing.dumps([str(user.pk), _digest(user, code)], salt=PURPOSE)
+
+
+def _check_signed_code(user: Any, ticket: str, code: str) -> None:
+    try:
+        subject, digest = signing.loads(
+            ticket, salt=PURPOSE, max_age=settings.AUTH_CHALLENGE_TTL_SECONDS
+        )
+    except signing.BadSignature:
+        subject, digest = "", ""
+    if subject != str(user.pk) or not constant_time_compare(digest, _digest(user, code)):
+        raise ApiError("That code is not valid.", title=ResponseTitle.INVALID_CODE)
+
+
 def send_codes(request: HttpRequest, user: Any, *, second_factor: str = "") -> dict[str, str]:
     """Send whatever codes this account needs; returns the tickets that redeem them."""
     tickets = {"ticket": "", "second_factor_ticket": ""}
     if not _auth_installed():
+        if not user.has_usable_password():
+            tickets["ticket"] = _send_signed_code(user)
         return tickets
     if not user.has_usable_password():
         from infrastructure.auth.core.flows import send_code_challenge
@@ -90,8 +131,11 @@ def _check_first_factor(user: Any, proof: Proof) -> None:
                 title=ResponseTitle.INCORRECT_PASSWORD,
             )
         return
-    if not _auth_installed() or not proof.ticket:
+    if not proof.ticket:
         raise ApiError("Request a code first, then send it back with its ticket.")
+    if not _auth_installed():
+        _check_signed_code(user, proof.ticket, proof.code)
+        return
     from infrastructure.auth.core.challenges import get_challenge_store
 
     challenge = get_challenge_store().verify(proof.ticket, proof.code, purpose=PURPOSE)

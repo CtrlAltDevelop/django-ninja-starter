@@ -11,6 +11,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `/users/me/delete` and `/users/me/delete/code` are now throttled per account at the login rate
   (they were not throttled at all for signed-in callers), and password and code guesses are capped
   even where no login method is installed.
+- A passwordless social account can now be deleted in a social-login-only project, confirming with
+  an emailed code.
 
 ### Added
 

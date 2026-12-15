@@ -30,6 +30,10 @@ caller. Password hashes, token hashes and secrets are not part of it.
 | Has none (code, magic link, social) | `POST /users/me/delete/code` first, then `ticket` and `code` |
 | Has a second factor | also `second_factor` and `second_factor_code` (plus `second_factor_ticket` for `sms` and `email`, from the same `/code` call) |
 
+With social login only (no `DJANGO_AUTH_METHODS`), the code is always emailed, through
+`DJANGO_AUTH_EMAIL_BACKEND`. A social account with no email address cannot prove itself that
+way and gets a `409`; an administrator has to delete it.
+
 It answers `409` while the wallet has a balance or a pending movement, or an order is in
 progress. Otherwise the user row is kept and anonymised so that orders, invoices, wallet
 entries (the wallet is closed) and audit entries still resolve. Shipping addresses are cut to

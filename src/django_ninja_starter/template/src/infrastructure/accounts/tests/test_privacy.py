@@ -277,3 +277,68 @@ def test_guesses_are_limited_without_the_auth_apps(
     codes = [post(DELETE, {"password": "nope"}, headers).status_code for _ in range(12)]
 
     assert codes[-1] == 429
+
+
+@pytest.fixture
+def social_only(db: None, settings: Any, monkeypatch: pytest.MonkeyPatch) -> Any:
+    """A passwordless account in a project with social login and no login method."""
+    from infrastructure.accounts import reauth
+
+    user = make_user("dora", password=None)
+    headers = bearer(user)
+    settings.AUTH_INSTALLED_APPS = []
+    monkeypatch.setattr(reauth, "_auth_installed", lambda: False)
+    return user, headers
+
+
+def test_a_social_account_confirms_with_an_emailed_code(social_only: Any) -> None:
+    from infrastructure.auth.core import delivery
+
+    user, headers = social_only
+
+    sent = post(f"{DELETE}/code", {}, headers).json()["data"]
+    assert delivery.outbox[-1].destination == user.email
+    code = re.search(r"\d{4,}", delivery.outbox[-1].body)
+    assert code
+    wrong = f"{(int(code[0]) + 1) % 10 ** len(code[0]):0{len(code[0])}d}"
+
+    assert post(DELETE, {"ticket": sent["ticket"], "code": wrong}, headers).status_code == 400
+    assert post(DELETE, {"ticket": "forged", "code": code[0]}, headers).status_code == 400
+    assert post(DELETE, {"ticket": sent["ticket"], "code": code[0]}, headers).status_code == 200
+
+
+def test_a_social_code_expires_and_is_bound_to_its_account(
+    social_only: Any, settings: Any
+) -> None:
+    from infrastructure.auth.core import delivery
+
+    _, headers = social_only
+    sent = post(f"{DELETE}/code", {}, headers).json()["data"]
+    code = re.search(r"\d{4,}", delivery.outbox[-1].body)
+    assert code
+    proof = {"ticket": sent["ticket"], "code": code[0]}
+
+    assert post(DELETE, proof, bearer(make_user("eve", password=None))).status_code == 400
+    settings.AUTH_CHALLENGE_TTL_SECONDS = -1
+    assert post(DELETE, proof, headers).status_code == 400
+
+
+def test_a_social_account_with_no_address_is_told_why(social_only: Any) -> None:
+    user, headers = social_only
+    user.email = None
+    user.save(update_fields=["email"])
+
+    response = post(f"{DELETE}/code", {}, headers)
+
+    assert response.status_code == 409
+    assert "administrator" in response.content.decode()
+
+
+def test_social_codes_are_not_sent_without_limit(social_only: Any, settings: Any) -> None:
+    settings.API_THROTTLE_LOGIN = settings.API_THROTTLE_AUTH = ""
+    settings.AUTH_MAX_SENDS_PER_HOUR = 2
+    _, headers = social_only
+
+    codes = [post(f"{DELETE}/code", {}, headers).status_code for _ in range(3)]
+
+    assert codes == [200, 200, 429]
