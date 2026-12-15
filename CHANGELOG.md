@@ -13,6 +13,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   even where no login method is installed.
 - A passwordless social account can now be deleted in a social-login-only project, confirming with
   an emailed code.
+- Account deletion now removes the upload records (file name and URL) of the support tickets it
+  deletes.
 - **API change:** the account export is `POST /users/me/export`, not `GET`, and asks for the same
   proof as deletion (password or emailed code, plus any second factor).
 

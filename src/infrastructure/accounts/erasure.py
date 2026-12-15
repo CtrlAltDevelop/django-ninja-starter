@@ -12,7 +12,7 @@ from typing import Any
 from django.apps import apps
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import Model
+from django.db.models import Model, Q
 
 from infrastructure.accounts.models import Profile
 from infrastructure.common.errors import ApiError
@@ -89,11 +89,16 @@ def _delete_support_history(user: Any) -> list[str]:
         return []
     from apps.support.models import Attachment, Upload
 
-    staged = Upload.objects.filter(owner=user, attachment__isnull=True)
-    urls = list(staged.values_list("url", flat=True))
+    # What was never attached, and what hangs off a ticket about to go. Picked
+    # before the delete, which cuts the link between an upload and its ticket.
+    gone = Upload.objects.filter(
+        Q(owner=user, attachment__isnull=True) | Q(attachment__message__ticket__client=user)
+    )
+    upload_ids = list(gone.values_list("pk", flat=True))
+    urls = list(gone.values_list("url", flat=True))
     urls += Attachment.objects.filter(message__ticket__client=user).values_list("url", flat=True)
-    staged.delete()
     tickets.delete()
+    Upload.objects.filter(pk__in=upload_ids).delete()
     return urls
 
 

@@ -43,7 +43,12 @@ the country, sign-in events lose their address and device, and everything else t
 account's own is deleted: profile, credentials, social links, addresses, basket, reviews,
 notifications, files, webhooks, club membership and the support tickets it opened. Invoices
 are financial documents and are left as issued. Messages it wrote in other people's tickets
-stay, attributed to the anonymised account.
+stay, with their attachments, attributed to the anonymised account.
+
+Two things that can identify a person are kept on purpose, because the records they sit on are
+never rewritten: the IP address on an audit entry (the audit log is append-only) and a
+payout's `destination` on a wallet entry (immutable but for its status, and the only record of
+where the money went). Decide with whoever answers for your retention rules whether that fits.
 
 A table your own app adds is not covered until you add it to
 `infrastructure/accounts/erasure.py` and `export.py`.

@@ -380,3 +380,28 @@ def test_social_codes_are_not_sent_without_limit(social_only: Any, settings: Any
     codes = [post(f"{DELETE}/code", {}, headers).status_code for _ in range(3)]
 
     assert codes == [200, 200, 429]
+
+
+@needs("support")
+def test_uploads_of_deleted_tickets_go_and_other_records_stay(alice: Any, bob: Any) -> None:
+    from apps.support.models import Attachment, Message, Ticket, Upload
+
+    def attach(ticket: Any, owner: Any, name: str) -> None:
+        message = Message.objects.create(ticket=ticket, author=owner, body="see file")
+        upload = Upload.objects.create(owner=owner, name=name, url=f"/media/{name}")
+        Attachment.objects.create(message=message, upload=upload, name=name, url=upload.url)
+
+    mine = Ticket.objects.create(client=alice, subject="mine", reference="SUP-1")
+    theirs = Ticket.objects.create(client=bob, subject="theirs", reference="SUP-2")
+    attach(mine, alice, "alice-passport.png")
+    attach(mine, bob, "reply-to-alice.png")
+    attach(theirs, alice, "kept-record.png")
+    attach(theirs, bob, "bobs-own.png")
+    Upload.objects.create(owner=alice, name="staged.png", url="/media/staged.png")
+
+    assert post(DELETE, {"password": PASSWORD}, bearer(alice)).status_code == 200
+
+    assert sorted(Upload.objects.values_list("name", flat=True)) == [
+        "bobs-own.png",
+        "kept-record.png",
+    ]
