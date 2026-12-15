@@ -6,11 +6,17 @@ and none of them repeats the check itself. That is the rule the whole project
 follows: a transport package renders, a service decides.
 """
 
+import logging
 from dataclasses import dataclass
 from typing import Literal
 
+from django.conf import settings
+from django.core.cache import cache
 from django.db import connections
 from django.db.utils import OperationalError
+
+logger = logging.getLogger(__name__)
+CACHE_PROBE_KEY = "health:probe"
 
 # The whole vocabulary a probe answers in. Narrow on purpose: every transport
 # renders these two words, and a third would have to be added here first.
@@ -45,6 +51,16 @@ class HealthService:
             return False
         return True
 
+    def cache_is_ready(self) -> bool:
+        """Return whether the shared cache stores a value and gives it back."""
+        try:
+            cache.set(CACHE_PROBE_KEY, 1, 10)
+            return cache.get(CACHE_PROBE_KEY) == 1
+        except Exception:
+            # Whatever the client library raises, the answer is "not ready".
+            logger.warning("Cache readiness check failed", exc_info=True)
+            return False
+
     def liveness(self) -> HealthReport:
         """Report whether this process can serve requests at all.
 
@@ -56,8 +72,14 @@ class HealthService:
 
     def readiness(self) -> HealthReport:
         """Report whether the infrastructure this process needs is reachable."""
-        state: HealthStatus = self.OK if self.database_is_ready() else self.UNAVAILABLE
-        return HealthReport(status=state, checks={"database": state})
+        ready = {"database": self.database_is_ready()}
+        if getattr(settings, "CACHE_URL", ""):
+            ready["cache"] = self.cache_is_ready()
+        checks: dict[str, HealthStatus] = {
+            name: self.OK if passed else self.UNAVAILABLE for name, passed in ready.items()
+        }
+        state = self.OK if all(ready.values()) else self.UNAVAILABLE
+        return HealthReport(status=state, checks=checks)
 
 
 health_service = HealthService()

@@ -9,6 +9,8 @@ service WebhookController {
     rpc Delete(DeleteRequest) returns (DeleteResult) {}
     rpc List(google.protobuf.Empty) returns (EndpointList) {}
     rpc ListDeliveries(ListDeliveriesRequest) returns (DeliveryList) {}
+    rpc Ping(PingRequest) returns (WebhookDelivery) {}
+    rpc Redeliver(RedeliverRequest) returns (WebhookDelivery) {}
     rpc RotateSecret(RotateSecretRequest) returns (WebhookEndpoint) {}
 }
 
@@ -38,11 +40,28 @@ message ListDeliveriesRequest {
     int32 limit = 2;
 }
 
+message PingRequest {
+    string endpoint_id = 1;
+}
+
+message RedeliverRequest {
+    string endpoint_id = 1;
+    string delivery_id = 2;
+}
+
 message RotateSecretRequest {
     string endpoint_id = 1;
 }
 
 message WebhookAttempt {
+    int32 number = 1;
+    int32 status_code = 2;
+    string error = 3;
+    int32 duration_ms = 4;
+    string created_at = 5;
+}
+
+message WebhookAttemptResponse {
     int32 number = 1;
     int32 status_code = 2;
     string error = 3;
@@ -57,7 +76,7 @@ message WebhookDelivery {
     int32 attempts = 4;
     string next_attempt_at = 5;
     string created_at = 6;
-    repeated WebhookAttempt attempt_log = 7;
+    repeated WebhookAttemptResponse attempt_log = 7;
 }
 
 message WebhookEndpoint {

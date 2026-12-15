@@ -46,3 +46,25 @@ class ProfileIn(Schema):
 
 class MessageOut(Schema):
     detail: str
+
+
+class DeletionCodeIn(Schema):
+    second_factor: str = ""
+
+
+class DeletionCodeOut(Schema):
+    """Empty tickets mean no code is needed: send the password instead."""
+
+    ticket: str
+    second_factor_ticket: str
+
+
+class ProofIn(Schema):
+    """Proof that the owner is asking. Which fields are needed depends on the account."""
+
+    password: str = ""
+    ticket: str = ""
+    code: str = ""
+    second_factor: str = ""
+    second_factor_code: str = ""
+    second_factor_ticket: str = ""

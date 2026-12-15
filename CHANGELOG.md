@@ -6,6 +6,56 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- `/users/me/delete` and `/users/me/delete/code` are now throttled per account at the login rate
+  (they were not throttled at all for signed-in callers), and password and code guesses are capped
+  even where no login method is installed.
+- A passwordless social account can now be deleted in a social-login-only project, confirming with
+  an emailed code.
+- Account deletion now removes the upload records (file name and URL) of the support tickets it
+  deletes.
+- Stored files lose their bytes only after the delete commits, so a rollback (of an account
+  erasure, for one) no longer leaves rows pointing at nothing.
+- `DJANGO_LOG_FORMAT=text` escapes control characters and indents tracebacks, so a request path or
+  any other client value cannot forge a log line.
+- Webhook pings and redeliveries are capped per account across REST, GraphQL and gRPC
+  (`DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR`, 60; 0 removes the cap).
+- **API change:** the account export is `POST /users/me/export`, not `GET`, and asks for the same
+  proof as deletion (password or emailed code, plus any second factor).
+
+### Added
+
+- **CORS allowlist and Content Security Policy**, both off by default:
+  `DJANGO_CORS_ALLOWED_ORIGINS` (exact origins, `*` refused), `DJANGO_CSP_POLICY` and
+  `DJANGO_CSP_REPORT_ONLY` through Django's own CSP middleware.
+- **Scoped API keys** (`DJANGO_APIKEYS_ENABLED`; managed over REST, GraphQL and gRPC). Only hashes are stored, the key is shown
+  once, keys expire (90 days by default, 365 at most) and can be revoked. No endpoint accepts one
+  unless it declares `ApiKeyAuth("<scope>")`, and scopes must be listed in `DJANGO_API_KEY_SCOPES`.
+  Ships with a migration.
+- **Webhook test pings and redelivery** over REST, GraphQL and gRPC. Both only queue; sending stays
+  with `webhooks_deliver`, with the same signing and private-address checks.
+- **Docker and Compose** in generated projects (API, PostgreSQL, Redis), with a `postgres` extra
+  for the driver. No secret is built into the image; the generator puts a random
+  `POSTGRES_PASSWORD` in `.env`.
+- **`manage.py prune`** deletes expired tokens, old sign-in events and finished webhook deliveries.
+  Each `DJANGO_RETENTION_*_DAYS` window is 0 (keep everything) by default; `--dry-run` only counts.
+- **Request IDs and structured logging.** Every response carries `X-Request-ID` (a well-formed
+  incoming one is kept). `DJANGO_LOG_FORMAT=json` or `text` logs each request and every record with
+  that ID; unset leaves Django's logging alone.
+- **Account data export and deletion.** `POST /users/me/export` and `POST /users/me/delete`. Deletion
+  asks again for the password (or an emailed or texted code, plus the second factor if enrolled),
+  anonymises the account rather than removing its row, keeps wallet, order and audit records, and is
+  refused while the wallet holds money or an order is in progress. REST only.
+- **The generator writes `.env`** with a random `DJANGO_SECRET_KEY` and
+  wallet webhook secrets (the sample's are public), and takes `--with` and `--auth`
+  to turn feature apps and login methods on. An existing `.env` is never overwritten.
+- **Shared Redis cache.** `DJANGO_CACHE_URL` makes Redis the Django cache (off by default, needs the
+  `redis` extra). `/health/ready` then reports a `cache` check, and the health probes are no longer
+  rate-limited, so they answer while the cache is down.
+
+### Changed
+
 - Dependencies upgraded to their latest releases; Django 6.1 or newer is now required.
 - Python 3.12 or newer is supported again (2.2.2 required 3.15); development and CI use 3.15.3.
 

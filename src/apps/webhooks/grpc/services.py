@@ -97,5 +97,33 @@ class WebhookService(generics.GenericService):
         )
         return _pb2().DeliveryList(deliveries=[_delivery(row) for row in rows])
 
+    @grpc_action(
+        request=[{"name": "endpoint_id", "type": "string"}],
+        request_name="PingRequest",
+        response=WebhookDelivery,
+        response_name="WebhookDelivery",
+    )
+    @action
+    async def Ping(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        return _delivery(await sync_to_async(services.ping)(user, request.endpoint_id))
+
+    @grpc_action(
+        request=[
+            {"name": "endpoint_id", "type": "string"},
+            {"name": "delivery_id", "type": "string"},
+        ],
+        request_name="RedeliverRequest",
+        response=WebhookDelivery,
+        response_name="WebhookDelivery",
+    )
+    @action
+    async def Redeliver(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(services.redeliver)(
+            user, request.endpoint_id, request.delivery_id
+        )
+        return _delivery(row)
+
 
 GRPC_SERVICES = [WebhookService]

@@ -10,7 +10,7 @@ from typing import Any
 
 from django.conf import settings
 from django.core.files.storage import default_storage
-from django.db import models
+from django.db import models, transaction
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 
@@ -43,5 +43,11 @@ class StoredFile(models.Model):
 
 @receiver(post_delete, sender=StoredFile)
 def _delete_bytes(sender: Any, instance: StoredFile, **kwargs: Any) -> None:
-    """Delete the bytes with the row, however the row went (service, admin, cascade)."""
-    default_storage.delete(instance.storage_key)
+    """Delete the bytes with the row, however the row went (service, admin, cascade).
+
+    Once the delete is committed: a rollback brings the row back, never the bytes.
+    """
+    key = instance.storage_key
+    transaction.on_commit(
+        lambda: default_storage.delete(key), using=kwargs.get("using"), robust=True
+    )

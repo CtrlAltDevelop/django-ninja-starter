@@ -1,0 +1,58 @@
+# `docker compose up --build`, with the settings and secrets read from `.env`.
+# The variables below replace the ones in `.env` that only make sense on a laptop.
+services:
+  web:
+    build: .
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+      exec uvicorn config.asgi:application --app-dir src --host 0.0.0.0 --port 8000"
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.production
+      # Plain HTTP on localhost. Behind a TLS proxy, set this to "true".
+      DJANGO_SECURE_SSL_REDIRECT: "false"
+      DJANGO_DB_ENGINE: django.db.backends.postgresql
+      DJANGO_DB_NAME: app
+      DJANGO_DB_USER: app
+      DJANGO_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      DJANGO_DB_HOST: db
+      DJANGO_DB_PORT: "5432"
+      DJANGO_CACHE_URL: redis://redis:6379/1
+      DJANGO_AUTH_REDIS_URL: redis://redis:6379/0
+      DJANGO_NOTIFICATIONS_REDIS_URL: redis://redis:6379/0
+      DJANGO_SUPPORT_REDIS_URL: redis://redis:6379/0
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - media:/app/media
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  database:
+  media:

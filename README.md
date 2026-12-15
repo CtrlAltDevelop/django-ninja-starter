@@ -79,7 +79,22 @@ Choose a different output directory when needed:
 django-ninja-starter my-api --directory ./services/my-api
 ```
 
-The generator refuses to overwrite a non-empty directory.
+The generator refuses to overwrite a non-empty directory. It writes `.env` from
+`.env.example` with a random `DJANGO_SECRET_KEY` and wallet webhook secrets, and never overwrites an existing one.
+
+The generated project includes a `Dockerfile` and a `compose.yaml` (the API, PostgreSQL and
+Redis): `docker compose up --build`.
+
+Turn feature apps and login methods on while generating:
+
+```bash
+django-ninja-starter my-api --with shop,cms --auth password
+```
+
+`--with` takes `cms`, `notifications`, `shop`, `support`, `wallet`, `club`, `webhooks`, `apikeys`,
+`files` and `flags`; `--auth` takes `password`, `email_code`, `sms_code` and `magic_link`.
+Login methods keep one-time codes in Redis by default, and `magic_link` also needs
+`DJANGO_AUTH_MAGIC_LINK_BASE_URL`.
 
 ### Option 2: GitHub Template
 
@@ -96,7 +111,7 @@ in `pyproject.toml`, then follow the setup below.
 python3 -m venv .venv
 source .venv/bin/activate
 make install
-cp .env.example .env
+cp .env.example .env   # GitHub Template only; the generator has already written .env
 make migrate
 make run
 ```
@@ -468,6 +483,8 @@ wrapping happens once, at the renderer, and `/api/docs` documents it.
 
 - `GET /api/v1/health/live` — confirms that the web process is serving requests
 - `GET /api/v1/health/ready` — confirms that the database is available
+- `POST /api/v1/users/me/export`, `POST /api/v1/users/me/delete` — a signed-in account's data
+  export and [deletion](docs/accounts.md)
 - `GET /api/docs` — Swagger documentation with an API-version selector
 - `GET /api/<version>/docs` — Swagger documentation opened on a specific version
 - `GET /api/redoc` — the same schema as a ReDoc reference, on the default version
@@ -541,6 +558,18 @@ variables as needed:
 | `DJANGO_SHOP_MAX_ITEM_QUANTITY` | Most of one product a single basket line may hold | `99` |
 | `DJANGO_SHOP_PAGE_SIZE` | Rows a listing returns when the caller does not say | `24` |
 | `DJANGO_SHOP_MAX_PAGE_SIZE` | Ceiling on `limit`, so one request cannot ask for the catalogue | `100` |
+| `DJANGO_CACHE_URL` | Shared Redis cache, used for throttling too (`redis` extra) | Empty (per process) |
+| `DJANGO_LOG_FORMAT` | `json` or `text` request logs carrying `X-Request-ID` ([docs](docs/common.md)) | Empty (Django's logging) |
+| `DJANGO_LOG_LEVEL` | Level used when a log format is set | `INFO` |
+| `DJANGO_RETENTION_TOKENS_DAYS` | Days `manage.py prune` keeps expired tokens. `0` keeps everything | `0` |
+| `DJANGO_RETENTION_AUTH_EVENTS_DAYS` | The same for sign-in events | `0` |
+| `DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS` | The same for finished webhook deliveries | `0` |
+| `DJANGO_APIKEYS_ENABLED` | Scoped API keys ([docs](docs/apikeys.md)) | `false` |
+| `DJANGO_API_KEY_SCOPES` | Scopes a key may be given, comma-separated | Empty |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | Exact browser origins allowed to call the API | Empty (off) |
+| `DJANGO_CORS_ALLOW_CREDENTIALS` | Let those origins send cookies | `false` |
+| `DJANGO_CSP_POLICY` | `Content-Security-Policy` header value ([docs](docs/common.md)) | Empty (off) |
+| `DJANGO_CSP_REPORT_ONLY` | Report violations without blocking | `false` |
 | `DJANGO_DB_ENGINE` | Django database backend | SQLite |
 | `DJANGO_DB_NAME` | Database name or path | `db.sqlite3` |
 | `DJANGO_DB_USER` | Database user | Empty |

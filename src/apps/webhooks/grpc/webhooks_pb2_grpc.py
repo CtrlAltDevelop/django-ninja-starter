@@ -55,6 +55,16 @@ class WebhookControllerStub:
                 request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.ListDeliveriesRequest.SerializeToString,
                 response_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.DeliveryList.FromString,
                 _registered_method=True)
+        self.Ping = channel.unary_unary(
+                '/config.webhooks.WebhookController/Ping',
+                request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.PingRequest.SerializeToString,
+                response_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.FromString,
+                _registered_method=True)
+        self.Redeliver = channel.unary_unary(
+                '/config.webhooks.WebhookController/Redeliver',
+                request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RedeliverRequest.SerializeToString,
+                response_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.FromString,
+                _registered_method=True)
         self.RotateSecret = channel.unary_unary(
                 '/config.webhooks.WebhookController/RotateSecret',
                 request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RotateSecretRequest.SerializeToString,
@@ -89,6 +99,18 @@ class WebhookControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Ping(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Redeliver(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def RotateSecret(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -117,6 +139,16 @@ def add_WebhookControllerServicer_to_server(servicer, server):
                     servicer.ListDeliveries,
                     request_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.ListDeliveriesRequest.FromString,
                     response_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.DeliveryList.SerializeToString,
+            ),
+            'Ping': grpc.unary_unary_rpc_method_handler(
+                    servicer.Ping,
+                    request_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.PingRequest.FromString,
+                    response_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.SerializeToString,
+            ),
+            'Redeliver': grpc.unary_unary_rpc_method_handler(
+                    servicer.Redeliver,
+                    request_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RedeliverRequest.FromString,
+                    response_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.SerializeToString,
             ),
             'RotateSecret': grpc.unary_unary_rpc_method_handler(
                     servicer.RotateSecret,
@@ -232,6 +264,60 @@ class WebhookController:
             '/config.webhooks.WebhookController/ListDeliveries',
             apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.ListDeliveriesRequest.SerializeToString,
             apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.DeliveryList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Ping(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.webhooks.WebhookController/Ping',
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.PingRequest.SerializeToString,
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Redeliver(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.webhooks.WebhookController/Redeliver',
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RedeliverRequest.SerializeToString,
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookDelivery.FromString,
             options,
             channel_credentials,
             insecure,

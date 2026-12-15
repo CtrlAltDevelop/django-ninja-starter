@@ -28,6 +28,42 @@ liveness probe that fails when the database is slow gets the process killed for
 somebody else's outage. `ready` answers "should traffic come here?" and does
 check, returning `503` when it cannot.
 
+Readiness checks the database, and also the cache once `DJANGO_CACHE_URL` names a Redis (see
+`.env.example`). Neither probe is rate-limited.
+
+## Request IDs and logs
+
+Every HTTP response carries `X-Request-ID`. A proxy's own value is kept when it is 64
+characters or fewer of letters, digits, `.`, `_` and `-`; anything else is replaced. Set
+`DJANGO_LOG_FORMAT=json` for one JSON object per line, each stamped with the ID, or `text`
+for the same in plain lines. The request line logs the path without its query string.
+WebSocket and gRPC calls have no ID.
+
+## Pruning
+
+`manage.py prune` deletes what has outlived its window: expired tokens, sessions,
+authorisation codes and social login attempts (`DJANGO_RETENTION_TOKENS_DAYS`), sign-in and
+OAuth events (`DJANGO_RETENTION_AUTH_EVENTS_DAYS`), and delivered or abandoned webhook
+deliveries with their attempts (`DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS`). Each is off at
+`0`, the default. Run it with `--dry-run` first, then from your scheduler. Live credentials,
+pending deliveries and the audit log are never touched.
+
+## CORS and CSP
+
+Both are off until set.
+
+`DJANGO_CORS_ALLOWED_ORIGINS` lists the browser origins that may call the API, matched
+exactly; `*` is refused at start-up. `DJANGO_CORS_ALLOW_CREDENTIALS=true` is only for a
+frontend that sends cookies; cross-origin writes then also need `CSRF_TRUSTED_ORIGINS` in your
+settings, which this project does not read from the environment. A frontend
+using the bearer token needs neither. WebSockets have their own allowlist,
+`DJANGO_WEBSOCKET_ALLOWED_ORIGINS`.
+
+`DJANGO_CSP_POLICY` is the header as written, sent by Django's CSP middleware. The bundled
+pages need more than `default-src 'self'`: Swagger and ReDoc load scripts from a CDN, and
+the Unfold admin needs `'unsafe-eval'`. Set `DJANGO_CSP_REPORT_ONLY=true` first and read the
+browser console before enforcing.
+
 ## Models
 
 <!-- generated:models -->

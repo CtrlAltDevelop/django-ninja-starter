@@ -1750,7 +1750,7 @@ wheels = [
 
 [[package]]
 name = "strawberry-graphql"
-version = "0.345.3"
+version = "0.345.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "cross-web" },
@@ -1759,23 +1759,23 @@ dependencies = [
     { name = "python-dateutil" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bf/81/e96c5c08403378a17e16e1f1c6f07cb6c907b2864855a2fdaefce4b3fd1c/strawberry_graphql-0.345.3.tar.gz", hash = "sha256:4840282345d2e5e1668dbda9efe7c11583e2f6c170fb7ab998f9067a077e8420", size = 308366, upload-time = "2026-12-07T17:46:17.813Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/e0/3a26ccb3e742502ab0aff05c789a4b4ce9feaaf41214647703a86eed9ace/strawberry_graphql-0.345.4.tar.gz", hash = "sha256:5780a2d4202a82871736bd974b4b1471a35451495544f408fcf37e76ff803823", size = 308500, upload-time = "2026-12-13T15:28:31.073Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cf/bd/b39ac75b4a61a56cf29b19927e3f1d7d0aa1700a202a39d09e492653c7a3/strawberry_graphql-0.345.3-py3-none-any.whl", hash = "sha256:a28ba007df078e65948689e845f5c74ee3f99ec99b3f0d6082802563645f517e", size = 406671, upload-time = "2026-12-07T17:46:16.659Z" },
+    { url = "https://files.pythonhosted.org/packages/57/f6/916b0a4e589ebf97a9cb8f3e8452836f1d4c7846ac1f4b386d8b26ccb3f1/strawberry_graphql-0.345.4-py3-none-any.whl", hash = "sha256:5d808f7a65be1488feb465c24759a32169e63bbb774ecd52c276b9df7f5226ff", size = 406783, upload-time = "2026-12-13T15:28:29.226Z" },
 ]
 
 [[package]]
 name = "strawberry-graphql-django"
-version = "0.99.2"
+version = "0.99.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "asgiref" },
     { name = "django" },
     { name = "strawberry-graphql" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/79/f1/4bf7115ae0a96b0bfc51c81cc0dd66a295353c839c454b23e85cd11548a8/strawberry_graphql_django-0.99.2.tar.gz", hash = "sha256:bb46f3bad187ad60b5051104690efd6c851822691c1009707b4e7ec561cdaf54", size = 100884, upload-time = "2026-12-07T17:46:49.552Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ee/8f/24f120c3ddaa3f766381245d96a577945816cd132aed724ecaf7bdf2acfd/strawberry_graphql_django-0.99.3.tar.gz", hash = "sha256:844bb952a4a0bba158e5c1750fbdd066a6d90107f6dffde30e3a0ce6730db060", size = 100886, upload-time = "2026-12-13T15:07:21.055Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/cc/14a3eaee8f82962fd712f01ef77059a97d009d9933fa8df8653258045295/strawberry_graphql_django-0.99.2-py3-none-any.whl", hash = "sha256:5b68bfd6e12c8f895ce8c9a0001ef8801cbb8ff778ec03b2fa1707cd4518a82a", size = 124715, upload-time = "2026-12-07T17:46:48.328Z" },
+    { url = "https://files.pythonhosted.org/packages/89/3e/9bf7efd2a52e67264e4cca21d1cd21df203b61a45ab16153e09fd4441bdb/strawberry_graphql_django-0.99.3-py3-none-any.whl", hash = "sha256:7303c3981946ba300b672c3ec23fb913c80c1a66cad291f4451d278ed2c4096f", size = 124714, upload-time = "2026-12-13T15:07:19.997Z" },
 ]
 
 [[package]]
@@ -1848,15 +1848,15 @@ wheels = [
 
 [[package]]
 name = "uvicorn"
-version = "0.56.0"
+version = "0.57.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "h11" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b5/ed/e5edf642fd8ce51f4695d71ce6ac8a3396bf04ddc0c58fa1e88979096117/uvicorn-0.56.0.tar.gz", hash = "sha256:060a22a20146effda0dc29a84b500504a5645f357b796f2e53c075b39c3ca440", size = 116944, upload-time = "2026-12-07T13:56:52.882Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5d/3c/8c3871968aa2fd6ecbc8c446ac285bff7f370ffa2c7d0d83c92ef822e6d7/uvicorn-0.57.0.tar.gz", hash = "sha256:f5e31b22f98a13f276241bfc971f639e6fc97b7e34019d9056f99e9eeac3f276", size = 118937, upload-time = "2026-12-14T12:57:29.15Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/89/03/e02c59c64b5e225d7a277e10586ac3e60ddb3c9ee839ce201313520d914a/uvicorn-0.56.0-py3-none-any.whl", hash = "sha256:978b4f27e7959078085df9213cc290aa1e3eb03de47dbee9dc3522dbd861827d", size = 88595, upload-time = "2026-12-07T13:56:51.747Z" },
+    { url = "https://files.pythonhosted.org/packages/52/10/be7ba43079ce8f0d73c4b33a084dcec26e8d99b1ca898158ccbf033e70fd/uvicorn-0.57.0-py3-none-any.whl", hash = "sha256:b43db6f4fd31710c256e4f026f06c04a3a299e41941894a5ceba3b96c137e374", size = 89545, upload-time = "2026-12-14T12:57:27.763Z" },
 ]
 
 [[package]]
