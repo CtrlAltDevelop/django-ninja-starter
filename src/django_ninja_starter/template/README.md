@@ -34,10 +34,28 @@ models, admin, setup and usage.
 python3 -m venv .venv
 source .venv/bin/activate
 make install
-cp .env.example .env
 make migrate
 make run
 ```
+
+The generator has already written `.env`, with a random `DJANGO_SECRET_KEY` that only
+that file holds. In a fresh clone, where `.env` is not committed, copy `.env.example` to
+`.env` and set your own key.
+
+## Run with Docker
+
+```bash
+docker compose up --build
+```
+
+That starts the API with production settings on <http://127.0.0.1:8000/api/docs>, beside
+PostgreSQL and Redis, and migrates first. Settings and secrets come from `.env`; none are
+built into the image. It needs `POSTGRES_PASSWORD` there, which the generator fills in.
+It serves plain HTTP on localhost only and does not serve static files, so the admin is
+unstyled: put a TLS-terminating proxy that serves `collectstatic` output in front, and set
+`DJANGO_SECURE_SSL_REDIRECT` to `true` in `compose.yaml`.
+
+## Local development
 
 Open <http://127.0.0.1:8000/api/docs> for interactive API documentation. Use Swagger's
 top-bar selector to switch between registered API versions, or

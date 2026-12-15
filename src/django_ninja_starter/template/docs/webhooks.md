@@ -21,6 +21,13 @@ until `DJANGO_WEBHOOKS_MAX_ATTEMPTS` is reached and it is marked `failed`. Every
 try is kept as a `DeliveryAttempt`, readable at
 `GET /api/v1/webhooks/{id}/deliveries`.
 
+`POST /api/v1/webhooks/{id}/ping` queues a `ping` event to try an endpoint, and
+`POST /api/v1/webhooks/{id}/deliveries/{delivery_id}/redeliver` queues a finished
+delivery again with the same `id` in its body. Neither sends anything itself.
+A delivery that had used up its attempts gets one more.
+Both count against one per-account hourly cap, `DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR`,
+over every transport; past it the answer is `429`.
+
 ## Verifying a delivery
 
 Each request carries `X-Webhook-Event` and
@@ -43,6 +50,8 @@ endpoint is registered **and again before each send**. Redirects are not followe
 | `POST` | `/api/v1/webhooks` | Bearer | Register a webhook endpoint |
 | `DELETE` | `/api/v1/webhooks/{endpoint_id}` | Bearer | Delete a webhook endpoint |
 | `GET` | `/api/v1/webhooks/{endpoint_id}/deliveries` | Bearer | Recent deliveries to an endpoint, with every attempt |
+| `POST` | `/api/v1/webhooks/{endpoint_id}/deliveries/{delivery_id}/redeliver` | Bearer | Queue a finished delivery again |
+| `POST` | `/api/v1/webhooks/{endpoint_id}/ping` | Bearer | Queue a test event |
 | `POST` | `/api/v1/webhooks/{endpoint_id}/rotate-secret` | Bearer | Replace the signing secret |
 <!-- /generated:routes -->
 
@@ -55,6 +64,7 @@ endpoint is registered **and again before each send**. Redirects are not followe
 | `DJANGO_WEBHOOKS_MAX_ATTEMPTS` | Optional | how many times a delivery is tried before it is marked failed. 1 or more. |
 | `DJANGO_WEBHOOKS_BACKOFF_SECONDS` | Optional | the wait after the first failure; it doubles after each one. 1 or more. |
 | `DJANGO_WEBHOOKS_TIMEOUT_SECONDS` | Optional | how long one delivery waits for the receiver to answer. 1 or more. |
+| `DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR` | Optional | pings and redeliveries one account may queue an hour; 0 is no cap. 0 or more. |
 <!-- /generated:settings -->
 
 ## Models

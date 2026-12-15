@@ -293,3 +293,39 @@ DJANGO_WEBHOOKS_ENABLED=false
 DJANGO_WEBHOOKS_MAX_ATTEMPTS=6
 DJANGO_WEBHOOKS_BACKOFF_SECONDS=30
 DJANGO_WEBHOOKS_TIMEOUT_SECONDS=10
+DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR=60
+
+# A Redis URL makes it the Django cache, shared by every worker: rate limits and
+# feature flags stop being per process, and /health/ready checks it. Needs the
+# `redis` extra. Empty keeps Django's in-process cache.
+DJANGO_CACHE_URL=
+
+# Structured logging. Empty keeps Django's default; `text` or `json` logs every
+# request to stderr with its X-Request-ID.
+DJANGO_LOG_FORMAT=
+DJANGO_LOG_LEVEL=INFO
+
+# How many days `manage.py prune` keeps expired tokens, sign-in events and
+# finished webhook deliveries. 0 keeps everything. `prune --dry-run` counts first.
+DJANGO_RETENTION_TOKENS_DAYS=0
+DJANGO_RETENTION_AUTH_EVENTS_DAYS=0
+DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS=0
+
+# The database password `compose.yaml` gives Postgres and the app. The generator
+# fills it in; nothing outside Docker reads it.
+POSTGRES_PASSWORD=
+
+# Scoped API keys. A key can only be given the scopes listed here
+# (comma-separated), and opens only endpoints that ask for one of them.
+DJANGO_APIKEYS_ENABLED=false
+# DJANGO_APIKEYS_TRANSPORTS=rest,graph,grpc
+DJANGO_API_KEY_SCOPES=
+
+# Browser origins that may call the API, comma-separated and exact, such as
+# https://app.example.com. Empty turns CORS off.
+DJANGO_CORS_ALLOWED_ORIGINS=
+DJANGO_CORS_ALLOW_CREDENTIALS=false
+# A Content-Security-Policy, written as the header is. Empty sends none. Try it
+# with report-only first: Swagger loads from a CDN and the admin needs 'unsafe-eval'.
+DJANGO_CSP_POLICY=
+DJANGO_CSP_REPORT_ONLY=false

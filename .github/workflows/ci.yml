@@ -16,22 +16,22 @@ permissions: {}
 jobs:
   test:
     name: Test
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
-      python-version: "3.15"
+      python-version: "3.15.3"
       install: uv venv && uv pip install -e '.[dev]'
       test-command: uv run --no-sync make test
 
   # The wallet's row-lock tests need a real PostgreSQL; on SQLite they skip.
   locks:
     name: Row locks (PostgreSQL)
-    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.0
+    uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
     permissions:
       contents: read
     with:
-      python-version: "3.15"
+      python-version: "3.15.3"
       postgres: true
       install: uv venv && uv pip install -e '.[dev]' 'psycopg[binary]'
       env: |

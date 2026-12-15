@@ -6,6 +6,7 @@ import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
+from django.db import transaction
 
 from apps.files import services
 from apps.files.models import StoredFile
@@ -68,14 +69,33 @@ def test_owners_see_their_own_and_staff_see_everything(alice: Any, bob: Any, sta
     assert services.read(staff, mine["id"])[1] == PNG
 
 
-def test_deleting_removes_the_bytes(alice: Any) -> None:
+def test_deleting_removes_the_bytes(alice: Any, django_capture_on_commit_callbacks: Any) -> None:
     row = _upload(alice)
     key = StoredFile.objects.get(pk=row["id"]).storage_key
 
-    services.delete(alice, row["id"])
+    with django_capture_on_commit_callbacks(execute=True):
+        services.delete(alice, row["id"])
 
     assert not StoredFile.objects.exists()
     assert not default_storage.exists(key)
+
+
+def test_a_delete_that_rolls_back_keeps_the_bytes(
+    alice: Any, django_capture_on_commit_callbacks: Any
+) -> None:
+    row = _upload(alice)
+    key = StoredFile.objects.get(pk=row["id"]).storage_key
+
+    with (
+        django_capture_on_commit_callbacks(execute=True),
+        pytest.raises(RuntimeError),
+        transaction.atomic(),
+    ):
+        services.delete(alice, row["id"])
+        raise RuntimeError("something after the delete failed")
+
+    assert StoredFile.objects.exists()
+    assert default_storage.exists(key)
 
 
 def test_the_page_is_clamped(alice: Any) -> None:

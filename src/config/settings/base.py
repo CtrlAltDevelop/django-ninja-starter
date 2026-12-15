@@ -1,5 +1,7 @@
 import os
+import re
 from decimal import Decimal
+from importlib.util import find_spec
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -782,6 +784,32 @@ FLAGS_ROUTERS = (
     else []
 )
 
+# Scoped API keys for scripts and services. Optional like every feature app.
+# A key opens only the endpoints that ask for `apps.apikeys.auth.ApiKeyAuth`,
+# and can only be given scopes named here, so none can be made while it is empty.
+APIKEYS_ENABLED = os.getenv("DJANGO_APIKEYS_ENABLED", "false").lower() == "true"
+APIKEYS_APP = "apps.apikeys.apps.ApiKeysConfig"
+APIKEYS_INSTALLED_APPS = [APIKEYS_APP] if APIKEYS_ENABLED else []
+APIKEYS_TRANSPORTS = app_transports("apikeys", ("rest", "graph", "grpc")) if APIKEYS_ENABLED else ()
+APIKEYS_ROUTERS = (
+    [
+        {
+            "prefix": "/api-keys",
+            "router": "apps.apikeys.rest.router",
+            "tag": "API keys",
+            "description": (
+                "Create and revoke scoped, expiring keys. A key is shown once and is "
+                "sent as `X-API-Key` to the endpoints that accept one."
+            ),
+        }
+    ]
+    if "rest" in APIKEYS_TRANSPORTS
+    else []
+)
+API_KEY_SCOPES = [
+    scope.strip() for scope in os.getenv("DJANGO_API_KEY_SCOPES", "").split(",") if scope.strip()
+]
+
 # The support app. Optional the same way the CMS, the notifications and the shop
 # are: naming it installs its tables, its routes, its admin and its socket, and
 # a project that does not name it never imports the package.
@@ -983,6 +1011,8 @@ WEBHOOKS_ROUTERS = (
 WEBHOOKS_MAX_ATTEMPTS = int(os.getenv("DJANGO_WEBHOOKS_MAX_ATTEMPTS", "6"))
 WEBHOOKS_BACKOFF_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_BACKOFF_SECONDS", "30"))
 WEBHOOKS_TIMEOUT_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_TIMEOUT_SECONDS", "10"))
+# Test pings and redeliveries one account may queue per hour. 0 removes the cap.
+WEBHOOKS_MANUAL_SENDS_PER_HOUR = int(os.getenv("DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR", "60"))
 
 APP_TRANSPORTS = {
     "apps.cms": CMS_TRANSPORTS,
@@ -996,6 +1026,7 @@ APP_TRANSPORTS = {
     # Always installed, through `api_registry.json`.
     "apps.audit": ("rest", "graph", "grpc"),
     "apps.flags": FLAGS_TRANSPORTS,
+    "apps.apikeys": APIKEYS_TRANSPORTS,
 }
 
 # How often one caller may ask, whichever endpoint they are asking. A correct
@@ -1111,6 +1142,7 @@ INSTALLED_APPS = [
     *WEBHOOKS_INSTALLED_APPS,
     *FILES_INSTALLED_APPS,
     *FLAGS_INSTALLED_APPS,
+    *APIKEYS_INSTALLED_APPS,
     # The transports beside REST. Both are installed whether or not they are
     # published: `generateproto` and the schema check have to be able to run in a
     # deployment that serves neither.
@@ -1186,7 +1218,12 @@ UNFOLD = {
 }
 
 MIDDLEWARE = [
+    # First, so every line logged while serving a request carries its ID.
+    "infrastructure.common.observability.request_id_middleware",
     "django.middleware.security.SecurityMiddleware",
+    # Both do nothing until their settings below name something.
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
+    "infrastructure.common.cors.cors_middleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -1226,6 +1263,87 @@ DATABASES = {
         "PORT": os.getenv("DJANGO_DB_PORT", ""),
     }
 }
+
+# The shared cache. Unset leaves Django's per-process default, so the throttle
+# counters and the flag cache are each worker's own. A Redis URL shares them
+# across workers, and `/health/ready` then checks it. Needs the `redis` extra.
+CACHE_URL = os.getenv("DJANGO_CACHE_URL", "")
+if CACHE_URL:
+    if find_spec("redis") is None:
+        raise ImproperlyConfigured("DJANGO_CACHE_URL needs the `redis` extra installed.")
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": CACHE_URL,
+            # Without these a blackholed server hangs every request behind it.
+            "OPTIONS": {"socket_connect_timeout": 5, "socket_timeout": 5},
+        }
+    }
+
+# Structured logs. Unset leaves Django's logging exactly as it is. `text` or
+# `json` sends everything to stderr with the request ID, plus one line per request.
+LOG_FORMAT = os.getenv("DJANGO_LOG_FORMAT", "").lower()
+LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", "INFO").upper()
+if LOG_FORMAT not in {"", "text", "json"}:
+    raise ImproperlyConfigured("DJANGO_LOG_FORMAT must be one of: text, json (or empty)")
+if LOG_FORMAT:
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "filters": {"request_id": {"()": "infrastructure.common.observability.RequestIdFilter"}},
+        "formatters": {
+            "text": {
+                "class": "infrastructure.common.observability.TextFormatter",
+                "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s",
+            },
+            "json": {"()": "infrastructure.common.observability.JsonFormatter"},
+        },
+        "handlers": {
+            "console": {
+                "class": "logging.StreamHandler",
+                "filters": ["request_id"],
+                "formatter": LOG_FORMAT,
+            }
+        },
+        "root": {"handlers": ["console"], "level": LOG_LEVEL},
+        # Django's own handlers would print these a second time.
+        "loggers": {
+            name: {"handlers": [], "level": LOG_LEVEL, "propagate": True}
+            for name in ("django", "django.server")
+        },
+    }
+
+# How long `manage.py prune` keeps what has expired or finished, in days. Zero,
+# the default, keeps everything.
+RETENTION_TOKENS_DAYS = int(os.getenv("DJANGO_RETENTION_TOKENS_DAYS", "0"))
+RETENTION_AUTH_EVENTS_DAYS = int(os.getenv("DJANGO_RETENTION_AUTH_EVENTS_DAYS", "0"))
+RETENTION_WEBHOOK_DELIVERIES_DAYS = int(os.getenv("DJANGO_RETENTION_WEBHOOK_DELIVERIES_DAYS", "0"))
+
+# Browser origins allowed to call this API, exactly as the browser sends them
+# (`https://app.example.com`). Empty sends no CORS header at all.
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("DJANGO_CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+if not all(re.fullmatch(r"https?://[^/*\s]+", origin) for origin in CORS_ALLOWED_ORIGINS):
+    raise ImproperlyConfigured(
+        "DJANGO_CORS_ALLOWED_ORIGINS takes whole origins such as https://app.example.com, "
+        "comma-separated: no `*`, path or trailing slash."
+    )
+# Needed only when the browser must send cookies across origins.
+CORS_ALLOW_CREDENTIALS = os.getenv("DJANGO_CORS_ALLOW_CREDENTIALS", "false").lower() == "true"
+
+# Content Security Policy, written as the header is: `default-src 'self'; ...`.
+# Empty sends none. Report-only logs violations in the browser without blocking.
+_csp = {
+    parts[0]: parts[1:] or True
+    for parts in (part.split() for part in os.getenv("DJANGO_CSP_POLICY", "").split(";"))
+    if parts
+}
+_csp_report_only = os.getenv("DJANGO_CSP_REPORT_ONLY", "false").lower() == "true"
+SECURE_CSP = {} if _csp_report_only else _csp
+SECURE_CSP_REPORT_ONLY = _csp if _csp_report_only else {}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

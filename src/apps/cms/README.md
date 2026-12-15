@@ -13,7 +13,7 @@ depends on it.
 
 | Requirement | Why | If it is missing |
 | --- | --- | --- |
-| Django 5.2+ | Model and admin APIs it uses | — |
+| Django 6.1+ | Model and admin APIs it uses | — |
 | `django-ninja` | The read API in `rest/v1.py` | Delete `rest/`; the admin still works |
 | `strawberry-graphql-django` | The GraphQL half in `graph/` | Delete `graph/`; the other doors still work |
 | `django-socio-grpc` | The gRPC half in `grpc/` | Delete `grpc/`; the other doors still work |

@@ -26,7 +26,7 @@ than a 403.
 
 | Requirement | Why | If it is missing |
 | --- | --- | --- |
-| Django 5.2+ | Model and admin APIs it uses | — |
+| Django 6.1+ | Model and admin APIs it uses | — |
 | An account model | Baskets, reviews, likes and orders belong to one | — |
 | `django-ninja` | The REST API in `rest/v1.py` | Delete `rest/`; the admin still works |
 | `strawberry-graphql-django` | The GraphQL half in `graph/` | Delete `graph/`; the other doors still work |

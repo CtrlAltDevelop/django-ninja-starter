@@ -39,6 +39,7 @@ FEATURE_APPS = (
     "WEBHOOKS",
     "FILES",
     "FLAGS",
+    "APIKEYS",
 )
 
 

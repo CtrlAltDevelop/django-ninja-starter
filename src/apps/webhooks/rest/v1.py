@@ -49,3 +49,19 @@ def list_deliveries(
     request: HttpRequest, endpoint_id: str, limit: int = 50
 ) -> list[dict[str, Any]]:
     return services.list_deliveries(request.user, endpoint_id, limit)
+
+
+@router.post("/{endpoint_id}/ping", response={202: DeliveryOut}, summary="Queue a test event")
+def ping(request: HttpRequest, endpoint_id: str) -> tuple[int, dict[str, Any]]:
+    return 202, services.ping(request.user, endpoint_id)
+
+
+@router.post(
+    "/{endpoint_id}/deliveries/{delivery_id}/redeliver",
+    response={202: DeliveryOut},
+    summary="Queue a finished delivery again",
+)
+def redeliver(
+    request: HttpRequest, endpoint_id: str, delivery_id: str
+) -> tuple[int, dict[str, Any]]:
+    return 202, services.redeliver(request.user, endpoint_id, delivery_id)

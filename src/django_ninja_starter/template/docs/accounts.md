@@ -11,8 +11,47 @@ to swap one in later.
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/users/me` | Bearer | The signed-in account and its profile |
+| `POST` | `/api/v1/users/me/delete` | Bearer | Delete (anonymise) the signed-in account |
+| `POST` | `/api/v1/users/me/delete/code` | Bearer | Send the codes an export or deletion needs |
+| `POST` | `/api/v1/users/me/export` | Bearer | Download everything held about the signed-in account |
 | `PATCH` | `/api/v1/users/me/profile` | Bearer | Update the signed-in account's profile |
 <!-- /generated:routes -->
+
+## Export and deletion
+
+`POST /api/v1/users/me/export` returns what the project holds about the caller, and only the
+caller. Password hashes, token hashes and secrets are not part of it.
+
+`POST /api/v1/users/me/delete` cannot be undone.
+
+A token alone is enough for neither: both ask the owner to prove themselves again in the body.
+
+| Account | Send |
+| --- | --- |
+| Has a password | `password` |
+| Has none (code, magic link, social) | `POST /users/me/delete/code` first, then `ticket` and `code` |
+| Has a second factor | also `second_factor` and `second_factor_code` (plus `second_factor_ticket` for `sms` and `email`, from the same `/code` call) |
+
+With social login only (no `DJANGO_AUTH_METHODS`), the code is always emailed, through
+`DJANGO_AUTH_EMAIL_BACKEND`. A social account with no email address cannot prove itself that
+way and gets a `409`; an administrator has to delete it.
+
+It answers `409` while the wallet has a balance or a pending movement, or an order is in
+progress. Otherwise the user row is kept and anonymised so that orders, invoices, wallet
+entries (the wallet is closed) and audit entries still resolve. Shipping addresses are cut to
+the country, sign-in events lose their address and device, and everything else that is the
+account's own is deleted: profile, credentials, social links, addresses, basket, reviews,
+notifications, files, webhooks, club membership and the support tickets it opened. Invoices
+are financial documents and are left as issued. Messages it wrote in other people's tickets
+stay, with their attachments, attributed to the anonymised account.
+
+Two things that can identify a person are kept on purpose, because the records they sit on are
+never rewritten: the IP address on an audit entry (the audit log is append-only) and a
+payout's `destination` on a wallet entry (immutable but for its status, and the only record of
+where the money went). Decide with whoever answers for your retention rules whether that fits.
+
+A table your own app adds is not covered until you add it to
+`infrastructure/accounts/erasure.py` and `export.py`.
 
 ## Models
 

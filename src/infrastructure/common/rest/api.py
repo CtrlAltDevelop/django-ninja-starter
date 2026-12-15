@@ -18,6 +18,8 @@ router = Router()
     "/live",
     response=HealthResponse,
     auth=None,
+    # Unthrottled: the counters live in the cache, and a probe must answer when it is down.
+    throttle=[],
     summary="Liveness check",
 )
 def liveness(request: HttpRequest) -> HealthResponse:
@@ -30,6 +32,7 @@ def liveness(request: HttpRequest) -> HealthResponse:
     "/ready",
     response={200: HealthResponse, 503: HealthResponse},
     auth=None,
+    throttle=[],
     summary="Readiness check",
 )
 def readiness(request: HttpRequest) -> Status[HealthResponse]:

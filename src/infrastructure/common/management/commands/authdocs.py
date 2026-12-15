@@ -45,6 +45,7 @@ SECTIONS = ("routes", "models", "admin", "settings")
 PROJECT_LABELS = frozenset(
     {
         "accounts",
+        "apikeys",
         "common",
         "cms",
         "club",
@@ -259,7 +260,7 @@ def _admin_notes(label: str) -> str:
     return "\n".join(lines)
 
 
-def _settings_table(app: DocumentedApp) -> str:
+def _settings_table(app: "DocumentedApp") -> str:
     """The app's settings contract, however it chose to declare one.
 
     An app that is part of this project's infrastructure declares an

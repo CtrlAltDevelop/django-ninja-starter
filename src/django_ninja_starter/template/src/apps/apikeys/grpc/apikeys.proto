@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package config.apikeys;
+
+import "google/protobuf/empty.proto";
+
+service ApiKeyController {
+    rpc Create(CreateRequest) returns (NewApiKey) {}
+    rpc List(google.protobuf.Empty) returns (ApiKeyList) {}
+    rpc Revoke(RevokeRequest) returns (RevokeResult) {}
+}
+
+message ApiKey {
+    string id = 1;
+    string name = 2;
+    string prefix = 3;
+    repeated string scopes = 4;
+    string created_at = 5;
+    string expires_at = 6;
+    string revoked_at = 7;
+    string last_used_at = 8;
+}
+
+message ApiKeyList {
+    repeated ApiKey keys = 1;
+}
+
+message CreateRequest {
+    string name = 1;
+    repeated string scopes = 2;
+    int32 expires_in_days = 3;
+}
+
+message NewApiKey {
+    ApiKey api_key = 1;
+    string key = 2;
+}
+
+message RevokeRequest {
+    string key_id = 1;
+}
+
+message RevokeResult {
+    bool revoked = 1;
+}
+
