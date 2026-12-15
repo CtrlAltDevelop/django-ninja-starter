@@ -159,7 +159,10 @@ def test_manual_sends_are_capped_per_account(
     )
     graph = client.post(
         "/graphql",
-        {"query": f'mutation {{ pingWebhookEndpoint(endpointId: "{endpoint}") {{ event }} }}'},
+        {
+            "query": "mutation ($id: String!) { pingWebhookEndpoint(endpointId: $id) { event } }",
+            "variables": {"id": endpoint},
+        },
         content_type="application/json",
         HTTP_AUTHORIZATION=f"Bearer {access_token(alice)}",
     ).json()
