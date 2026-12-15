@@ -45,8 +45,11 @@ kind of silence that gets a limit shipped at the wrong number.
 """
 
 from django.conf import settings
+from django.core.cache import cache
 from django.http import HttpRequest
 from ninja.throttling import AnonRateThrottle, AuthRateThrottle, BaseThrottle
+
+from infrastructure.common.errors import ApiError
 
 
 def rate_for(scope: str) -> str:
@@ -132,6 +135,27 @@ def login_throttles() -> list[BaseThrottle]:
     this, which is the pair of numbers most worth moving independently.
     """
     return [ScopedAnonThrottle("login")]
+
+
+def reauth_throttles() -> list[BaseThrottle]:
+    """For signed-in callers of the endpoints that check a password or a code.
+
+    :func:`login_throttles` counts only anonymous callers, so it limits nobody
+    here. This keeps the default pair and adds the login rate per account.
+    """
+    return [*default_throttles(), ScopedAuthThrottle("login")]
+
+
+def guard_rate(key: str, limit: int, seconds: int) -> None:
+    """Refuse the ``limit + 1``-th use of ``key`` within ``seconds``; 0 is no limit.
+
+    For a cap that has to hold on every transport, where a throttle is REST only.
+    """
+    if limit <= 0:
+        return
+    cache.add(f"rate:{key}", 0, seconds)
+    if cache.incr(f"rate:{key}") > limit:
+        raise ApiError("Too many requests. Try again later.", status=429)
 
 
 def upload_throttles() -> list[BaseThrottle]:

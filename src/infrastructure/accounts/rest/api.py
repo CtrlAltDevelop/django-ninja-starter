@@ -28,7 +28,7 @@ from infrastructure.accounts.rest.schemas import (
 )
 from infrastructure.accounts.services import AccountView, account_service
 from infrastructure.auth.core.sessions import api_auth
-from infrastructure.common.throttling import login_throttles
+from infrastructure.common.throttling import reauth_throttles
 
 router = Router()
 
@@ -96,7 +96,7 @@ def export_me(request: HttpRequest) -> dict[str, Any]:
     "/me/delete/code",
     response=DeletionCodeOut,
     auth=api_auth,
-    throttle=login_throttles(),
+    throttle=reauth_throttles(),
     summary="Send the codes an account deletion needs",
 )
 def deletion_code(request: HttpRequest, payload: DeletionCodeIn) -> dict[str, str]:
@@ -107,7 +107,7 @@ def deletion_code(request: HttpRequest, payload: DeletionCodeIn) -> dict[str, st
     "/me/delete",
     response=MessageOut,
     auth=api_auth,
-    throttle=login_throttles(),
+    throttle=reauth_throttles(),
     summary="Delete (anonymise) the signed-in account",
 )
 def delete_me(request: HttpRequest, payload: DeletionIn) -> MessageOut:

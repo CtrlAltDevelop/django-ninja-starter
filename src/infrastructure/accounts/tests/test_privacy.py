@@ -245,3 +245,35 @@ def test_auth_events_are_kept_without_address_or_device(alice: Any) -> None:
     assert events.exists()
     assert not events.exclude(ip_address=None).exists()
     assert not events.exclude(user_agent="").exists()
+
+
+@pytest.mark.parametrize(
+    ("tight", "off"), [("LOGIN", "AUTH"), ("AUTH", "LOGIN")], ids=["per-user", "default"]
+)
+def test_deletion_endpoints_are_throttled_for_signed_in_callers(
+    alice: Any, bob: Any, settings: Any, tight: str, off: str
+) -> None:
+    setattr(settings, f"API_THROTTLE_{tight}", "2/min")
+    setattr(settings, f"API_THROTTLE_{off}", "")
+
+    for path in (DELETE, f"{DELETE}/code"):
+        headers = bearer(alice)
+        codes = [post(path, {}, headers).status_code for _ in range(3)]
+
+        assert codes[-1] == 429, path
+    assert post(DELETE, {}, bearer(bob)).status_code == 400
+
+
+def test_guesses_are_limited_without_the_auth_apps(
+    alice: Any, settings: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from infrastructure.accounts import reauth
+
+    settings.API_THROTTLE_LOGIN = settings.API_THROTTLE_AUTH = ""
+    headers = bearer(alice)
+    settings.AUTH_INSTALLED_APPS = []
+    monkeypatch.setattr(reauth, "_auth_installed", lambda: False)
+
+    codes = [post(DELETE, {"password": "nope"}, headers).status_code for _ in range(12)]
+
+    assert codes[-1] == 429

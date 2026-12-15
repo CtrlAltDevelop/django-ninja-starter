@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from typing import Any
 
 from django.apps import apps
-from django.conf import settings
 from django.http import HttpRequest
 
 from infrastructure.common.errors import ApiError
 from infrastructure.common.responses import ResponseTitle
+from infrastructure.common.throttling import guard_rate
 
 PURPOSE = "account_delete"
 ATTEMPTS_PER_HOUR = 10
@@ -49,6 +49,8 @@ def _guard(user: Any) -> None:
         from infrastructure.auth.core.throttling import guard_attempts
 
         guard_attempts(PURPOSE, str(user.pk), limit=ATTEMPTS_PER_HOUR)
+    else:
+        guard_rate(f"{PURPOSE}:{user.pk}", ATTEMPTS_PER_HOUR, 3600)
 
 
 def send_codes(request: HttpRequest, user: Any, *, second_factor: str = "") -> dict[str, str]:
@@ -121,7 +123,6 @@ def _check_second_factor(user: Any, proof: Proof) -> None:
 
 def verify(user: Any, proof: Proof) -> None:
     """Raise unless ``proof`` shows the account's owner is the one asking."""
-    if settings.AUTH_INSTALLED_APPS:
-        _guard(user)
+    _guard(user)
     _check_first_factor(user, proof)
     _check_second_factor(user, proof)

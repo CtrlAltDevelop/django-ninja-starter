@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- `/users/me/delete` and `/users/me/delete/code` are now throttled per account at the login rate
+  (they were not throttled at all for signed-in callers), and password and code guesses are capped
+  even where no login method is installed.
+
 ### Added
 
 - **CORS allowlist and Content Security Policy**, both off by default:
