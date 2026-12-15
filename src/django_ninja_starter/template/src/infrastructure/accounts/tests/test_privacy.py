@@ -352,9 +352,7 @@ def test_a_social_account_confirms_with_an_emailed_code(social_only: Any) -> Non
     assert post(DELETE, {"ticket": sent["ticket"], "code": code[0]}, headers).status_code == 200
 
 
-def test_a_social_code_expires_and_is_bound_to_its_account(
-    social_only: Any, settings: Any
-) -> None:
+def test_a_social_code_expires_and_is_bound_to_its_account(social_only: Any, settings: Any) -> None:
     from infrastructure.auth.core import delivery
 
     _, headers = social_only

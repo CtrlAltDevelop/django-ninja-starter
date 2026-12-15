@@ -69,9 +69,7 @@ def test_owners_see_their_own_and_staff_see_everything(alice: Any, bob: Any, sta
     assert services.read(staff, mine["id"])[1] == PNG
 
 
-def test_deleting_removes_the_bytes(
-    alice: Any, django_capture_on_commit_callbacks: Any
-) -> None:
+def test_deleting_removes_the_bytes(alice: Any, django_capture_on_commit_callbacks: Any) -> None:
     row = _upload(alice)
     key = StoredFile.objects.get(pk=row["id"]).storage_key
 
