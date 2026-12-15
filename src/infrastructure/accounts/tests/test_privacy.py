@@ -57,14 +57,14 @@ def post(path: str, body: dict[str, Any], headers: dict[str, str]) -> Any:
 
 
 def test_export_and_deletion_need_a_credential(db: None) -> None:
-    assert Client().get(EXPORT).status_code == 401
+    assert post(EXPORT, {"password": PASSWORD}, {}).status_code == 401
     assert post(DELETE, {"password": PASSWORD}, {}).status_code == 401
 
 
 def test_export_is_the_callers_data_and_holds_no_secrets(alice: Any, bob: Any) -> None:
     headers = bearer(alice)
 
-    response = Client().get(EXPORT, **headers)
+    response = post(EXPORT, {"password": PASSWORD}, headers)
 
     assert response.status_code == 200, response.content
     data = response.json()["data"]
@@ -74,6 +74,44 @@ def test_export_is_the_callers_data_and_holds_no_secrets(alice: Any, bob: Any) -
     assert "bob" not in text
     for secret in (alice.password, "token_hash", "key_hash", "secret", "code_hash"):
         assert secret not in text
+
+
+@pytest.mark.parametrize("password", ["", "wrong-password"])
+def test_export_needs_the_password(alice: Any, password: str) -> None:
+    response = post(EXPORT, {"password": password}, bearer(alice))
+
+    assert response.status_code == 400, response.content
+    assert "alice@example.test" not in response.content.decode()
+
+
+def test_export_is_not_a_plain_get(alice: Any) -> None:
+    assert Client().get(EXPORT, **bearer(alice)).status_code == 405
+
+
+def test_export_asks_for_the_second_factor_too(alice: Any) -> None:
+    from infrastructure.auth.twofactor.services import issue_recovery_codes
+
+    codes = issue_recovery_codes(alice)
+    headers = bearer(alice)
+    proof = {"password": PASSWORD}
+
+    assert post(EXPORT, proof, headers).status_code == 400
+    proof |= {"second_factor": "recovery", "second_factor_code": codes[0]}
+    assert post(EXPORT, proof, headers).status_code == 200
+
+
+def test_a_passwordless_account_exports_with_an_emailed_code(db: None) -> None:
+    from infrastructure.auth.core import delivery
+
+    headers = bearer(make_user("carol", password=None))
+    assert post(EXPORT, {}, headers).status_code == 400
+
+    sent = post(f"{DELETE}/code", {}, headers).json()["data"]
+    code = re.search(r"\d{4,}", delivery.outbox[-1].body)
+    assert code
+    response = post(EXPORT, {"ticket": sent["ticket"], "code": code[0]}, headers)
+
+    assert response.status_code == 200, response.content
 
 
 @pytest.mark.parametrize("password", ["", "wrong-password"])
@@ -101,7 +139,7 @@ def test_deletion_anonymises_the_caller_and_nobody_else(alice: Any, bob: Any) ->
     assert alice.email is None and not alice.is_active and not alice.has_usable_password()
     assert alice.profile.display_name == "" and alice.profile.bio == ""
     assert AuditEntry.objects.filter(actor=alice).count() == 2
-    assert Client().get(EXPORT, **headers).status_code == 401
+    assert post(EXPORT, {"password": PASSWORD}, headers).status_code == 401
     assert bob.is_active and bob.profile.bio == "bob bio"
 
 
@@ -256,7 +294,7 @@ def test_deletion_endpoints_are_throttled_for_signed_in_callers(
     setattr(settings, f"API_THROTTLE_{tight}", "2/min")
     setattr(settings, f"API_THROTTLE_{off}", "")
 
-    for path in (DELETE, f"{DELETE}/code"):
+    for path in (DELETE, f"{DELETE}/code", EXPORT):
         headers = bearer(alice)
         codes = [post(path, {}, headers).status_code for _ in range(3)]
 

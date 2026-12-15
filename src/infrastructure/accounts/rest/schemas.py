@@ -59,7 +59,7 @@ class DeletionCodeOut(Schema):
     second_factor_ticket: str
 
 
-class DeletionIn(Schema):
+class ProofIn(Schema):
     """Proof that the owner is asking. Which fields are needed depends on the account."""
 
     password: str = ""

@@ -1,6 +1,6 @@
 """Proving again that the person holding a token is the person who owns the account.
 
-Asked before anything irreversible. An account with a password gives it; one
+Asked before an export and before anything irreversible. An account with a password gives it; one
 without (code, magic-link and social signups) redeems a code sent to its own
 address or number. An account with a second factor gives that too, so deleting
 is never easier than signing in.
@@ -76,7 +76,7 @@ def _send_signed_code(user: Any) -> str:
         )
     guard_rate(f"{PURPOSE}:send:{user.pk}", settings.AUTH_MAX_SENDS_PER_HOUR, 3600)
     code = generate_numeric_code()
-    subject = "Your account deletion code"
+    subject = "Your account confirmation code"
     send_email(email, subject, f"{subject}: {code}")
     return signing.dumps([str(user.pk), _digest(user, code)], salt=PURPOSE)
 
@@ -114,7 +114,7 @@ def send_codes(request: HttpRequest, user: Any, *, second_factor: str = "") -> d
             channel="email" if email else "sms",
             destination=destination,
             method=PURPOSE,
-            intro="Your account deletion code",
+            intro="Your account confirmation code",
         )
     if second_factor in SENT_FACTORS and second_factor in _enrolled(user):
         from infrastructure.auth.twofactor.services import factor_for, send_factor_code

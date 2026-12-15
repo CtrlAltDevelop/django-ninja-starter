@@ -12,17 +12,19 @@ to swap one in later.
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/users/me` | Bearer | The signed-in account and its profile |
 | `POST` | `/api/v1/users/me/delete` | Bearer | Delete (anonymise) the signed-in account |
-| `POST` | `/api/v1/users/me/delete/code` | Bearer | Send the codes an account deletion needs |
-| `GET` | `/api/v1/users/me/export` | Bearer | Download everything held about the signed-in account |
+| `POST` | `/api/v1/users/me/delete/code` | Bearer | Send the codes an export or deletion needs |
+| `POST` | `/api/v1/users/me/export` | Bearer | Download everything held about the signed-in account |
 | `PATCH` | `/api/v1/users/me/profile` | Bearer | Update the signed-in account's profile |
 <!-- /generated:routes -->
 
 ## Export and deletion
 
-`GET /api/v1/users/me/export` returns what the project holds about the caller, and only the
+`POST /api/v1/users/me/export` returns what the project holds about the caller, and only the
 caller. Password hashes, token hashes and secrets are not part of it.
 
-`POST /api/v1/users/me/delete` cannot be undone. It asks the owner to prove themselves again:
+`POST /api/v1/users/me/delete` cannot be undone.
+
+A token alone is enough for neither: both ask the owner to prove themselves again in the body.
 
 | Account | Send |
 | --- | --- |

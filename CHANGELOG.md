@@ -13,6 +13,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   even where no login method is installed.
 - A passwordless social account can now be deleted in a social-login-only project, confirming with
   an emailed code.
+- **API change:** the account export is `POST /users/me/export`, not `GET`, and asks for the same
+  proof as deletion (password or emailed code, plus any second factor).
 
 ### Added
 
@@ -33,7 +35,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Request IDs and structured logging.** Every response carries `X-Request-ID` (a well-formed
   incoming one is kept). `DJANGO_LOG_FORMAT=json` or `text` logs each request and every record with
   that ID; unset leaves Django's logging alone.
-- **Account data export and deletion.** `GET /users/me/export` and `POST /users/me/delete`. Deletion
+- **Account data export and deletion.** `POST /users/me/export` and `POST /users/me/delete`. Deletion
   asks again for the password (or an emailed or texted code, plus the second factor if enrolled),
   anonymises the account rather than removing its row, keeps wallet, order and audit records, and is
   refused while the wallet holds money or an order is in progress. REST only.

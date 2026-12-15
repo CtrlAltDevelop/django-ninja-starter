@@ -483,7 +483,7 @@ wrapping happens once, at the renderer, and `/api/docs` documents it.
 
 - `GET /api/v1/health/live` — confirms that the web process is serving requests
 - `GET /api/v1/health/ready` — confirms that the database is available
-- `GET /api/v1/users/me/export`, `POST /api/v1/users/me/delete` — a signed-in account's data
+- `POST /api/v1/users/me/export`, `POST /api/v1/users/me/delete` — a signed-in account's data
   export and [deletion](docs/accounts.md)
 - `GET /api/docs` — Swagger documentation with an API-version selector
 - `GET /api/<version>/docs` — Swagger documentation opened on a specific version

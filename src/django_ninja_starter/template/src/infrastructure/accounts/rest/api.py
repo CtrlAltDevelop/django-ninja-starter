@@ -21,10 +21,10 @@ from infrastructure.accounts.rest.schemas import (
     AccountOut,
     DeletionCodeIn,
     DeletionCodeOut,
-    DeletionIn,
     MessageOut,
     ProfileIn,
     ProfileOut,
+    ProofIn,
 )
 from infrastructure.accounts.services import AccountView, account_service
 from infrastructure.auth.core.sessions import api_auth
@@ -83,12 +83,16 @@ def update_profile(request: HttpRequest, payload: ProfileIn) -> AccountOut:
     return account_out(account_service.update_profile(request.user, changes))
 
 
-@router.get(
+@router.post(
     "/me/export",
+    response={200: dict[str, Any], 400: MessageOut},
     auth=api_auth,
+    throttle=reauth_throttles(),
     summary="Download everything held about the signed-in account",
 )
-def export_me(request: HttpRequest) -> dict[str, Any]:
+def export_me(request: HttpRequest, payload: ProofIn) -> dict[str, Any]:
+    """A POST, because it asks for the same proof as deletion and that must not sit in a URL."""
+    reauth.verify(request.user, reauth.Proof(**payload.dict()))
     return export(request.user)
 
 
@@ -97,7 +101,7 @@ def export_me(request: HttpRequest) -> dict[str, Any]:
     response=DeletionCodeOut,
     auth=api_auth,
     throttle=reauth_throttles(),
-    summary="Send the codes an account deletion needs",
+    summary="Send the codes an export or deletion needs",
 )
 def deletion_code(request: HttpRequest, payload: DeletionCodeIn) -> dict[str, str]:
     return reauth.send_codes(request, request.user, second_factor=payload.second_factor)
@@ -110,7 +114,7 @@ def deletion_code(request: HttpRequest, payload: DeletionCodeIn) -> dict[str, st
     throttle=reauth_throttles(),
     summary="Delete (anonymise) the signed-in account",
 )
-def delete_me(request: HttpRequest, payload: DeletionIn) -> MessageOut:
+def delete_me(request: HttpRequest, payload: ProofIn) -> MessageOut:
     """Irreversible. Refused while the wallet holds money or an order is in progress."""
     reauth.verify(request.user, reauth.Proof(**payload.dict()))
     erasure.erase(request.user)
