@@ -42,7 +42,7 @@ installed, and an environment badge so nobody edits production by mistake.
 **[Read the documentation](docs/README.md)** — one page per app, covering its routes,
 models, admin, setup and usage.
 
-**[See the landing page](https://ctrlaltdevelop.github.io/django-ninja-starter/)** — a
+**[See the landing page](https://ctrlaltdev.me/django-ninja-starter/)** — a
 one-page tour with a Three.js globe, published on GitHub Pages. This repository serves
 the same page at `/`; its source is
 [`src/templates/landing/index.html`](src/templates/landing/index.html). Generated
