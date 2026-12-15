@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
+import grpc
 import pytest
 
 from apps.webhooks import services
@@ -141,3 +142,46 @@ def test_grpc_ping_and_redeliver(
     )
 
     assert (pinged.event, again.id) == ("ping", str(delivery.pk))
+
+
+def test_manual_sends_are_capped_per_account(
+    alice: Any, bob: Any, client: Any, settings: Any
+) -> None:
+    settings.WEBHOOKS_MANUAL_SENDS_PER_HOUR = 2
+    endpoint, theirs = make_endpoint(alice), make_endpoint(bob)
+    delivery = finished(alice)
+    services.ping(alice, endpoint)
+    services.redeliver(alice, endpoint, str(delivery.pk))
+    queued = Delivery.objects.count()
+
+    rest = client.post(
+        f"{BASE}/{endpoint}/ping", HTTP_AUTHORIZATION=f"Bearer {access_token(alice)}"
+    )
+    graph = client.post(
+        "/graphql",
+        {"query": f'mutation {{ pingWebhookEndpoint(endpointId: "{endpoint}") {{ event }} }}'},
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {access_token(alice)}",
+    ).json()
+
+    assert rest.status_code == 429, rest.content
+    assert graph["errors"][0]["extensions"]["status"] == 429
+    assert Delivery.objects.count() == queued
+    assert services.ping(bob, theirs)["event"] == "ping"
+
+
+def test_grpc_manual_sends_are_capped(
+    transactional_db: None, alice: Any, grpc_call: Callable[..., Any], settings: Any
+) -> None:
+    from apps.webhooks.grpc import webhooks_pb2, webhooks_pb2_grpc
+
+    settings.WEBHOOKS_MANUAL_SENDS_PER_HOUR = 1
+    endpoint = make_endpoint(alice)
+    token = access_token(alice)
+    request = webhooks_pb2.PingRequest(endpoint_id=endpoint)
+    grpc_call(webhooks_pb2_grpc.WebhookControllerStub, "Ping", request, token)
+
+    with pytest.raises(grpc.aio.AioRpcError) as refusal:
+        grpc_call(webhooks_pb2_grpc.WebhookControllerStub, "Ping", request, token)
+
+    assert refusal.value.code() == grpc.StatusCode.RESOURCE_EXHAUSTED

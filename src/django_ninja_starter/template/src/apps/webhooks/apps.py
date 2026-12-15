@@ -37,5 +37,11 @@ class WebhooksConfig(AppConfig):
                 purpose="how long one delivery waits for the receiver to answer",
                 minimum=1,
             ),
+            Requirement(
+                "WEBHOOKS_MANUAL_SENDS_PER_HOUR",
+                env="DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR",
+                purpose="pings and redeliveries one account may queue an hour; 0 is no cap",
+                minimum=0,
+            ),
         ),
     )

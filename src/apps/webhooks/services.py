@@ -27,6 +27,7 @@ from django.utils import timezone
 from apps.webhooks.models import Delivery, DeliveryAttempt, DeliveryStatus, Endpoint
 from infrastructure.common.errors import ApiError
 from infrastructure.common.responses import ResponseTitle
+from infrastructure.common.throttling import guard_rate
 
 SIGNATURE_HEADER = "X-Webhook-Signature"
 EVENT_HEADER = "X-Webhook-Event"
@@ -177,10 +178,19 @@ def _require_active(endpoint: Endpoint) -> None:
         raise ApiError("This endpoint is inactive.", status=409)
 
 
+def _guard_manual_send(user: Any) -> None:
+    """Cap what one account can push into the delivery queue everybody shares.
+
+    Here rather than on a route: gRPC has no throttle and GraphQL counts requests.
+    """
+    guard_rate(f"webhook-send:{user.pk}", settings.WEBHOOKS_MANUAL_SENDS_PER_HOUR, 3600)
+
+
 def ping(user: Any, endpoint_id: str | UUID) -> dict[str, Any]:
     """Queue a test event for one endpoint, whatever it subscribes to."""
     endpoint = _owned(user, endpoint_id)
     _require_active(endpoint)
+    _guard_manual_send(user)
     delivery = Delivery.objects.create(
         endpoint=endpoint, event=PING_EVENT, payload={}, next_attempt_at=timezone.now()
     )
@@ -195,6 +205,7 @@ def redeliver(user: Any, endpoint_id: str | UUID, delivery_id: str | UUID) -> di
     """
     endpoint = _owned(user, endpoint_id)
     _require_active(endpoint)
+    _guard_manual_send(user)
     with transaction.atomic():
         try:
             delivery = endpoint.deliveries.select_for_update().get(id=UUID(str(delivery_id)))
