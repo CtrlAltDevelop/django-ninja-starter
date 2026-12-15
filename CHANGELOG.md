@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-15
+
 ### Security
 
 - `/users/me/delete` and `/users/me/delete/code` are now throttled per account at the login rate
