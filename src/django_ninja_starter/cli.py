@@ -61,10 +61,14 @@ def _checked(kind: str, chosen: Iterable[str], allowed: tuple[str, ...]) -> list
 
 
 def write_env(target: Path, choices: dict[str, str]) -> None:
-    """Write ``.env`` from the sample with a fresh secret key. Never overwrites one."""
+    """Write ``.env`` from the sample with fresh secrets. Never overwrites one."""
     values = {
         "DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
         "POSTGRES_PASSWORD": secrets.token_urlsafe(24),
+        # The sample's pair is public, and it is what vouches that money arrived.
+        "DJANGO_WALLET_WEBHOOK_SECRETS": ",".join(
+            f"{rail}:{secrets.token_urlsafe(32)}" for rail in ("card", "counter")
+        ),
         **choices,
     }
     sample = target / ".env.example"

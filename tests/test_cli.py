@@ -156,6 +156,17 @@ def test_generated_env_carries_a_random_secret_key(tmp_path: Path) -> None:
     assert (tmp_path / "one" / ".env").stat().st_mode & 0o077 == 0 or os.name == "nt"
 
 
+def test_generated_env_replaces_the_published_wallet_webhook_secrets(tmp_path: Path) -> None:
+    """The sample's secrets are public, and compose runs production off this file."""
+    first = _env(create_project("one", tmp_path / "one", features=["wallet"]))
+    second = _env(create_project("two", tmp_path / "two", features=["wallet"]))
+
+    pairs = dict(p.split(":", 1) for p in first["DJANGO_WALLET_WEBHOOK_SECRETS"].split(","))
+    assert set(pairs) == {"card", "counter"}
+    assert not any("dev-only" in secret or len(secret) < 32 for secret in pairs.values())
+    assert first["DJANGO_WALLET_WEBHOOK_SECRETS"] != second["DJANGO_WALLET_WEBHOOK_SECRETS"]
+
+
 def test_an_existing_env_is_never_overwritten(tmp_path: Path) -> None:
     env = tmp_path / ".env"
     env.write_text("DJANGO_SECRET_KEY=mine\n")

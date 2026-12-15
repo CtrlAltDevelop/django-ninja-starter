@@ -80,7 +80,7 @@ django-ninja-starter my-api --directory ./services/my-api
 ```
 
 The generator refuses to overwrite a non-empty directory. It writes `.env` from
-`.env.example` with a random `DJANGO_SECRET_KEY`, and never overwrites an existing one.
+`.env.example` with a random `DJANGO_SECRET_KEY` and wallet webhook secrets, and never overwrites an existing one.
 
 The generated project includes a `Dockerfile` and a `compose.yaml` (the API, PostgreSQL and
 Redis): `docker compose up --build`.
