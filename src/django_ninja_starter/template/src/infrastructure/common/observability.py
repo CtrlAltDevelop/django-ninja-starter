@@ -24,6 +24,8 @@ HEADER = "X-Request-ID"
 # Short and printable only: the value is echoed into a header and into every log line.
 VALID_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 ACCESS_FIELDS = ("method", "path", "status", "duration_ms")
+# Control characters and the Unicode line breaks. A tab cannot end a line.
+CONTROL = re.compile(r"[\x00-\x08\x0a-\x1f\x7f-\x9f\u2028\u2029]")
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 access_logger = logging.getLogger("infrastructure.request")
@@ -39,6 +41,30 @@ class RequestIdFilter(logging.Filter):
             request = getattr(record, "request", None)
             record.request_id = request_id_var.get() or getattr(request, "request_id", "")
         return True
+
+
+def _escaped(text: str) -> str:
+    return CONTROL.sub(lambda found: found[0].encode("unicode_escape").decode(), text)
+
+
+class TextFormatter(logging.Formatter):
+    """One line per record: much of what gets logged came from a client.
+
+    A traceback keeps its lines, indented so none of them can pass for a record.
+    """
+
+    def formatMessage(self, record: logging.LogRecord) -> str:
+        return _escaped(super().formatMessage(record))
+
+    def formatException(self, ei: Any) -> str:
+        return self._indented(super().formatException(ei))
+
+    def formatStack(self, stack_info: str) -> str:
+        return self._indented(super().formatStack(stack_info))
+
+    @staticmethod
+    def _indented(block: str) -> str:
+        return "\n".join(f"  {_escaped(line)}" for line in block.splitlines())
 
 
 class JsonFormatter(logging.Formatter):

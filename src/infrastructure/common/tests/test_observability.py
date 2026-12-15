@@ -97,3 +97,41 @@ def test_a_log_format_configures_a_working_handler(chosen: str) -> None:
 def test_an_unknown_log_format_is_refused() -> None:
     with pytest.raises(ImproperlyConfigured, match="DJANGO_LOG_FORMAT"):
         load_settings(DJANGO_LOG_FORMAT="xml")
+
+
+def text_formatter() -> logging.Formatter:
+    config = load_settings(DJANGO_LOG_FORMAT="text").LOGGING
+    configurator = logging.config.DictConfigurator(dict(config))
+    formatter = configurator.configure_formatter(config["formatters"]["text"])
+    assert isinstance(formatter, logging.Formatter)
+    return formatter
+
+
+@pytest.mark.parametrize("escape", ["%0A", "%0D", "%1B", "%C2%85", "%E2%80%A8"])
+def test_a_path_cannot_break_or_forge_a_text_log_line(
+    escape: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.handler.addFilter(RequestIdFilter())
+    with caplog.at_level(logging.INFO, logger="infrastructure.request"):
+        Client().get(f"/nope{escape}FORGED")
+
+    [record] = [r for r in caplog.records if r.name == "infrastructure.request"]
+    line = text_formatter().format(record)
+
+    assert line.splitlines() == [line]
+    assert "\x1b" not in line
+    assert "FORGED" in line
+
+
+def test_a_traceback_cannot_start_a_line_that_looks_like_a_record() -> None:
+    try:
+        raise RuntimeError("bad input\n2026-01-01 00:00:00 INFO forged\x1b[2K")
+    except RuntimeError:
+        record = logging.LogRecord("x", logging.ERROR, "f", 1, "failed", (), sys.exc_info())
+    record.request_id = ""
+
+    first, *rest = text_formatter().format(record).splitlines()
+
+    assert first.endswith("failed")
+    assert rest and all(line.startswith("  ") for line in rest)
+    assert not any("\x1b" in line for line in rest)

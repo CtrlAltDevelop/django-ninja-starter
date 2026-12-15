@@ -17,6 +17,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   deletes.
 - Stored files lose their bytes only after the delete commits, so a rollback (of an account
   erasure, for one) no longer leaves rows pointing at nothing.
+- `DJANGO_LOG_FORMAT=text` escapes control characters and indents tracebacks, so a request path or
+  any other client value cannot forge a log line.
 - **API change:** the account export is `POST /users/me/export`, not `GET`, and asks for the same
   proof as deletion (password or emailed code, plus any second factor).
 

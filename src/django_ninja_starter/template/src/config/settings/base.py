@@ -1290,7 +1290,10 @@ if LOG_FORMAT:
         "disable_existing_loggers": False,
         "filters": {"request_id": {"()": "infrastructure.common.observability.RequestIdFilter"}},
         "formatters": {
-            "text": {"format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s"},
+            "text": {
+                "class": "infrastructure.common.observability.TextFormatter",
+                "format": "%(asctime)s %(levelname)s %(name)s [%(request_id)s] %(message)s",
+            },
             "json": {"()": "infrastructure.common.observability.JsonFormatter"},
         },
         "handlers": {
