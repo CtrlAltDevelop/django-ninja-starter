@@ -254,7 +254,13 @@ def test_finished_orders_are_kept_without_the_address(alice: Any) -> None:
 
 
 @needs("files")
-def test_owned_files_are_removed(alice: Any, bob: Any, tmp_path: Any, settings: Any) -> None:
+def test_owned_files_are_removed(
+    alice: Any,
+    bob: Any,
+    tmp_path: Any,
+    settings: Any,
+    django_capture_on_commit_callbacks: Any,
+) -> None:
     from apps.files import services
     from apps.files.models import StoredFile
 
@@ -263,7 +269,8 @@ def test_owned_files_are_removed(alice: Any, bob: Any, tmp_path: Any, settings: 
         upload = SimpleUploadedFile("a.txt", b"hello")
         services.upload(owner, "a.txt", upload, upload.size)
 
-    assert post(DELETE, {"password": PASSWORD}, bearer(alice)).status_code == 200
+    with django_capture_on_commit_callbacks(execute=True):
+        assert post(DELETE, {"password": PASSWORD}, bearer(alice)).status_code == 200
 
     assert [row.owner for row in StoredFile.objects.all()] == [bob]
     assert len([p for p in tmp_path.rglob("*") if p.is_file()]) == 1
