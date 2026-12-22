@@ -10,6 +10,7 @@ service WalletController {
     rpc Convert(ExchangeRequest) returns (ExchangeResult) {}
     rpc Deposit(DepositRequest) returns (DepositResult) {}
     rpc Entries(EntriesRequest) returns (EntryPage) {}
+    rpc ExportCsv(ExportCsvRequest) returns (CsvExport) {}
     rpc GatewayDeposit(GatewayDepositRequest) returns (GatewayDepositResult) {}
     rpc GetBalance(google.protobuf.Empty) returns (BalanceResult) {}
     rpc GetEntry(EntryRequest) returns (EntryResult) {}
@@ -71,6 +72,10 @@ message CheckpointList {
 
 message CheckpointsRequest {
     int32 limit = 1;
+}
+
+message CsvExport {
+    string csv = 1;
 }
 
 message Currency {
@@ -177,6 +182,11 @@ message ExchangeRequest {
 
 message ExchangeResult {
     Exchange exchange = 1;
+}
+
+message ExportCsvRequest {
+    string since = 1;
+    string until = 2;
 }
 
 message Fee {

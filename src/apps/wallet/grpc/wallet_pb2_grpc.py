@@ -60,6 +60,11 @@ class WalletControllerStub:
                 request_serializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntriesRequest.SerializeToString,
                 response_deserializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntryPage.FromString,
                 _registered_method=True)
+        self.ExportCsv = channel.unary_unary(
+                '/config.wallet.WalletController/ExportCsv',
+                request_serializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.ExportCsvRequest.SerializeToString,
+                response_deserializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.CsvExport.FromString,
+                _registered_method=True)
         self.GatewayDeposit = channel.unary_unary(
                 '/config.wallet.WalletController/GatewayDeposit',
                 request_serializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.GatewayDepositRequest.SerializeToString,
@@ -140,6 +145,12 @@ class WalletControllerServicer:
         raise NotImplementedError('Method not implemented!')
 
     def Entries(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ExportCsv(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -232,6 +243,11 @@ def add_WalletControllerServicer_to_server(servicer, server):
                     servicer.Entries,
                     request_deserializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntriesRequest.FromString,
                     response_serializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntryPage.SerializeToString,
+            ),
+            'ExportCsv': grpc.unary_unary_rpc_method_handler(
+                    servicer.ExportCsv,
+                    request_deserializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.ExportCsvRequest.FromString,
+                    response_serializer=apps_dot_wallet_dot_grpc_dot_wallet__pb2.CsvExport.SerializeToString,
             ),
             'GatewayDeposit': grpc.unary_unary_rpc_method_handler(
                     servicer.GatewayDeposit,
@@ -419,6 +435,33 @@ class WalletController:
             '/config.wallet.WalletController/Entries',
             apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntriesRequest.SerializeToString,
             apps_dot_wallet_dot_grpc_dot_wallet__pb2.EntryPage.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ExportCsv(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.wallet.WalletController/ExportCsv',
+            apps_dot_wallet_dot_grpc_dot_wallet__pb2.ExportCsvRequest.SerializeToString,
+            apps_dot_wallet_dot_grpc_dot_wallet__pb2.CsvExport.FromString,
             options,
             channel_credentials,
             insecure,
