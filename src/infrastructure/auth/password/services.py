@@ -170,6 +170,9 @@ class PasswordService:
     def reset(self, request: HttpRequest, *, ticket: str, code: str, password: str) -> str:
         challenge = get_challenge_store().verify(ticket, code, purpose=RESET_PURPOSE)
         user = user_from_challenge(challenge)
+        # A code sent to an address the account has since left proves nothing.
+        if str(user.email or "").strip().lower() != challenge.destination:
+            raise AuthError("That code is not valid.", status=400, title=ResponseTitle.INVALID_CODE)
         self._replace_password(request, user, password, via="reset")
         return "Password updated. Sign in with your new password."
 

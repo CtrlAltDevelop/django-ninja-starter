@@ -75,3 +75,22 @@ def test_the_endpoint_wants_the_password(alice: Any) -> None:
     assert refused.status_code == 400
     body["password"] = "correct horse battery"
     assert Client().post(url, body, content_type="application/json", **auth).status_code == 202
+
+
+def test_a_reset_code_sent_to_the_old_address_stops_working(alice: Any) -> None:
+    from infrastructure.auth.password.services import password_service
+
+    request = RequestFactory().post("/")
+    with mock.patch(SEND) as send:
+        reset = password_service.forgot(request, email="alice@example.test")
+    old_code = re.findall(r"\d{4,}", send.call_args.args[2])[0]
+    code, _ = _asked(alice, "new@example.test")
+    with mock.patch(SEND):
+        email_change.confirm_change(alice, code)
+
+    with pytest.raises(Exception, match="not valid"):
+        password_service.reset(
+            request, ticket=reset.ticket, code=old_code, password="another long passphrase"
+        )
+    alice.refresh_from_db()
+    assert alice.check_password("correct horse battery")
