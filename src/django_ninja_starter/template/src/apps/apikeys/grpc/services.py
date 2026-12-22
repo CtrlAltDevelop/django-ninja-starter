@@ -56,6 +56,28 @@ class ApiKeyService(generics.GenericService):
         return _pb2().NewApiKey(api_key=_pb2().ApiKey(**row), key=key)
 
     @grpc_action(
+        request=[
+            {"name": "key_id", "type": "string"},
+            {"name": "grace_minutes", "type": "int32"},
+            {"name": "expires_in_days", "type": "int32"},
+        ],
+        request_name="RotateRequest",
+        response=[{"name": "api_key", "type": ApiKey}, {"name": "key", "type": "string"}],
+        response_name="NewApiKey",
+    )
+    @action
+    async def Rotate(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(services.rotate_key)(
+            user,
+            request.key_id,
+            request.grace_minutes,
+            request.expires_in_days or services.DEFAULT_DAYS,
+        )
+        key = row.pop("key")
+        return _pb2().NewApiKey(api_key=_pb2().ApiKey(**row), key=key)
+
+    @grpc_action(
         request=[{"name": "key_id", "type": "string"}],
         request_name="RevokeRequest",
         response=[{"name": "revoked", "type": "bool"}],

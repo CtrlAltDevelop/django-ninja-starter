@@ -6,6 +6,7 @@ from typing import Any
 from uuid import UUID
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from apps.apikeys.models import ApiKey
@@ -17,6 +18,7 @@ KEY_PREFIX = "dnk_"
 SHOWN_LENGTH = 12
 DEFAULT_DAYS = 90
 MAX_DAYS = 365
+MAX_GRACE_MINUTES = 7 * 24 * 60
 # How stale `last_used_at` may be, so a busy key is not a write per request.
 TOUCH_AFTER = timedelta(minutes=1)
 
@@ -73,6 +75,35 @@ def revoke_key(user: Any, key_id: str | UUID) -> None:
     except (ApiKey.DoesNotExist, ValueError):
         raise ApiError("No such API key.", status=404, title=ResponseTitle.NOT_FOUND) from None
     ApiKey.objects.filter(pk=record.pk, revoked_at__isnull=True).update(revoked_at=timezone.now())
+
+
+def rotate_key(
+    user: Any,
+    key_id: str | UUID,
+    grace_minutes: int = 0,
+    expires_in_days: int = DEFAULT_DAYS,
+) -> dict[str, Any]:
+    """Issue a replacement with the same name and scopes.
+
+    The old key keeps working for ``grace_minutes`` and never longer than it
+    already would have.
+    """
+    if not 0 <= grace_minutes <= MAX_GRACE_MINUTES:
+        raise ApiError(f"The grace period is between 0 and {MAX_GRACE_MINUTES} minutes.")
+    with transaction.atomic():
+        now = timezone.now()
+        try:
+            old = ApiKey.objects.select_for_update().get(
+                user=user, id=UUID(str(key_id)), revoked_at__isnull=True, expires_at__gt=now
+            )
+        except (ApiKey.DoesNotExist, ValueError):
+            raise ApiError(
+                "No such active API key.", status=404, title=ResponseTitle.NOT_FOUND
+            ) from None
+        replacement = create_key(user, old.name, old.scopes, expires_in_days)
+        old.expires_at = min(old.expires_at, now + timedelta(minutes=grace_minutes))
+        old.save(update_fields=["expires_at"])
+    return replacement
 
 
 def authenticate(key: str) -> ApiKey | None:

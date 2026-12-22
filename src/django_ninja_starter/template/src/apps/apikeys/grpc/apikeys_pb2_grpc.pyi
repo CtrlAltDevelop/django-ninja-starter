@@ -35,6 +35,7 @@ class ApiKeyControllerStub:
     Create: _grpc.UnaryUnaryMultiCallable[_apikeys_pb2.CreateRequest, _apikeys_pb2.NewApiKey]
     List: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _apikeys_pb2.ApiKeyList]
     Revoke: _grpc.UnaryUnaryMultiCallable[_apikeys_pb2.RevokeRequest, _apikeys_pb2.RevokeResult]
+    Rotate: _grpc.UnaryUnaryMultiCallable[_apikeys_pb2.RotateRequest, _apikeys_pb2.NewApiKey]
 
 @_typing.type_check_only
 class ApiKeyControllerAsyncStub(ApiKeyControllerStub):
@@ -42,6 +43,7 @@ class ApiKeyControllerAsyncStub(ApiKeyControllerStub):
     Create: _aio.UnaryUnaryMultiCallable[_apikeys_pb2.CreateRequest, _apikeys_pb2.NewApiKey]  # type: ignore[assignment]
     List: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _apikeys_pb2.ApiKeyList]  # type: ignore[assignment]
     Revoke: _aio.UnaryUnaryMultiCallable[_apikeys_pb2.RevokeRequest, _apikeys_pb2.RevokeResult]  # type: ignore[assignment]
+    Rotate: _aio.UnaryUnaryMultiCallable[_apikeys_pb2.RotateRequest, _apikeys_pb2.NewApiKey]  # type: ignore[assignment]
 
 class ApiKeyControllerServicer(metaclass=_abc_1.ABCMeta):
     @_abc_1.abstractmethod
@@ -64,5 +66,12 @@ class ApiKeyControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _apikeys_pb2.RevokeRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_apikeys_pb2.RevokeResult, _abc.Awaitable[_apikeys_pb2.RevokeResult]]: ...
+
+    @_abc_1.abstractmethod
+    def Rotate(
+        self,
+        request: _apikeys_pb2.RotateRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_apikeys_pb2.NewApiKey, _abc.Awaitable[_apikeys_pb2.NewApiKey]]: ...
 
 def add_ApiKeyControllerServicer_to_server(servicer: ApiKeyControllerServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

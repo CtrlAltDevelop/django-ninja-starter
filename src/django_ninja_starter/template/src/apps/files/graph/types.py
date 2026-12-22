@@ -31,5 +31,13 @@ class FileContentType:
     content_base64: str
 
 
+@strawberry.type
+class FileShareType:
+    """``token`` goes to ``GET /api/v1/files/shared?token=``. Shown this once."""
+
+    token: str
+    expires_at: str
+
+
 def file_type(row: dict[str, Any]) -> FileType:
     return FileType(**row)

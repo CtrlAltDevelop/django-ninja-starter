@@ -41,6 +41,22 @@ class StoredFile(models.Model):
         return self.name
 
 
+class FileShare(models.Model):
+    """One expiring link to a file. The token itself is never stored."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    file = models.ForeignKey(StoredFile, on_delete=models.CASCADE, related_name="shares")
+    token_hash = models.CharField(max_length=64, unique=True, editable=False)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "share link"
+
+    def __str__(self) -> str:
+        return f"{self.file_id} until {self.expires_at:%Y-%m-%d %H:%M}"
+
+
 @receiver(post_delete, sender=StoredFile)
 def _delete_bytes(sender: Any, instance: StoredFile, **kwargs: Any) -> None:
     """Delete the bytes with the row, however the row went (service, admin, cascade).

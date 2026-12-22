@@ -16,7 +16,13 @@ from django.core.files.base import ContentFile
 from strawberry.types import Info
 
 from apps.files import services
-from apps.files.graph.types import FileContentType, FilePageType, FileType, file_type
+from apps.files.graph.types import (
+    FileContentType,
+    FilePageType,
+    FileShareType,
+    FileType,
+    file_type,
+)
 from infrastructure.common.errors import ApiError
 from infrastructure.common.graph.errors import require_caller, resolver
 from infrastructure.common.identity import caller
@@ -85,6 +91,25 @@ class Mutation:
             return file_type(services.upload(user, name, ContentFile(content), len(content)))
         except ValidationError as refused:
             raise ApiError("; ".join(refused.messages), status=400) from refused
+
+    @strawberry.mutation(description="Create an expiring share link for your own file.")
+    @resolver
+    def create_file_share(
+        self,
+        info: Info[Any, Any],
+        file_id: str,
+        expires_in_minutes: int = services.DEFAULT_SHARE_MINUTES,
+    ) -> FileShareType:
+        try:
+            made = _found(services.create_share, _caller(info), file_id, expires_in_minutes)
+        except ValidationError as refused:
+            raise ApiError("; ".join(refused.messages), status=400) from refused
+        return FileShareType(**made)
+
+    @strawberry.mutation(description="End every share link to one of your files.")
+    @resolver
+    def revoke_file_shares(self, info: Info[Any, Any], file_id: str) -> int:
+        return _found(services.revoke_shares, _caller(info), file_id)
 
     @strawberry.mutation(description="Delete one file.")
     @resolver
