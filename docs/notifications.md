@@ -578,3 +578,8 @@ Reading it back over HTTP is the fallback for a client that was not connected:
 the socket catches a reconnecting client up with its unread backlog
 (`DJANGO_NOTIFICATIONS_SOCKET_BACKLOG`, twenty by default), and the list
 endpoint holds the rest of the history.
+
+## Preferences
+
+`GET`/`PUT /notifications/preferences` holds `muted_levels`. A personal notification at a muted
+level is kept but arrives already read and is not pushed. Broadcasts are unaffected.

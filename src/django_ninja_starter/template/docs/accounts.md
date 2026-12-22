@@ -275,3 +275,9 @@ every passwordless method relies on.
 - [Credentials and token modes](credentials.md) — what a login hands back.
 - [Authentication core](auth/core.md) — phone numbers, the audit trail, and the
   challenge store.
+
+## Changing the email address
+
+`POST /users/me/email` takes `new_email` and the same proof as deletion, and sends a code to the new
+address. `POST /users/me/email/confirm` with that `code` (15 minutes, 5 tries) switches it and tells
+the old address. REST only.

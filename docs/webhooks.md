@@ -122,3 +122,13 @@ An https URL an account wants told about some of its events.
 | `Delivery` | Yes | — | `event`, `endpoint`, `status`, `attempts`, `next_attempt_at`, `created_at` |
 | `Endpoint` | Yes | — | `url`, `owner`, `is_active`, `created_at` |
 <!-- /generated:admin -->
+
+## Changing, pausing and switching off
+
+`PATCH /webhooks/{id}` changes `url`, `events` or `is_active` (GraphQL `updateWebhookEndpoint`,
+gRPC `Update`). A paused endpoint keeps its queued deliveries until it is resumed.
+`DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES` (0 = never) pauses an endpoint after that many failed
+tries in a row; resuming it resets the count.
+
+Deliveries connect to the address that passed the private-address check, and ignore
+`HTTP(S)_PROXY`.

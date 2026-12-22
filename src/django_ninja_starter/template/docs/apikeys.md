@@ -70,3 +70,9 @@ def reports(request): ...
 List the scope in `DJANGO_API_KEY_SCOPES`. No key can be created with any other, and removing a
 scope from the list stops it working on keys already issued. Callers send `X-API-Key: <key>`.
 Managing keys, like every endpoint that does not declare `ApiKeyAuth`, still needs a sign-in.
+
+## Rotating a key
+
+`POST /api-keys/{id}/rotate` with `grace_minutes` (0 to 10080) and `expires_in_days` issues a
+replacement with the same name and scopes (GraphQL `rotateApiKey`, gRPC `Rotate`). The old key
+stops working after the grace period.

@@ -70,3 +70,12 @@ GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase6
 | `DJANGO_FILES_UPLOAD_PATH` | **Yes** | the folder or key prefix inside the configured storage files go under. |
 | `DJANGO_FILES_MAX_UPLOAD_MB` | Optional | the largest file anybody may upload, in megabytes; zero means no limit. 0 or more. |
 <!-- /generated:settings -->
+
+## Quota and share links
+
+`DJANGO_FILES_QUOTA_MB` (0 = none) caps what one account has stored.
+
+`POST /files/{id}/shares` with `expires_in_minutes` (default 60, at most 7 days) answers a URL that
+downloads the file without a sign-in; `DELETE /files/{id}/shares` revokes them all. Only the owner
+can do either, and only a hash of the token is stored. The URL is the permission, so keep query
+strings out of your proxy's access log.

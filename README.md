@@ -463,6 +463,14 @@ about a notification created by the second — and on the support socket, a clie
 and the agent answering them are very likely to be on different workers and hear
 nothing at all. `manage.py check` warns while either is still in place.
 
+### New in 2.4
+
+Pausable, auto-disabling webhook endpoints ([webhooks](docs/webhooks.md)); API key rotation
+([apikeys](docs/apikeys.md)); upload quotas and expiring share links ([files](docs/files.md));
+back-in-stock alerts and return requests ([shop](docs/shop.md)); muted notification levels
+([notifications](docs/notifications.md)); wallet CSV statements ([wallet](docs/wallet.md)); and a
+verified email change ([accounts](docs/accounts.md)).
+
 ## One shape for every response
 
 Every JSON body — a payload, a refusal, a validation failure — arrives in the same

@@ -917,3 +917,13 @@ optional one — the HTTP `PATCH` can tell those two apart. `is_default` is
 deliberately not on that request for the same reason: `SetDefaultAddress` is how
 the default gets chosen, because a bool indistinguishable from unset would
 silently unset it on every unrelated edit.
+
+## Stock alerts and returns
+
+`POST`/`DELETE /shop/products/{slug}/stock-alert` and `GET /shop/stock-alerts` manage alerts. Run
+`manage.py shop_stock_alerts` from a scheduler to send them.
+
+`POST /shop/orders/{number}/returns` asks to return a shipped or completed order, and
+`GET /shop/returns` lists your own. Staff use `GET /shop/returns/queue` and
+`POST /shop/returns/{id}/decision`, or the admin. Approving records the decision only; refund the
+order separately.
