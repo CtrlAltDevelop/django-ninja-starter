@@ -58,6 +58,7 @@ import subprocess
 import sys
 import textwrap
 import time
+from datetime import date
 from pathlib import Path
 from typing import Any, ClassVar
 
@@ -971,6 +972,10 @@ def section_notifications(api: Api) -> None:
         "first read -- a notification read last week was not read just now."
     )
     api.post("/api/v1/notifications/dismiss-all")
+
+    note("A level an account would rather not be interrupted by arrives already read.")
+    api.put("/api/v1/notifications/preferences", {"muted_levels": ["info"]})
+    api.get("/api/v1/notifications/preferences", show=False)
 
     _notifications_surface_covered(api)
 
@@ -2629,6 +2634,9 @@ def section_wallet(api: Api) -> None:
         "or was reversed -- a customer asking why a deposit never arrived is "
         "asking about exactly those rows."
     )
+    note("A date range of the same history, as the CSV a spreadsheet opens.")
+    today = date.today().isoformat()
+    api.get(f"/api/v1/wallet/entries/export?since={today}&until={today}", show=False)
     history = api.get("/api/v1/wallet/entries?limit=20", show=False)
     for row in history["entries"]:
         print(
