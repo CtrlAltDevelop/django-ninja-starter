@@ -6,6 +6,44 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-22
+
+Run `manage.py migrate`: accounts, files, notifications, shop and webhooks each add one migration.
+
+### Security
+
+- Webhook sends connect to the address that passed the private-address check, closing a DNS
+  rebinding SSRF. IPv6 addresses that embed a private IPv4 one (NAT64, 6to4) are refused.
+
+### Added
+
+- Change, pause and resume webhook endpoints; `DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES` (off by
+  default). Endpoints now report `consecutive_failures`.
+- API key rotation with a grace period.
+- `DJANGO_FILES_QUOTA_MB` (off by default) and expiring, revocable file share links.
+- Back-in-stock alerts (`manage.py shop_stock_alerts`) and order return requests with staff approval.
+- Muted notification levels.
+- Wallet CSV statement for a date range.
+- Verified email address change (REST only).
+
+### Changed
+
+- Webhook deliveries ignore `HTTP_PROXY`/`HTTPS_PROXY`.
+- A deactivated endpoint's queued deliveries now wait until it is reactivated; before, they were
+  still sent.
+- Webhook URLs with credentials, spaces or more than 2000 characters are refused.
+
+### Performance
+
+- Webhook requests go out with no transaction or row lock held. A worker that dies mid-send leaves
+  the delivery to be retried after at least five minutes.
+- Fewer queries for evaluating all flags, the unread support badge and desk statistics.
+
+### Fixed
+
+- A receiver answering with something other than HTTP no longer crashes the delivery run.
+- A malformed webhook URL port or bracket, or audit `actor_id`, answers 400 instead of 500.
+
 ## [2.3.0] - 2026-12-15
 
 ### Security
