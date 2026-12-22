@@ -31,7 +31,9 @@ from typing import Any
 from uuid import UUID
 
 from django.db import IntegrityError, transaction
-from django.db.models import Avg, Count, F, Q
+from django.db.models import Avg, Count, F, Q, Sum, Value
+from django.db.models.functions import Coalesce
+from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.support import events
@@ -364,16 +366,15 @@ class SupportService:
 
     def unread(self, user: Any) -> dict[str, Any]:
         """The badge: how many messages are waiting, and in how many threads."""
-        threads = 0
-        total = 0
         # Your own list, not everything you may see: an unjoined public channel
         # has no watermark to count from and cannot be read clear.
-        for ticket in Ticket.objects.listed_for(user).with_unread(user):
-            count = getattr(ticket, "unread", 0)
-            if count:
-                threads += 1
-                total += count
-        return {"messages": total, "tickets": threads}
+        found = (
+            Ticket.objects.listed_for(user)
+            .with_unread(user)
+            .filter(unread__gt=0)
+            .aggregate(messages=Sum("unread"), tickets=Count("pk"))
+        )
+        return {"messages": found["messages"] or 0, "tickets": found["tickets"]}
 
     def categories(self) -> list[dict[str, Any]]:
         """What a client may file a ticket under, and what the desk promised about each.
@@ -453,10 +454,13 @@ class SupportService:
             rated=Count("id", filter=Q(rating__isnull=False)),
         )
         averages = desk.aggregate(satisfaction=Avg("rating"))
-        live = desk.live().select_related("category")
-        # ponytail: breach is computed against the clock per ticket, so the live
-        # queue is walked in Python; move it into SQL if the open queue gets huge.
-        breached = sum(1 for ticket in live if ticket.breached)
+        live = desk.live()
+        now = Value(timezone.now())
+        # The SQL form of `Ticket.breached`; a promise never made (NULL) never breaches.
+        breached = live.filter(
+            Q(first_response_due_at__lt=Coalesce("first_response_at", now))
+            | Q(resolution_due_at__lt=Coalesce("resolved_at", "closed_at", now))
+        ).count()
         awaiting = live.filter(first_response_at__isnull=True).count()
         return {
             **counts,
