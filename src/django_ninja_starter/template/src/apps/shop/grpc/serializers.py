@@ -468,3 +468,19 @@ class Invoice(serializers.Serializer[dict[str, object]]):
     due_at = serializers.CharField()
     notes = serializers.CharField()
     order = Order()
+
+
+class StockAlert(serializers.Serializer[dict[str, object]]):
+    product = serializers.CharField()
+    created_at = serializers.CharField()
+    notified_at = serializers.CharField()
+
+
+class Return(serializers.Serializer[dict[str, object]]):
+    id = serializers.CharField()
+    order_number = serializers.CharField()
+    reason = serializers.CharField()
+    status = serializers.CharField()
+    staff_note = serializers.CharField()
+    created_at = serializers.CharField()
+    decided_at = serializers.CharField()

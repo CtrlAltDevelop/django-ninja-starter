@@ -28,9 +28,12 @@ not name it never imports the package. It lives in `src/apps/files`.
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/files` | Bearer | List files this account may see |
 | `POST` | `/api/v1/files` | Bearer | Upload a file |
+| `GET` | `/api/v1/files/shared` | None | Download a file through a share link |
 | `DELETE` | `/api/v1/files/{file_id}` | Bearer | Delete one file |
 | `GET` | `/api/v1/files/{file_id}` | Bearer | Read one file's metadata |
 | `GET` | `/api/v1/files/{file_id}/download` | Bearer | Download one file's bytes |
+| `DELETE` | `/api/v1/files/{file_id}/shares` | Bearer | Revoke a file's share links |
+| `POST` | `/api/v1/files/{file_id}/shares` | Bearer | Create an expiring share link |
 <!-- /generated:routes -->
 
 GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase64)`,
@@ -40,6 +43,18 @@ GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase6
 ## Models
 
 <!-- generated:models -->
+#### `FileShare`
+
+One expiring link to a file. The token itself is never stored.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | UUID | primary key, not editable |
+| `file` | ForeignKey | → `files.StoredFile` |
+| `token_hash` | Char | unique, not editable |
+| `expires_at` | DateTime |  |
+| `created_at` | DateTime | not editable |
+
 #### `StoredFile`
 
 | Field | Type | Notes |
@@ -58,6 +73,7 @@ GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase6
 <!-- generated:admin -->
 | Model | Editable | Actions | Columns |
 | --- | --- | --- | --- |
+| `FileShare` | Yes | — | `file`, `expires_at`, `created_at` |
 | `StoredFile` | Yes | — | `name`, `owner`, `content_type`, `size`, `created_at` |
 <!-- /generated:admin -->
 
@@ -69,4 +85,14 @@ GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase6
 | `DJANGO_FILES_ENABLED` | **Yes** | whether this deployment carries file uploads at all. |
 | `DJANGO_FILES_UPLOAD_PATH` | **Yes** | the folder or key prefix inside the configured storage files go under. |
 | `DJANGO_FILES_MAX_UPLOAD_MB` | Optional | the largest file anybody may upload, in megabytes; zero means no limit. 0 or more. |
+| `DJANGO_FILES_QUOTA_MB` | Optional | the most one account may have stored, in megabytes; zero means no quota. 0 or more. |
 <!-- /generated:settings -->
+
+## Quota and share links
+
+`DJANGO_FILES_QUOTA_MB` (0 = none) caps what one account has stored.
+
+`POST /files/{id}/shares` with `expires_in_minutes` (default 60, at most 7 days) answers a URL that
+downloads the file without a sign-in; `DELETE /files/{id}/shares` revokes them all. Only the owner
+can do either, and only a hash of the token is stored. The URL is the permission, so keep query
+strings out of your proxy's access log.

@@ -36,10 +36,12 @@ class NotificationControllerStub:
     Dismiss: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.DismissRequest, _notifications_pb2.DismissResult]
     DismissAll: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.DismissAllResult]
     Get: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.GetRequest, _notifications_pb2.Notification]
+    GetPreferences: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.NotificationPreferences]
     List: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.ListRequest, _notifications_pb2.NotificationList]
     Read: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.ReadRequest, _notifications_pb2.ReadResult]
     ReadAll: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.ReadAllResult]
     Restore: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.RestoreRequest, _notifications_pb2.RestoreResult]
+    SetPreferences: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.SetPreferencesRequest, _notifications_pb2.NotificationPreferences]
     Unread: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.UnreadRequest, _notifications_pb2.UnreadResult]
     UnreadCount: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.UnreadCountResult]
 
@@ -50,10 +52,12 @@ class NotificationControllerAsyncStub(NotificationControllerStub):
     Dismiss: _aio.UnaryUnaryMultiCallable[_notifications_pb2.DismissRequest, _notifications_pb2.DismissResult]  # type: ignore[assignment]
     DismissAll: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.DismissAllResult]  # type: ignore[assignment]
     Get: _aio.UnaryUnaryMultiCallable[_notifications_pb2.GetRequest, _notifications_pb2.Notification]  # type: ignore[assignment]
+    GetPreferences: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.NotificationPreferences]  # type: ignore[assignment]
     List: _aio.UnaryUnaryMultiCallable[_notifications_pb2.ListRequest, _notifications_pb2.NotificationList]  # type: ignore[assignment]
     Read: _aio.UnaryUnaryMultiCallable[_notifications_pb2.ReadRequest, _notifications_pb2.ReadResult]  # type: ignore[assignment]
     ReadAll: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.ReadAllResult]  # type: ignore[assignment]
     Restore: _aio.UnaryUnaryMultiCallable[_notifications_pb2.RestoreRequest, _notifications_pb2.RestoreResult]  # type: ignore[assignment]
+    SetPreferences: _aio.UnaryUnaryMultiCallable[_notifications_pb2.SetPreferencesRequest, _notifications_pb2.NotificationPreferences]  # type: ignore[assignment]
     Unread: _aio.UnaryUnaryMultiCallable[_notifications_pb2.UnreadRequest, _notifications_pb2.UnreadResult]  # type: ignore[assignment]
     UnreadCount: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.UnreadCountResult]  # type: ignore[assignment]
 
@@ -87,6 +91,13 @@ class NotificationControllerServicer(metaclass=_abc_1.ABCMeta):
     ) -> _typing.Union[_notifications_pb2.Notification, _abc.Awaitable[_notifications_pb2.Notification]]: ...
 
     @_abc_1.abstractmethod
+    def GetPreferences(
+        self,
+        request: _empty_pb2.Empty,
+        context: _ServicerContext,
+    ) -> _typing.Union[_notifications_pb2.NotificationPreferences, _abc.Awaitable[_notifications_pb2.NotificationPreferences]]: ...
+
+    @_abc_1.abstractmethod
     def List(
         self,
         request: _notifications_pb2.ListRequest,
@@ -113,6 +124,13 @@ class NotificationControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _notifications_pb2.RestoreRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_notifications_pb2.RestoreResult, _abc.Awaitable[_notifications_pb2.RestoreResult]]: ...
+
+    @_abc_1.abstractmethod
+    def SetPreferences(
+        self,
+        request: _notifications_pb2.SetPreferencesRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_notifications_pb2.NotificationPreferences, _abc.Awaitable[_notifications_pb2.NotificationPreferences]]: ...
 
     @_abc_1.abstractmethod
     def Unread(

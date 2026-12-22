@@ -139,6 +139,13 @@ def test_filling_blanks_sets_only_what_is_empty(user: Any) -> None:
     assert user.profile.avatar_url == "https://example.test/a.png"
 
 
+def test_filling_blanks_clips_to_the_column(user: Any) -> None:
+    user.profile.fill_blanks(display_name="N" * 400)
+
+    user.profile.refresh_from_db()
+    assert user.profile.display_name == "N" * 150
+
+
 def test_filling_blanks_with_nothing_writes_nothing(user: Any) -> None:
     before = user.profile.updated_at
 

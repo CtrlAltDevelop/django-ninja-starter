@@ -16,7 +16,7 @@ from unfold.contrib.filters.admin import BooleanRadioFilter, RelatedDropdownFilt
 from unfold.decorators import display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
-from infrastructure.accounts.models import Profile, User
+from infrastructure.accounts.models import EmailChange, Profile, User
 
 
 class ProfileInline(StackedInline):
@@ -135,3 +135,20 @@ admin.site.unregister(Group)
 @admin.register(Group)
 class GroupAdmin(DjangoGroupAdmin, ModelAdmin):
     """Django's group admin, themed like everything around it."""
+
+
+@admin.register(EmailChange)
+class EmailChangeAdmin(ModelAdmin):
+    """Address changes waiting for their code. The code's digest is not shown."""
+
+    read_only_admin = True
+    list_display = ("user", "new_email", "expires_at", "attempts")
+    search_fields = ("user__username", "new_email")
+    fields = ("user", "new_email", "expires_at", "attempts")
+    list_select_related = ("user",)
+
+    def has_add_permission(self, request: Any) -> bool:
+        return False
+
+    def has_change_permission(self, request: Any, obj: Any = None) -> bool:
+        return False

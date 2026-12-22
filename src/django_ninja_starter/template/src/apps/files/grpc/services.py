@@ -108,6 +108,38 @@ class FileService(generics.GenericService):
         return _pb2().FileContent(file=_message(meta), content=content)
 
     @grpc_action(
+        request=[*FILE_ID, {"name": "expires_in_minutes", "type": "int32"}],
+        request_name="ShareRequest",
+        response=[{"name": "token", "type": "string"}, {"name": "expires_at", "type": "string"}],
+        response_name="FileShare",
+    )
+    @action
+    async def Share(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        try:
+            made = await _found(
+                services.create_share,
+                user,
+                request.file_id,
+                request.expires_in_minutes or services.DEFAULT_SHARE_MINUTES,
+            )
+        except ValidationError as refused:
+            raise ApiError("; ".join(refused.messages), status=400) from refused
+        return _pb2().FileShare(**made)
+
+    @grpc_action(
+        request=FILE_ID,
+        request_name="RevokeSharesRequest",
+        response=[{"name": "revoked", "type": "int32"}],
+        response_name="RevokedShares",
+    )
+    @action
+    async def RevokeShares(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        revoked = await _found(services.revoke_shares, user, request.file_id)
+        return _pb2().RevokedShares(revoked=revoked)
+
+    @grpc_action(
         request=FILE_ID,
         request_name="DeleteRequest",
         response=[{"name": "id", "type": "string"}, {"name": "deleted", "type": "bool"}],

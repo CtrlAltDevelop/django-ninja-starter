@@ -6,7 +6,7 @@ from django.http import HttpRequest
 from ninja import Router
 
 from apps.apikeys import services
-from apps.apikeys.rest.schemas import ApiKeyIn, ApiKeyOut, NewApiKeyOut
+from apps.apikeys.rest.schemas import ApiKeyIn, ApiKeyOut, NewApiKeyOut, RotateIn
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from infrastructure.auth.core.sessions import api_auth
@@ -25,6 +25,17 @@ def list_keys(request: HttpRequest) -> list[dict[str, Any]]:
 def create_key(request: HttpRequest, payload: ApiKeyIn) -> tuple[int, dict[str, Any]]:
     return 201, services.create_key(
         request.user, payload.name, payload.scopes, payload.expires_in_days
+    )
+
+
+@router.post(
+    "/{key_id}/rotate",
+    response={201: NewApiKeyOut},
+    summary="Replace a key, keeping the old one alive for a grace period",
+)
+def rotate_key(request: HttpRequest, key_id: str, payload: RotateIn) -> tuple[int, dict[str, Any]]:
+    return 201, services.rotate_key(
+        request.user, key_id, payload.grace_minutes, payload.expires_in_days
     )
 
 

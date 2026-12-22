@@ -39,6 +39,7 @@ from django.http import HttpRequest
 from ninja import Query, Router
 from ninja.errors import HttpError
 
+from apps.shop import aftersales
 from apps.shop.attributes import parse_filters
 from apps.shop.rest.schemas import (
     AddressIn,
@@ -65,6 +66,9 @@ from apps.shop.rest.schemas import (
     ProductOut,
     ProductPageOut,
     ProductSummaryOut,
+    ReturnDecisionIn,
+    ReturnIn,
+    ReturnOut,
     ReviewIn,
     ReviewOut,
     ReviewPageOut,
@@ -72,6 +76,7 @@ from apps.shop.rest.schemas import (
     SellerDetailOut,
     SellerOut,
     ShippingMethodOut,
+    StockAlertOut,
     ViewOut,
 )
 from apps.shop.services import ShopNotFound, ShopRefused, shop_service
@@ -576,3 +581,75 @@ def pay_order(request: HttpRequest, number: str) -> dict:
 def cancel_order(request: HttpRequest, number: str) -> dict:
     with _answers():
         return _order_out(shop_service.cancel_order(request.user, number))
+
+
+@router.get(
+    "/stock-alerts",
+    response=list[StockAlertOut],
+    auth=api_auth,
+    summary="Products you are waiting for",
+)
+def list_stock_alerts(request: HttpRequest) -> list[dict[str, Any]]:
+    return aftersales.alerts(request.user)
+
+
+@router.post(
+    "/products/{slug}/stock-alert",
+    response={201: StockAlertOut},
+    auth=api_auth,
+    summary="Be told when a product is back in stock",
+)
+def watch_product(request: HttpRequest, slug: str) -> tuple[int, dict[str, Any]]:
+    with _answers():
+        return 201, aftersales.watch(request.user, slug)
+
+
+@router.delete(
+    "/products/{slug}/stock-alert",
+    response={204: None},
+    auth=api_auth,
+    summary="Stop waiting for a product",
+)
+def unwatch_product(request: HttpRequest, slug: str) -> tuple[int, None]:
+    with _answers():
+        aftersales.unwatch(request.user, slug)
+    return 204, None
+
+
+@router.post(
+    "/orders/{number}/returns",
+    response={201: ReturnOut},
+    auth=api_auth,
+    summary="Ask to return an order",
+)
+def request_return(
+    request: HttpRequest, number: str, payload: ReturnIn
+) -> tuple[int, dict[str, Any]]:
+    with _answers():
+        return 201, aftersales.request_return(request.user, number, payload.reason)
+
+
+@router.get("/returns", response=list[ReturnOut], auth=api_auth, summary="Your return requests")
+def list_returns(request: HttpRequest) -> list[dict[str, Any]]:
+    return aftersales.returns(request.user)
+
+
+@router.get(
+    "/returns/queue", response=list[ReturnOut], auth=api_auth, summary="Returns to decide (staff)"
+)
+def return_queue(request: HttpRequest, status: str = "requested") -> list[dict[str, Any]]:
+    with _answers():
+        return aftersales.return_queue(request.user, status)
+
+
+@router.post(
+    "/returns/{return_id}/decision",
+    response=ReturnOut,
+    auth=api_auth,
+    summary="Approve or reject a return (staff)",
+)
+def decide_return(
+    request: HttpRequest, return_id: str, payload: ReturnDecisionIn
+) -> dict[str, Any]:
+    with _answers():
+        return aftersales.decide_return(request.user, return_id, payload.approve, payload.note)

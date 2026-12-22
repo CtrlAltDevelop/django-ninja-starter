@@ -14,6 +14,7 @@ from asgiref.sync import sync_to_async
 from django_socio_grpc import generics
 from django_socio_grpc.decorators import grpc_action
 
+from apps.shop import aftersales
 from apps.shop.attributes import parse_filters
 from apps.shop.grpc.serializers import (
     Address,
@@ -30,10 +31,12 @@ from apps.shop.grpc.serializers import (
     ProductDetail,
     ProductPage,
     ProductSummary,
+    Return,
     Review,
     ReviewPage,
     Seller,
     ShippingMethod,
+    StockAlert,
 )
 from apps.shop.services import ShopNotFound, ShopRefused, shop_service
 from infrastructure.common.errors import ApiError
@@ -54,6 +57,15 @@ def _missing(error: ShopNotFound) -> ApiError:
 
 def _refused(error: ShopRefused) -> ApiError:
     return ApiError(str(error), status=400, title=ResponseTitle.VALIDATION_ERROR)
+
+
+async def _after(call: Any, *args: Any) -> Any:
+    try:
+        return await sync_to_async(call)(*args)
+    except ShopNotFound as error:
+        raise _missing(error) from None
+    except ShopRefused as error:
+        raise _refused(error) from None
 
 
 def _money(value: str, field: str) -> Decimal | None:
@@ -1364,4 +1376,98 @@ class ShopService(generics.GenericService):
         return _pb2().InvoiceResult(invoice=_invoice(row))
 
 
-GRPC_SERVICES = [ShopService]
+class ShopAftersalesService(generics.GenericService):
+    """Stock alerts and returns, mirroring the REST endpoints one for one."""
+
+    @grpc_action(
+        request=[],
+        request_name="AlertsRequest",
+        response=[{"name": "alerts", "cardinality": "repeated", "type": StockAlert}],
+        response_name="StockAlertList",
+    )
+    @action
+    async def Alerts(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        rows = await _after(aftersales.alerts, user)
+        return _pb2().StockAlertList(alerts=[_pb2().StockAlert(**row) for row in rows])
+
+    @grpc_action(
+        request=[{"name": "slug", "type": "string"}],
+        request_name="WatchRequest",
+        response=[{"name": "alert", "type": StockAlert}],
+        response_name="WatchResult",
+    )
+    @action
+    async def Watch(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await _after(aftersales.watch, user, request.slug)
+        return _pb2().WatchResult(alert=_pb2().StockAlert(**row))
+
+    @grpc_action(
+        request=[{"name": "slug", "type": "string"}],
+        request_name="UnwatchRequest",
+        response=[{"name": "removed", "type": "bool"}],
+        response_name="UnwatchResult",
+    )
+    @action
+    async def Unwatch(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        await _after(aftersales.unwatch, user, request.slug)
+        return _pb2().UnwatchResult(removed=True)
+
+    @grpc_action(
+        request=[{"name": "number", "type": "string"}, {"name": "reason", "type": "string"}],
+        request_name="ReturnRequestIn",
+        response=[{"name": "item", "type": Return}],
+        response_name="ReturnResult",
+    )
+    @action
+    async def RequestReturn(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await _after(aftersales.request_return, user, request.number, request.reason)
+        return _pb2().ReturnResult(item=_pb2().Return(**row))
+
+    @grpc_action(
+        request=[],
+        request_name="ReturnsRequest",
+        response=[{"name": "returns", "cardinality": "repeated", "type": Return}],
+        response_name="ReturnList",
+    )
+    @action
+    async def Returns(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        rows = await _after(aftersales.returns, user)
+        return _pb2().ReturnList(returns=[_pb2().Return(**row) for row in rows])
+
+    @grpc_action(
+        request=[{"name": "status", "type": "string"}],
+        request_name="ReturnQueueRequest",
+        response=[{"name": "returns", "cardinality": "repeated", "type": Return}],
+        response_name="ReturnList",
+    )
+    @action
+    async def ReturnQueue(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        rows = await _after(aftersales.return_queue, user, request.status or "requested")
+        return _pb2().ReturnList(returns=[_pb2().Return(**row) for row in rows])
+
+    @grpc_action(
+        request=[
+            {"name": "return_id", "type": "string"},
+            {"name": "approve", "type": "bool"},
+            {"name": "note", "type": "string"},
+        ],
+        request_name="DecisionRequest",
+        response=[{"name": "item", "type": Return}],
+        response_name="ReturnResult",
+    )
+    @action
+    async def DecideReturn(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await _after(
+            aftersales.decide_return, user, request.return_id, request.approve, request.note
+        )
+        return _pb2().ReturnResult(item=_pb2().Return(**row))
+
+
+GRPC_SERVICES = [ShopService, ShopAftersalesService]

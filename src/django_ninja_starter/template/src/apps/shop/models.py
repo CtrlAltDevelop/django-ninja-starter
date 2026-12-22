@@ -1991,3 +1991,69 @@ def refresh_like_count(product_id: Any) -> None:
     """Recompute one product's cached like count."""
     total = ProductLike.objects.filter(product_id=product_id).count()
     Product.objects.filter(pk=product_id).update(like_count=total)
+
+
+# ----------------------------------------------------------------------
+# After the sale, and before it: what a shopper asked to be told about, and
+# what they asked to send back.
+# ----------------------------------------------------------------------
+
+
+class StockAlert(ShopModel):
+    """One shopper waiting to hear that one product can be bought again."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="shop_stock_alerts"
+    )
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="stock_alerts")
+    notified_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "product"], name="shop_one_alert_per_product")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id} waits for {self.product_id}"
+
+
+class ReturnStatus(models.TextChoices):
+    REQUESTED = "requested", "Requested"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+
+
+class ReturnRequest(ShopModel):
+    """A shopper asking to send an order back, and what the staff said.
+
+    A record of the decision only: money moves when somebody refunds the order.
+    """
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="return_requests")
+    reason = models.TextField(max_length=1000)
+    status = models.CharField(
+        max_length=16, choices=ReturnStatus.choices, default=ReturnStatus.REQUESTED
+    )
+    staff_note = models.TextField(blank=True, max_length=1000)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["order"],
+                condition=models.Q(status="requested"),
+                name="shop_one_open_return_per_order",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"Return for {self.order_id} ({self.status})"

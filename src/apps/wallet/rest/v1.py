@@ -15,7 +15,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse
 from ninja import Router
 from ninja.errors import HttpError
 
@@ -352,6 +352,15 @@ def transfer(request: HttpRequest, payload: TransferIn) -> dict[str, Any]:
         description=payload.description,
         metadata=payload.metadata,
     )
+
+
+@router.get("/entries/export", summary="Download a date range as CSV")
+def export_entries(request: HttpRequest, since: str, until: str) -> HttpResponse:
+    text = _run(wallet_service.export_csv, request.user, since, until)
+    response = HttpResponse(text, content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="wallet-statement.csv"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @router.get("/entries/{entry_id}", response=EntryOut, summary="Read one movement")

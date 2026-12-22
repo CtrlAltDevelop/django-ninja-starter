@@ -52,6 +52,18 @@ class Mutation:
     ) -> NewApiKeyType:
         return NewApiKeyType(**services.create_key(_caller(info), name, scopes, expires_in_days))
 
+    @strawberry.mutation(description="Replace a key. The old one lasts for the grace period.")
+    @resolver
+    def rotate_api_key(
+        self,
+        info: Info[Any, Any],
+        key_id: str,
+        grace_minutes: int = 0,
+        expires_in_days: int = services.DEFAULT_DAYS,
+    ) -> NewApiKeyType:
+        row = services.rotate_key(_caller(info), key_id, grace_minutes, expires_in_days)
+        return NewApiKeyType(**row)
+
     @strawberry.mutation(description="Revoke an API key.")
     @resolver
     def revoke_api_key(self, info: Info[Any, Any], key_id: str) -> bool:

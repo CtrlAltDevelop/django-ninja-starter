@@ -58,6 +58,7 @@ it, and an id belonging to somebody else's basket is a 404 rather than a 403.
 | `POST` | `/api/v1/shop/orders/{number}/cancel` | Bearer | Cancel an unpaid order |
 | `GET` | `/api/v1/shop/orders/{number}/invoice` | Bearer | Read an order's invoice |
 | `POST` | `/api/v1/shop/orders/{number}/pay` | Bearer | Pay an order from your wallet |
+| `POST` | `/api/v1/shop/orders/{number}/returns` | Bearer | Ask to return an order |
 | `GET` | `/api/v1/shop/products` | None | Search and filter the catalogue |
 | `GET` | `/api/v1/shop/products/{slug}` | None | Read one product |
 | `DELETE` | `/api/v1/shop/products/{slug}/like` | Bearer | Unlike a product |
@@ -66,11 +67,17 @@ it, and an id belonging to somebody else's basket is a 404 rather than a 403.
 | `DELETE` | `/api/v1/shop/products/{slug}/reviews` | Bearer | Take back your review |
 | `GET` | `/api/v1/shop/products/{slug}/reviews` | None | Read a product's reviews |
 | `POST` | `/api/v1/shop/products/{slug}/reviews` | Bearer | Write or replace your review |
+| `DELETE` | `/api/v1/shop/products/{slug}/stock-alert` | Bearer | Stop waiting for a product |
+| `POST` | `/api/v1/shop/products/{slug}/stock-alert` | Bearer | Be told when a product is back in stock |
 | `POST` | `/api/v1/shop/products/{slug}/view` | None | Record that somebody looked |
+| `GET` | `/api/v1/shop/returns` | Bearer | Your return requests |
+| `GET` | `/api/v1/shop/returns/queue` | Bearer | Returns to decide (staff) |
+| `POST` | `/api/v1/shop/returns/{return_id}/decision` | Bearer | Approve or reject a return (staff) |
 | `GET` | `/api/v1/shop/reviews/mine` | Bearer | Everything you have reviewed |
 | `GET` | `/api/v1/shop/sellers` | None | List every seller |
 | `GET` | `/api/v1/shop/sellers/{slug}` | None | Read one seller |
 | `GET` | `/api/v1/shop/shipping-methods` | None | List delivery options |
+| `GET` | `/api/v1/shop/stock-alerts` | Bearer | Products you are waiting for |
 <!-- /generated:routes -->
 
 The catalogue half needs no credential. The three routes that are public *and*
@@ -720,6 +727,22 @@ One buyable version of a product: this size, in this colour.
 | `image` | Char |  |
 | `order` | PositiveInteger |  |
 
+#### `ReturnRequest`
+
+A shopper asking to send an order back, and what the staff said.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | UUID | primary key, not editable |
+| `created_at` | DateTime | not editable |
+| `updated_at` | DateTime | not editable |
+| `order` | ForeignKey | → `shop.Order` |
+| `reason` | Text |  |
+| `status` | Char |  |
+| `staff_note` | Text |  |
+| `decided_by` | ForeignKey | → `accounts.User`, nullable |
+| `decided_at` | DateTime | nullable |
+
 #### `Review`
 
 What one account thought of one product. One review each, editable.
@@ -775,6 +798,19 @@ How it gets there, what that costs, and how long it takes.
 | `is_active` | Boolean |  |
 | `order` | PositiveInteger |  |
 
+#### `StockAlert`
+
+One shopper waiting to hear that one product can be bought again.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | UUID | primary key, not editable |
+| `created_at` | DateTime | not editable |
+| `updated_at` | DateTime | not editable |
+| `user` | ForeignKey | → `accounts.User` |
+| `product` | ForeignKey | → `shop.Product` |
+| `notified_at` | DateTime | not editable, nullable |
+
 #### `Tag`
 
 A free label on a product: "vegan", "refurbished", "bestseller-2026".
@@ -810,9 +846,11 @@ A free label on a product: "vegan", "refurbished", "bestseller-2026".
 | `ProductLike` | No — read-only | — | `product`, `user`, `created_at` |
 | `ProductOffer` | Yes | — | `product`, `seller`, `variant`, `live_price`, `stock_state`, `condition`, `is_active` |
 | `ProductVariant` | Yes | — | `sku`, `product`, `label`, `price`, `stock`, `is_active` |
+| `ReturnRequest` | Yes | `approve`, `reject` | `order`, `status`, `created_at`, `decided_at` |
 | `Review` | Yes | `approve`, `reject` | `product`, `author`, `stars`, `title`, `status_badge`, `created_at` |
 | `Seller` | Yes | — | `name`, `city`, `listing_count`, `offer_count`, `is_active`, `order` |
 | `ShippingMethod` | Yes | — | `name`, `cost_summary`, `speed`, `is_active`, `order` |
+| `StockAlert` | No — read-only | — | `product`, `user`, `created_at`, `notified_at` |
 | `Tag` | Yes | — | `name`, `slug`, `product_count` |
 <!-- /generated:admin -->
 
@@ -917,3 +955,13 @@ optional one — the HTTP `PATCH` can tell those two apart. `is_default` is
 deliberately not on that request for the same reason: `SetDefaultAddress` is how
 the default gets chosen, because a bool indistinguishable from unset would
 silently unset it on every unrelated edit.
+
+## Stock alerts and returns
+
+`POST`/`DELETE /shop/products/{slug}/stock-alert` and `GET /shop/stock-alerts` manage alerts. Run
+`manage.py shop_stock_alerts` from a scheduler to send them.
+
+`POST /shop/orders/{number}/returns` asks to return a shipped or completed order, and
+`GET /shop/returns` lists your own. Staff use `GET /shop/returns/queue` and
+`POST /shop/returns/{id}/decision`, or the admin. Approving records the decision only; refund the
+order separately.

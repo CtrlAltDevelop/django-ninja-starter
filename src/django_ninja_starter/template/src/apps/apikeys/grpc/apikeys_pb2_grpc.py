@@ -50,6 +50,11 @@ class ApiKeyControllerStub:
                 request_serializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeRequest.SerializeToString,
                 response_deserializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeResult.FromString,
                 _registered_method=True)
+        self.Rotate = channel.unary_unary(
+                '/config.apikeys.ApiKeyController/Rotate',
+                request_serializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RotateRequest.SerializeToString,
+                response_deserializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.NewApiKey.FromString,
+                _registered_method=True)
 
 
 class ApiKeyControllerServicer:
@@ -73,6 +78,12 @@ class ApiKeyControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Rotate(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_ApiKeyControllerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -90,6 +101,11 @@ def add_ApiKeyControllerServicer_to_server(servicer, server):
                     servicer.Revoke,
                     request_deserializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeRequest.FromString,
                     response_serializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeResult.SerializeToString,
+            ),
+            'Rotate': grpc.unary_unary_rpc_method_handler(
+                    servicer.Rotate,
+                    request_deserializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RotateRequest.FromString,
+                    response_serializer=apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.NewApiKey.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -173,6 +189,33 @@ class ApiKeyController:
             '/config.apikeys.ApiKeyController/Revoke',
             apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeRequest.SerializeToString,
             apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RevokeResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Rotate(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.apikeys.ApiKeyController/Rotate',
+            apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.RotateRequest.SerializeToString,
+            apps_dot_apikeys_dot_grpc_dot_apikeys__pb2.NewApiKey.FromString,
             options,
             channel_credentials,
             insecure,

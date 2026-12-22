@@ -1,10 +1,12 @@
-# Runs the tests on a pull request into main — and on nothing else.
+# Runs the tests on a pull request into main and on every push to main.
 # The job lives once in CtrlAltDevelop/ci-workflows (python-test.yml).
 
 name: CI
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 concurrency:
@@ -25,6 +27,8 @@ jobs:
       test-command: uv run --no-sync make test
 
   # The wallet's row-lock tests need a real PostgreSQL; on SQLite they skip.
+  # The shop runs here too: SQLite ignores FOR UPDATE, so a locking query
+  # PostgreSQL refuses passes there.
   locks:
     name: Row locks (PostgreSQL)
     uses: CtrlAltDevelop/ci-workflows/.github/workflows/python-test.yml@v1.2.2
@@ -43,7 +47,7 @@ jobs:
         DJANGO_DB_PORT=5432
       test-command: |
         set -o pipefail
-        uv run --no-sync pytest src/apps/wallet -p no:randomly --no-cov
+        uv run --no-sync pytest src/apps/wallet src/apps/shop -p no:randomly --no-cov
         uv run --no-sync pytest src/apps/wallet/tests/test_concurrency.py -p no:randomly --no-cov -q | tee /tmp/locks.txt
         if grep -qi "skipped" /tmp/locks.txt; then
           echo "::error::the row-lock tests skipped, so nothing proved the locks work"

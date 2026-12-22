@@ -522,6 +522,7 @@ the moment there is something to send to a rail.
 | `GET` | `/api/v1/wallet/checkpoints` | Bearer | The archive the balance is read from |
 | `POST` | `/api/v1/wallet/deposits` | Bearer | Record money arriving |
 | `GET` | `/api/v1/wallet/entries` | Bearer | Every movement this wallet has had |
+| `GET` | `/api/v1/wallet/entries/export` | Bearer | Download a date range as CSV |
 | `GET` | `/api/v1/wallet/entries/{entry_id}` | Bearer | Read one movement |
 | `POST` | `/api/v1/wallet/entries/{entry_id}/cancel` | Bearer | Withdraw it before it lands |
 | `GET` | `/api/v1/wallet/exchange` | Bearer | Convert an amount between currencies |
@@ -793,3 +794,8 @@ the rows above it is worse than a wide column.
 | `DJANGO_WALLET_MAX_PAGE_SIZE` | Optional | the ceiling on `limit`, so one request cannot ask for a whole history. Range 1–1000. |
 | `DJANGO_WALLET_MAX_METADATA_BYTES` | Optional | how much client-supplied `metadata` one movement may carry, in bytes. Range 0–1048576. |
 <!-- /generated:settings -->
+
+## CSV statement
+
+`GET /wallet/entries/export?since=2026-01-01&until=2026-01-31` downloads your own movements (at most
+366 days and 10000 rows, 30 times an hour). Cells a spreadsheet would run as a formula are quoted.

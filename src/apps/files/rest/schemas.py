@@ -24,6 +24,22 @@ class FilePage(Schema):
     offset: int
 
 
+class ShareIn(Schema):
+    expires_in_minutes: int = 60
+
+
+class ShareOut(Schema):
+    """``url`` carries the token and is shown this once."""
+
+    token: str
+    url: str
+    expires_at: datetime
+
+
+class RevokedOut(Schema):
+    revoked: int
+
+
 class DeletedOut(Schema):
     id: UUID
     deleted: bool

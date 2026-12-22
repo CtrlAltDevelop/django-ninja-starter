@@ -31,6 +31,29 @@ request_id_var: ContextVar[str] = ContextVar("request_id", default="")
 access_logger = logging.getLogger("infrastructure.request")
 
 
+TOKEN_PARAMETER = re.compile(r"([?&]token=)[^&\s\"]+")
+
+
+class RedactTokenFilter(logging.Filter):
+    """Blank ``token=`` in a server's own request lines, which keep the query string."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                TOKEN_PARAMETER.sub(r"\1[redacted]", a) if isinstance(a, str) else a
+                for a in record.args
+            )
+        return True
+
+
+def redact_access_logs() -> None:
+    """Attach to uvicorn's loggers: HTTP lines go to one, WebSocket lines to the other."""
+    for name in ("uvicorn.access", "uvicorn.error"):
+        logger = logging.getLogger(name)
+        if not any(isinstance(f, RedactTokenFilter) for f in logger.filters):
+            logger.addFilter(RedactTokenFilter())
+
+
 class RequestIdFilter(logging.Filter):
     """Put ``record.request_id`` on every record, ``""`` outside a request."""
 

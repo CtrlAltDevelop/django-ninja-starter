@@ -13,6 +13,8 @@ to swap one in later.
 | `GET` | `/api/v1/users/me` | Bearer | The signed-in account and its profile |
 | `POST` | `/api/v1/users/me/delete` | Bearer | Delete (anonymise) the signed-in account |
 | `POST` | `/api/v1/users/me/delete/code` | Bearer | Send the codes an export or deletion needs |
+| `POST` | `/api/v1/users/me/email` | Bearer | Ask to change the account's email address |
+| `POST` | `/api/v1/users/me/email/confirm` | Bearer | Confirm the new email address with its code |
 | `POST` | `/api/v1/users/me/export` | Bearer | Download everything held about the signed-in account |
 | `PATCH` | `/api/v1/users/me/profile` | Bearer | Update the signed-in account's profile |
 <!-- /generated:routes -->
@@ -56,6 +58,19 @@ A table your own app adds is not covered until you add it to
 ## Models
 
 <!-- generated:models -->
+#### `EmailChange`
+
+The one address change an account is waiting to confirm.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | BigAuto | primary key |
+| `user` | OneToOne | unique, → `accounts.User` |
+| `new_email` | Char |  |
+| `code_hash` | Char |  |
+| `expires_at` | DateTime |  |
+| `attempts` | PositiveSmallInteger |  |
+
 #### `Profile`
 
 Everything about an account that authentication has no opinion about.
@@ -133,6 +148,7 @@ promise the rest of the code leans on: **`user.profile` always exists.**
 <!-- generated:admin -->
 | Model | Editable | Actions | Columns |
 | --- | --- | --- | --- |
+| `EmailChange` | No — read-only | — | `user`, `new_email`, `expires_at`, `attempts` |
 | `Profile` | Yes | — | `user`, `display_name`, `locale`, `timezone`, `marketing_opt_in`, `updated_at` |
 | `User` | Yes | — | `account`, `status`, `email_verified`, `role`, `date_joined` |
 <!-- /generated:admin -->
@@ -275,3 +291,9 @@ every passwordless method relies on.
 - [Credentials and token modes](credentials.md) — what a login hands back.
 - [Authentication core](auth/core.md) — phone numbers, the audit trail, and the
   challenge store.
+
+## Changing the email address
+
+`POST /users/me/email` takes `new_email` and the same proof as deletion, and sends a code to the new
+address. `POST /users/me/email/confirm` with that `code` (15 minutes, 5 tries) switches it and tells
+the old address. REST only.

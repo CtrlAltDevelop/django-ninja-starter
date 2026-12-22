@@ -136,13 +136,30 @@ class Profile(models.Model):
         This is what a social login uses. A provider knowing a name is not a
         reason to overwrite the one somebody typed here, so a value already set
         always wins -- and signing in with Google a second time cannot quietly
-        undo an edit made in between.
+        undo an edit made in between. A value longer than its column is clipped:
+        PostgreSQL refuses it, which would fail the whole sign-in.
         """
         changed = []
         for field, value in values.items():
             if value and not getattr(self, field, None):
-                setattr(self, field, value)
+                limit = self._meta.get_field(field).max_length
+                setattr(self, field, value[:limit] if limit else value)
                 changed.append(field)
         if changed:
             self.save(update_fields=[*changed, "updated_at"])
         return changed
+
+
+class EmailChange(models.Model):
+    """The one address change an account is waiting to confirm."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_change"
+    )
+    new_email = models.EmailField()
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return f"email change for {self.user_id}"

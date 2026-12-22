@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x61pps/files/grpc/files.proto\x12\x0c\x63onfig.files\" \n\rDeleteRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"+\n\x0c\x44\x65leteResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07\x64\x65leted\x18\x02 \x01(\x08\"\"\n\x0f\x44ownloadRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"F\n\x0b\x46ileContent\x12&\n\x04\x66ile\x18\x01 \x01(\x0b\x32\x18.config.files.StoredFile\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\"a\n\x08\x46ileList\x12\'\n\x05\x66iles\x18\x01 \x03(\x0b\x32\x18.config.files.StoredFile\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\"\x1d\n\nGetRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\",\n\x0bListRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x0e\n\x06offset\x18\x02 \x01(\x05\"p\n\nStoredFile\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08owner_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x14\n\x0c\x63ontent_type\x18\x04 \x01(\t\x12\x0c\n\x04size\x18\x05 \x01(\x05\x12\x12\n\ncreated_at\x18\x06 \x01(\t\".\n\rUploadRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\x32\xda\x02\n\x0e\x46ileController\x12\x43\n\x06\x44\x65lete\x12\x1b.config.files.DeleteRequest\x1a\x1a.config.files.DeleteResult\"\x00\x12\x46\n\x08\x44ownload\x12\x1d.config.files.DownloadRequest\x1a\x19.config.files.FileContent\"\x00\x12;\n\x03Get\x12\x18.config.files.GetRequest\x1a\x18.config.files.StoredFile\"\x00\x12;\n\x04List\x12\x19.config.files.ListRequest\x1a\x16.config.files.FileList\"\x00\x12\x41\n\x06Upload\x12\x1b.config.files.UploadRequest\x1a\x18.config.files.StoredFile\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x61pps/files/grpc/files.proto\x12\x0c\x63onfig.files\" \n\rDeleteRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"+\n\x0c\x44\x65leteResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07\x64\x65leted\x18\x02 \x01(\x08\"\"\n\x0f\x44ownloadRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"F\n\x0b\x46ileContent\x12&\n\x04\x66ile\x18\x01 \x01(\x0b\x32\x18.config.files.StoredFile\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\"a\n\x08\x46ileList\x12\'\n\x05\x66iles\x18\x01 \x03(\x0b\x32\x18.config.files.StoredFile\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\".\n\tFileShare\x12\r\n\x05token\x18\x01 \x01(\t\x12\x12\n\nexpires_at\x18\x02 \x01(\t\"\x1d\n\nGetRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\",\n\x0bListRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x0e\n\x06offset\x18\x02 \x01(\x05\"&\n\x13RevokeSharesRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\" \n\rRevokedShares\x12\x0f\n\x07revoked\x18\x01 \x01(\x05\";\n\x0cShareRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\x12\x1a\n\x12\x65xpires_in_minutes\x18\x02 \x01(\x05\"p\n\nStoredFile\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08owner_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x14\n\x0c\x63ontent_type\x18\x04 \x01(\t\x12\x0c\n\x04size\x18\x05 \x01(\x05\x12\x12\n\ncreated_at\x18\x06 \x01(\t\".\n\rUploadRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\x32\xec\x03\n\x0e\x46ileController\x12\x43\n\x06\x44\x65lete\x12\x1b.config.files.DeleteRequest\x1a\x1a.config.files.DeleteResult\"\x00\x12\x46\n\x08\x44ownload\x12\x1d.config.files.DownloadRequest\x1a\x19.config.files.FileContent\"\x00\x12;\n\x03Get\x12\x18.config.files.GetRequest\x1a\x18.config.files.StoredFile\"\x00\x12;\n\x04List\x12\x19.config.files.ListRequest\x1a\x16.config.files.FileList\"\x00\x12P\n\x0cRevokeShares\x12!.config.files.RevokeSharesRequest\x1a\x1b.config.files.RevokedShares\"\x00\x12>\n\x05Share\x12\x1a.config.files.ShareRequest\x1a\x17.config.files.FileShare\"\x00\x12\x41\n\x06Upload\x12\x1b.config.files.UploadRequest\x1a\x18.config.files.StoredFile\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -41,14 +41,22 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_FILECONTENT']._serialized_end=230
   _globals['_FILELIST']._serialized_start=232
   _globals['_FILELIST']._serialized_end=329
-  _globals['_GETREQUEST']._serialized_start=331
-  _globals['_GETREQUEST']._serialized_end=360
-  _globals['_LISTREQUEST']._serialized_start=362
-  _globals['_LISTREQUEST']._serialized_end=406
-  _globals['_STOREDFILE']._serialized_start=408
-  _globals['_STOREDFILE']._serialized_end=520
-  _globals['_UPLOADREQUEST']._serialized_start=522
-  _globals['_UPLOADREQUEST']._serialized_end=568
-  _globals['_FILECONTROLLER']._serialized_start=571
-  _globals['_FILECONTROLLER']._serialized_end=917
+  _globals['_FILESHARE']._serialized_start=331
+  _globals['_FILESHARE']._serialized_end=377
+  _globals['_GETREQUEST']._serialized_start=379
+  _globals['_GETREQUEST']._serialized_end=408
+  _globals['_LISTREQUEST']._serialized_start=410
+  _globals['_LISTREQUEST']._serialized_end=454
+  _globals['_REVOKESHARESREQUEST']._serialized_start=456
+  _globals['_REVOKESHARESREQUEST']._serialized_end=494
+  _globals['_REVOKEDSHARES']._serialized_start=496
+  _globals['_REVOKEDSHARES']._serialized_end=528
+  _globals['_SHAREREQUEST']._serialized_start=530
+  _globals['_SHAREREQUEST']._serialized_end=589
+  _globals['_STOREDFILE']._serialized_start=591
+  _globals['_STOREDFILE']._serialized_end=703
+  _globals['_UPLOADREQUEST']._serialized_start=705
+  _globals['_UPLOADREQUEST']._serialized_end=751
+  _globals['_FILECONTROLLER']._serialized_start=754
+  _globals['_FILECONTROLLER']._serialized_end=1246
 # @@protoc_insertion_point(module_scope)

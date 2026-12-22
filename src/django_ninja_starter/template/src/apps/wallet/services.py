@@ -49,9 +49,11 @@ app. The money does not leave, so there is no cost to pass on, and this app does
 not invent one.
 """
 
+import csv
+import io
 import json
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -94,6 +96,7 @@ from apps.wallet.models import (
     direction_of,
 )
 from apps.wallet.money import MONEY, ZERO, money
+from infrastructure.common.throttling import guard_rate
 
 #: What a deployment gets when it has said nothing. Both are overridable, and
 #: the settings that override them are read per call rather than captured here:
@@ -302,6 +305,28 @@ def _limit(name: str, fallback: str) -> Decimal:
     return Decimal(str(getattr(settings, name, fallback)))
 
 
+MAX_EXPORT_DAYS = 366
+MAX_EXPORT_ROWS = 10_000
+EXPORTS_PER_HOUR = 30
+EXPORT_COLUMNS = (
+    "created_at",
+    "id",
+    "kind",
+    "direction",
+    "amount",
+    "currency",
+    "status",
+    "reference",
+    "description",
+)
+
+
+def _cell(value: Any) -> str:
+    """One CSV cell that a spreadsheet will not run as a formula."""
+    text = value.isoformat() if isinstance(value, datetime) else str(value)
+    return f"'{text}" if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
+
+
 class WalletService:
     """The wallet, the entries, and the six things that move them."""
 
@@ -427,6 +452,34 @@ class WalletService:
     def entry(self, user: Any, entry_id: UUID) -> dict[str, Any]:
         """One movement out of this account's own wallet."""
         return entry_payload(self._resolve(user, entry_id))
+
+    def export_csv(self, user: Any, since: str, until: str) -> str:
+        """This wallet's movements between two ISO dates, both included, as CSV."""
+        try:
+            first, last = date.fromisoformat(since), date.fromisoformat(until)
+        except (TypeError, ValueError):
+            raise InvalidAmount("since and until are ISO dates, such as 2026-01-31.") from None
+        if not 0 <= (last - first).days < MAX_EXPORT_DAYS:
+            raise InvalidAmount(
+                f"since must not be after until, at most {MAX_EXPORT_DAYS} days apart."
+            )
+        guard_rate(f"wallet-export:{user.pk}", EXPORTS_PER_HOUR, 3600)
+        start = timezone.make_aware(datetime.combine(first, time.min))
+        end = timezone.make_aware(datetime.combine(last, time.min)) + timedelta(days=1)
+        rows = list(
+            self.wallet_for(user)
+            .entries.filter(created_at__gte=start, created_at__lt=end)
+            .order_by("created_at", "pk")[: MAX_EXPORT_ROWS + 1]
+        )
+        if len(rows) > MAX_EXPORT_ROWS:
+            raise InvalidAmount(f"More than {MAX_EXPORT_ROWS} movements; ask for a shorter range.")
+        out = io.StringIO()
+        # Every cell quoted: a semicolon-locale spreadsheet would otherwise split one into more.
+        writer = csv.writer(out, quoting=csv.QUOTE_ALL)
+        writer.writerow(EXPORT_COLUMNS)
+        for entry in rows:
+            writer.writerow([_cell(getattr(entry, name)) for name in EXPORT_COLUMNS])
+        return out.getvalue()
 
     def checkpoints(self, user: Any, *, limit: int | None = None) -> list[dict[str, Any]]:
         """The archive: each folded run of entries and the balance it left.

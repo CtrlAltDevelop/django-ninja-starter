@@ -7,21 +7,25 @@ same way ``support_prune`` and ``notifications_prune`` are run.
 
 import hashlib
 import hmac
+import http.client
 import ipaddress
 import json
 import re
 import secrets
 import socket
+import ssl
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
+from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
 from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.webhooks.models import Delivery, DeliveryAttempt, DeliveryStatus, Endpoint
@@ -35,6 +39,9 @@ PING_EVENT = "ping"
 EVENT_PATTERN = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
 MAX_EVENTS = 50
 MAX_ERROR_LENGTH = 2000
+MAX_URL_LENGTH = 2000
+#: IPv6 ranges that carry an IPv4 address inside them, which `is_global` does not look at.
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
 class UnsafeTarget(ValueError):
@@ -43,27 +50,40 @@ class UnsafeTarget(ValueError):
 
 def _is_public(address: str) -> bool:
     ip = ipaddress.ip_address(address)
-    if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-        ip = ip.ipv4_mapped
+    if isinstance(ip, ipaddress.IPv6Address):
+        embedded = ip.ipv4_mapped or ip.sixtofour
+        if ip in NAT64:
+            embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        ip = embedded or ip
     return ip.is_global and not ip.is_multicast
 
 
-def assert_public_target(url: str) -> None:
+def assert_public_target(url: str) -> list[str]:
     """Refuse anything but https to a host whose every address is public.
 
     Checked at registration and again right before every send, because DNS can
-    change between the two.
+    change between the two. Returns the addresses it approved: the send connects
+    to one of those and never resolves the name a second time.
     """
-    parts = urlsplit(url)
-    if parts.scheme != "https" or not parts.hostname:
-        raise UnsafeTarget("Webhook URLs must be https.")
+    if any(char <= " " or char == "\x7f" for char in url):
+        raise UnsafeTarget("Webhook URLs must not contain spaces or control characters.")
     try:
-        infos = socket.getaddrinfo(parts.hostname, parts.port or 443, proto=socket.IPPROTO_TCP)
+        parts = urlsplit(url)
+        host, port = parts.hostname, parts.port
+    except ValueError as error:
+        raise UnsafeTarget("That is not a valid URL.") from error
+    if parts.scheme != "https" or not host:
+        raise UnsafeTarget("Webhook URLs must be https.")
+    if parts.username is not None or parts.password is not None:
+        raise UnsafeTarget("Webhook URLs must not carry credentials.")
+    try:
+        infos = socket.getaddrinfo(host, port or 443, proto=socket.IPPROTO_TCP)
     except (socket.gaierror, UnicodeError) as error:
-        raise UnsafeTarget(f"Cannot resolve {parts.hostname}.") from error
-    addresses = {str(info[4][0]) for info in infos}
+        raise UnsafeTarget(f"Cannot resolve {host}.") from error
+    addresses = list(dict.fromkeys(str(info[4][0]) for info in infos))
     if not addresses or not all(_is_public(address) for address in addresses):
-        raise UnsafeTarget(f"{parts.hostname} resolves to a private or reserved address.")
+        raise UnsafeTarget(f"{host} resolves to a private or reserved address.")
+    return addresses
 
 
 def sign(secret: str, timestamp: int, body: bytes) -> str:
@@ -92,6 +112,7 @@ def endpoint_data(endpoint: Endpoint, *, with_secret: bool = False) -> dict[str,
         "url": endpoint.url,
         "events": list(endpoint.events),
         "is_active": endpoint.is_active,
+        "consecutive_failures": endpoint.consecutive_failures,
         "created_at": endpoint.created_at.isoformat(),
         "secret": endpoint.secret if with_secret else "",
     }
@@ -131,16 +152,53 @@ def list_endpoints(user: Any) -> list[dict[str, Any]]:
     return [endpoint_data(endpoint) for endpoint in Endpoint.objects.filter(owner=user)]
 
 
-def create_endpoint(user: Any, url: str, events: list[str]) -> dict[str, Any]:
-    """Register an endpoint; the secret is shown in this answer and on rotation only."""
+def _check_url(url: str) -> None:
+    if len(url) > MAX_URL_LENGTH:
+        raise ApiError(f"Webhook URLs are limited to {MAX_URL_LENGTH} characters.")
     try:
         assert_public_target(url)
     except UnsafeTarget as error:
         raise ApiError(str(error)) from None
+
+
+def create_endpoint(user: Any, url: str, events: list[str]) -> dict[str, Any]:
+    """Register an endpoint; the secret is shown in this answer and on rotation only."""
+    _check_url(url)
     endpoint = Endpoint.objects.create(
         owner=user, url=url, events=_clean_events(events), secret=secrets.token_hex(32)
     )
     return endpoint_data(endpoint, with_secret=True)
+
+
+def update_endpoint(
+    user: Any,
+    endpoint_id: str | UUID,
+    *,
+    url: str | None = None,
+    events: list[str] | None = None,
+    is_active: bool | None = None,
+) -> dict[str, Any]:
+    """Change what was given. ``is_active=False`` pauses: queued deliveries wait.
+
+    Switching an endpoint back on also clears its failure count.
+    """
+    endpoint = _owned(user, endpoint_id)
+    changes: dict[str, Any] = {}
+    if url is not None:
+        _check_url(url)
+        changes["url"] = url
+    if events is not None:
+        changes["events"] = _clean_events(events)
+    if is_active is not None:
+        changes["is_active"] = is_active
+        if is_active:
+            changes["consecutive_failures"] = 0
+    if not changes:
+        raise ApiError("Supply at least one field to update.")
+    for field, value in changes.items():
+        setattr(endpoint, field, value)
+    endpoint.save(update_fields=list(changes))
+    return endpoint_data(endpoint)
 
 
 def delete_endpoint(user: Any, endpoint_id: str | UUID) -> None:
@@ -225,17 +283,44 @@ class _NoRedirects(urllib.request.HTTPRedirectHandler):
         return None
 
 
-_opener = urllib.request.build_opener(_NoRedirects)
+class _PinnedConnection(http.client.HTTPSConnection):
+    """Dials an already approved address; TLS still verifies the certificate for the name."""
+
+    def __init__(self, host: str, *, addresses: list[str], **kwargs: Any) -> None:
+        super().__init__(host, **kwargs)
+        self._addresses = addresses
+        # `http.client` opens its socket through this hook.
+        self._create_connection = self._dial
+
+    def _dial(self, address: tuple[str, int], *args: Any) -> socket.socket:
+        refused: OSError = OSError("No address to connect to.")
+        for approved in self._addresses:
+            try:
+                return socket.create_connection((approved, address[1]), *args)
+            except OSError as error:
+                refused = error
+        raise refused
+
+
+class _PinnedHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req: urllib.request.Request) -> Any:
+        return self.do_open(
+            partial(_PinnedConnection, addresses=req.pinned_addresses),  # type: ignore[attr-defined]
+            req,
+            context=ssl.create_default_context(),
+        )
+
+
+# No proxy: a proxy would resolve the name itself, past the check.
+_opener = urllib.request.build_opener(_NoRedirects, _PinnedHandler, urllib.request.ProxyHandler({}))
 
 
 def _send(endpoint: Endpoint, delivery: Delivery) -> tuple[int | None, str]:
     """POST once. Returns the status code (None if none came back) and an error."""
     try:
-        assert_public_target(endpoint.url)
+        addresses = assert_public_target(endpoint.url)
     except UnsafeTarget as error:
         return None, str(error)
-    # ponytail: the address is re-resolved by urllib after the check, so a
-    # rebinding DNS server could still win the race; pin the IP if that matters.
     body = json.dumps(
         {"id": str(delivery.id), "event": delivery.event, "data": delivery.payload},
         default=str,
@@ -252,13 +337,15 @@ def _send(endpoint: Endpoint, delivery: Delivery) -> tuple[int | None, str]:
             SIGNATURE_HEADER: sign(endpoint.secret, timestamp, body),
         },
     )
+    request.pinned_addresses = addresses  # type: ignore[attr-defined]
     try:
         with _opener.open(request, timeout=settings.WEBHOOKS_TIMEOUT_SECONDS) as response:
             return response.status, ""
     except urllib.error.HTTPError as error:
         return error.code, f"HTTP {error.code}"
-    except (urllib.error.URLError, OSError) as error:
-        return None, str(error)
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        # A receiver that answers with something other than HTTP is a failed try too.
+        return None, f"{type(error).__name__}: {error}"
 
 
 def backoff(attempts: int) -> timedelta:
@@ -267,16 +354,29 @@ def backoff(attempts: int) -> timedelta:
 
 
 def attempt(delivery: Delivery) -> Delivery:
-    """Try one delivery once, record the try, and schedule the next or give up."""
+    """Try one delivery once, record the try, and schedule the next or give up.
+
+    The request goes out with no transaction open; only the recording takes one.
+    """
     started = time.monotonic()
     status_code, error = _send(delivery.endpoint, delivery)
+    duration_ms = int((time.monotonic() - started) * 1000)
+    with transaction.atomic():
+        # The endpoint may have been deleted while we were waiting on it.
+        if not Delivery.objects.select_for_update().filter(pk=delivery.pk).exists():
+            return delivery
+        _record(delivery, status_code, error, duration_ms)
+    return delivery
+
+
+def _record(delivery: Delivery, status_code: int | None, error: str, duration_ms: int) -> None:
     delivery.attempts += 1
     DeliveryAttempt.objects.create(
         delivery=delivery,
         number=delivery.attempts,
         status_code=status_code,
         error=error[:MAX_ERROR_LENGTH],
-        duration_ms=int((time.monotonic() - started) * 1000),
+        duration_ms=duration_ms,
     )
     if status_code is not None and 200 <= status_code < 300:
         delivery.status, delivery.next_attempt_at = DeliveryStatus.SUCCEEDED, None
@@ -285,24 +385,51 @@ def attempt(delivery: Delivery) -> Delivery:
     else:
         delivery.next_attempt_at = timezone.now() + backoff(delivery.attempts)
     delivery.save(update_fields=["status", "attempts", "next_attempt_at"])
-    return delivery
+    _count_failures(delivery.endpoint_id, delivery.status == DeliveryStatus.SUCCEEDED)
+
+
+def _count_failures(endpoint_id: UUID, succeeded: bool) -> None:
+    """Keep the run of failures, and switch the endpoint off if it grows too long."""
+    endpoint = Endpoint.objects.filter(pk=endpoint_id)
+    if succeeded:
+        endpoint.update(consecutive_failures=0)
+        return
+    endpoint.update(consecutive_failures=F("consecutive_failures") + 1)
+    threshold = settings.WEBHOOKS_DISABLE_AFTER_FAILURES
+    if threshold > 0:
+        endpoint.filter(consecutive_failures__gte=threshold).update(is_active=False)
+
+
+def _claim(delivery_id: UUID, cutoff: datetime) -> Delivery | None:
+    """Take one due delivery so no other worker sends it too.
+
+    One conditional update, so it commits at once. Pushing ``next_attempt_at`` out
+    is the claim: a worker that dies leaves the delivery due again after the lease.
+    """
+    lease = timedelta(seconds=max(300, settings.WEBHOOKS_TIMEOUT_SECONDS * 10))
+    claimed = Delivery.objects.filter(
+        id=delivery_id,
+        status=DeliveryStatus.PENDING,
+        next_attempt_at__lte=cutoff,
+        endpoint__is_active=True,
+    ).update(next_attempt_at=timezone.now() + lease)
+    if not claimed:
+        return None
+    return Delivery.objects.select_related("endpoint").filter(id=delivery_id).first()
 
 
 def deliver_due(now: datetime | None = None, limit: int = 100) -> int:
     """Attempt every pending delivery whose time has come. Returns how many."""
+    cutoff = now or timezone.now()
     due = Delivery.objects.filter(
-        status=DeliveryStatus.PENDING, next_attempt_at__lte=now or timezone.now()
+        status=DeliveryStatus.PENDING,
+        next_attempt_at__lte=cutoff,
+        endpoint__is_active=True,
     ).order_by("next_attempt_at")
     done = 0
     for delivery_id in list(due.values_list("id", flat=True)[:limit]):
-        with transaction.atomic():
-            delivery = (
-                Delivery.objects.select_for_update()
-                .select_related("endpoint")
-                .filter(id=delivery_id, status=DeliveryStatus.PENDING)
-                .first()
-            )
-            if delivery is not None:
-                attempt(delivery)
-                done += 1
+        delivery = _claim(delivery_id, cutoff)
+        if delivery is not None:
+            attempt(delivery)
+            done += 1
     return done

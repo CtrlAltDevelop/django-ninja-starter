@@ -26,7 +26,13 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from apps.notifications.broadcast import get_broker, global_channel, user_channel
-from apps.notifications.models import Audience, Level, Notification
+from apps.notifications.models import (
+    Audience,
+    Level,
+    Notification,
+    NotificationPreference,
+    mark_read,
+)
 
 NOTIFICATION_FRAME = "notification"
 STATE_FRAME = "state"
@@ -101,8 +107,17 @@ def _broadcast_new_notification(
     sender: type[Notification], instance: Notification, created: bool, **kwargs: object
 ) -> None:
     """Only on creation: editing a typo in the admin should not re-alert anybody."""
-    if created:
-        publish(instance)
+    if not created:
+        return
+    if (
+        not instance.is_global
+        and NotificationPreference.objects.filter(
+            user_id=instance.recipient_id, muted_levels__icontains=f'"{instance.level}"'
+        ).exists()
+    ):
+        mark_read(instance.recipient, instance)
+        return
+    publish(instance)
 
 
 def connect() -> None:

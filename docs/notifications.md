@@ -20,6 +20,8 @@ guide.
 | `GET` | `/api/v1/notifications` | Bearer | List every notification this account can see |
 | `GET` | `/api/v1/notifications/count` | Bearer | Count what matches a filter |
 | `POST` | `/api/v1/notifications/dismiss-all` | Bearer | Empty the tray |
+| `GET` | `/api/v1/notifications/preferences` | Bearer | What you have muted |
+| `PUT` | `/api/v1/notifications/preferences` | Bearer | Choose which levels to mute |
 | `POST` | `/api/v1/notifications/read-all` | Bearer | Mark everything read |
 | `GET` | `/api/v1/notifications/unread-count` | Bearer | Count what is still unread |
 | `GET` | `/api/v1/notifications/{notification_id}` | Bearer | Read one notification |
@@ -415,6 +417,17 @@ One thing worth telling somebody about.
 | `data` | JSON |  |
 | `created_at` | DateTime | not editable |
 
+#### `NotificationPreference`
+
+What one account would rather not be interrupted by.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | BigAuto | primary key |
+| `user` | OneToOne | unique, → `accounts.User` |
+| `muted_levels` | JSON |  |
+| `updated_at` | DateTime | not editable |
+
 #### `NotificationReceipt`
 
 One account's state for one notification: when it was read, when dismissed.
@@ -443,6 +456,7 @@ broadcasts being the case every caller forgets.
 | Model | Editable | Actions | Columns |
 | --- | --- | --- | --- |
 | `Notification` | Yes | — | `subject`, `audience_label`, `recipient`, `level_badge`, `read_by`, `created_at` |
+| `NotificationPreference` | No — read-only | — | `user`, `muted_levels`, `updated_at` |
 | `NotificationReceipt` | No — read-only | — | `notification`, `user`, `read_at`, `dismissed_at` |
 <!-- /generated:admin -->
 
@@ -578,3 +592,8 @@ Reading it back over HTTP is the fallback for a client that was not connected:
 the socket catches a reconnecting client up with its unread backlog
 (`DJANGO_NOTIFICATIONS_SOCKET_BACKLOG`, twenty by default), and the list
 endpoint holds the rest of the history.
+
+## Preferences
+
+`GET`/`PUT /notifications/preferences` holds `muted_levels`. A personal notification at a muted
+level is kept but arrives already read and is not pushed. Broadcasts are unaffected.

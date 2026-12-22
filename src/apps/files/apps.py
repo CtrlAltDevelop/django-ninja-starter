@@ -38,5 +38,11 @@ class FilesConfig(AppConfig):
                 purpose="the largest file anybody may upload, in megabytes; zero means no limit",
                 minimum=0,
             ),
+            Requirement(
+                "FILES_QUOTA_MB",
+                env="DJANGO_FILES_QUOTA_MB",
+                purpose="the most one account may have stored, in megabytes; zero means no quota",
+                minimum=0,
+            ),
         ),
     )

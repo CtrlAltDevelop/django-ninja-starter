@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+apps/notifications/grpc/notifications.proto\x12\x14\x63onfig.notifications\x1a\x1bgoogle/protobuf/empty.proto\"j\n\x0c\x43ountRequest\x12\x13\n\x06unread\x18\x01 \x01(\x08H\x00\x88\x01\x01\x12\r\n\x05level\x18\x02 \x01(\t\x12\x10\n\x08\x61udience\x18\x03 \x01(\t\x12\x19\n\x11include_dismissed\x18\x04 \x01(\x08\x42\t\n\x07_unread\"\x1c\n\x0b\x43ountResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"1\n\x10\x44ismissAllResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\x12\x0e\n\x06unread\x18\x02 \x01(\x05\")\n\x0e\x44ismissRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"<\n\rDismissResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\"%\n\nGetRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"\x88\x01\n\x0bListRequest\x12\x13\n\x06unread\x18\x01 \x01(\x08H\x00\x88\x01\x01\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x0e\n\x06offset\x18\x03 \x01(\x05\x12\r\n\x05level\x18\x04 \x01(\t\x12\x10\n\x08\x61udience\x18\x05 \x01(\t\x12\x19\n\x11include_dismissed\x18\x06 \x01(\x08\x42\t\n\x07_unread\"\xb0\x01\n\x0cNotification\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08\x61udience\x18\x02 \x01(\t\x12\x0f\n\x07subject\x18\x03 \x01(\t\x12\x0c\n\x04\x62ody\x18\x04 \x01(\t\x12\r\n\x05level\x18\x05 \x01(\t\x12\x0c\n\x04link\x18\x06 \x01(\t\x12\x11\n\tdata_json\x18\x07 \x01(\t\x12\x12\n\ncreated_at\x18\x08 \x01(\t\x12\x0c\n\x04read\x18\t \x01(\x08\x12\x11\n\tdismissed\x18\n \x01(\x08\"{\n\x10NotificationList\x12\x39\n\rnotifications\x18\x01 \x03(\x0b\x32\".config.notifications.Notification\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\".\n\rReadAllResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\x12\x0e\n\x06unread\x18\x02 \x01(\x05\"&\n\x0bReadRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"9\n\nReadResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\")\n\x0eRestoreRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"<\n\rRestoreResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\"\"\n\x11UnreadCountResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"(\n\rUnreadRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\";\n\x0cUnreadResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\x32\xce\x06\n\x16NotificationController\x12P\n\x05\x43ount\x12\".config.notifications.CountRequest\x1a!.config.notifications.CountResult\"\x00\x12V\n\x07\x44ismiss\x12$.config.notifications.DismissRequest\x1a#.config.notifications.DismissResult\"\x00\x12N\n\nDismissAll\x12\x16.google.protobuf.Empty\x1a&.config.notifications.DismissAllResult\"\x00\x12M\n\x03Get\x12 .config.notifications.GetRequest\x1a\".config.notifications.Notification\"\x00\x12S\n\x04List\x12!.config.notifications.ListRequest\x1a&.config.notifications.NotificationList\"\x00\x12M\n\x04Read\x12!.config.notifications.ReadRequest\x1a .config.notifications.ReadResult\"\x00\x12H\n\x07ReadAll\x12\x16.google.protobuf.Empty\x1a#.config.notifications.ReadAllResult\"\x00\x12V\n\x07Restore\x12$.config.notifications.RestoreRequest\x1a#.config.notifications.RestoreResult\"\x00\x12S\n\x06Unread\x12#.config.notifications.UnreadRequest\x1a\".config.notifications.UnreadResult\"\x00\x12P\n\x0bUnreadCount\x12\x16.google.protobuf.Empty\x1a\'.config.notifications.UnreadCountResult\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n+apps/notifications/grpc/notifications.proto\x12\x14\x63onfig.notifications\x1a\x1bgoogle/protobuf/empty.proto\"j\n\x0c\x43ountRequest\x12\x13\n\x06unread\x18\x01 \x01(\x08H\x00\x88\x01\x01\x12\r\n\x05level\x18\x02 \x01(\t\x12\x10\n\x08\x61udience\x18\x03 \x01(\t\x12\x19\n\x11include_dismissed\x18\x04 \x01(\x08\x42\t\n\x07_unread\"\x1c\n\x0b\x43ountResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"1\n\x10\x44ismissAllResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\x12\x0e\n\x06unread\x18\x02 \x01(\x05\")\n\x0e\x44ismissRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"<\n\rDismissResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\"%\n\nGetRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"\x88\x01\n\x0bListRequest\x12\x13\n\x06unread\x18\x01 \x01(\x08H\x00\x88\x01\x01\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x0e\n\x06offset\x18\x03 \x01(\x05\x12\r\n\x05level\x18\x04 \x01(\t\x12\x10\n\x08\x61udience\x18\x05 \x01(\t\x12\x19\n\x11include_dismissed\x18\x06 \x01(\x08\x42\t\n\x07_unread\"\xb0\x01\n\x0cNotification\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08\x61udience\x18\x02 \x01(\t\x12\x0f\n\x07subject\x18\x03 \x01(\t\x12\x0c\n\x04\x62ody\x18\x04 \x01(\t\x12\r\n\x05level\x18\x05 \x01(\t\x12\x0c\n\x04link\x18\x06 \x01(\t\x12\x11\n\tdata_json\x18\x07 \x01(\t\x12\x12\n\ncreated_at\x18\x08 \x01(\t\x12\x0c\n\x04read\x18\t \x01(\x08\x12\x11\n\tdismissed\x18\n \x01(\x08\"{\n\x10NotificationList\x12\x39\n\rnotifications\x18\x01 \x03(\x0b\x32\".config.notifications.Notification\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\"/\n\x17NotificationPreferences\x12\x14\n\x0cmuted_levels\x18\x01 \x03(\t\".\n\rReadAllResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\x12\x0e\n\x06unread\x18\x02 \x01(\x05\"&\n\x0bReadRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"9\n\nReadResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\")\n\x0eRestoreRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\"<\n\rRestoreResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\"-\n\x15SetPreferencesRequest\x12\x14\n\x0cmuted_levels\x18\x01 \x03(\t\"\"\n\x11UnreadCountResult\x12\r\n\x05\x63ount\x18\x01 \x01(\x05\"(\n\rUnreadRequest\x12\x17\n\x0fnotification_id\x18\x01 \x01(\t\";\n\x0cUnreadResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0e\n\x06unread\x18\x02 \x01(\x05\x12\x0f\n\x07\x63hanged\x18\x03 \x01(\x08\x32\x99\x08\n\x16NotificationController\x12P\n\x05\x43ount\x12\".config.notifications.CountRequest\x1a!.config.notifications.CountResult\"\x00\x12V\n\x07\x44ismiss\x12$.config.notifications.DismissRequest\x1a#.config.notifications.DismissResult\"\x00\x12N\n\nDismissAll\x12\x16.google.protobuf.Empty\x1a&.config.notifications.DismissAllResult\"\x00\x12M\n\x03Get\x12 .config.notifications.GetRequest\x1a\".config.notifications.Notification\"\x00\x12Y\n\x0eGetPreferences\x12\x16.google.protobuf.Empty\x1a-.config.notifications.NotificationPreferences\"\x00\x12S\n\x04List\x12!.config.notifications.ListRequest\x1a&.config.notifications.NotificationList\"\x00\x12M\n\x04Read\x12!.config.notifications.ReadRequest\x1a .config.notifications.ReadResult\"\x00\x12H\n\x07ReadAll\x12\x16.google.protobuf.Empty\x1a#.config.notifications.ReadAllResult\"\x00\x12V\n\x07Restore\x12$.config.notifications.RestoreRequest\x1a#.config.notifications.RestoreResult\"\x00\x12n\n\x0eSetPreferences\x12+.config.notifications.SetPreferencesRequest\x1a-.config.notifications.NotificationPreferences\"\x00\x12S\n\x06Unread\x12#.config.notifications.UnreadRequest\x1a\".config.notifications.UnreadResult\"\x00\x12P\n\x0bUnreadCount\x12\x16.google.protobuf.Empty\x1a\'.config.notifications.UnreadCountResult\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -50,22 +50,26 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_NOTIFICATION']._serialized_end=747
   _globals['_NOTIFICATIONLIST']._serialized_start=749
   _globals['_NOTIFICATIONLIST']._serialized_end=872
-  _globals['_READALLRESULT']._serialized_start=874
-  _globals['_READALLRESULT']._serialized_end=920
-  _globals['_READREQUEST']._serialized_start=922
-  _globals['_READREQUEST']._serialized_end=960
-  _globals['_READRESULT']._serialized_start=962
-  _globals['_READRESULT']._serialized_end=1019
-  _globals['_RESTOREREQUEST']._serialized_start=1021
-  _globals['_RESTOREREQUEST']._serialized_end=1062
-  _globals['_RESTORERESULT']._serialized_start=1064
-  _globals['_RESTORERESULT']._serialized_end=1124
-  _globals['_UNREADCOUNTRESULT']._serialized_start=1126
-  _globals['_UNREADCOUNTRESULT']._serialized_end=1160
-  _globals['_UNREADREQUEST']._serialized_start=1162
-  _globals['_UNREADREQUEST']._serialized_end=1202
-  _globals['_UNREADRESULT']._serialized_start=1204
-  _globals['_UNREADRESULT']._serialized_end=1263
-  _globals['_NOTIFICATIONCONTROLLER']._serialized_start=1266
-  _globals['_NOTIFICATIONCONTROLLER']._serialized_end=2112
+  _globals['_NOTIFICATIONPREFERENCES']._serialized_start=874
+  _globals['_NOTIFICATIONPREFERENCES']._serialized_end=921
+  _globals['_READALLRESULT']._serialized_start=923
+  _globals['_READALLRESULT']._serialized_end=969
+  _globals['_READREQUEST']._serialized_start=971
+  _globals['_READREQUEST']._serialized_end=1009
+  _globals['_READRESULT']._serialized_start=1011
+  _globals['_READRESULT']._serialized_end=1068
+  _globals['_RESTOREREQUEST']._serialized_start=1070
+  _globals['_RESTOREREQUEST']._serialized_end=1111
+  _globals['_RESTORERESULT']._serialized_start=1113
+  _globals['_RESTORERESULT']._serialized_end=1173
+  _globals['_SETPREFERENCESREQUEST']._serialized_start=1175
+  _globals['_SETPREFERENCESREQUEST']._serialized_end=1220
+  _globals['_UNREADCOUNTRESULT']._serialized_start=1222
+  _globals['_UNREADCOUNTRESULT']._serialized_end=1256
+  _globals['_UNREADREQUEST']._serialized_start=1258
+  _globals['_UNREADREQUEST']._serialized_end=1298
+  _globals['_UNREADRESULT']._serialized_start=1300
+  _globals['_UNREADRESULT']._serialized_end=1359
+  _globals['_NOTIFICATIONCONTROLLER']._serialized_start=1362
+  _globals['_NOTIFICATIONCONTROLLER']._serialized_end=2411
 # @@protoc_insertion_point(module_scope)

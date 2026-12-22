@@ -16,6 +16,7 @@ by REST endpoints that declare it.
 | `GET` | `/api/v1/api-keys` | Bearer | List this account's API keys |
 | `POST` | `/api/v1/api-keys` | Bearer | Create a scoped API key |
 | `DELETE` | `/api/v1/api-keys/{key_id}` | Bearer | Revoke an API key |
+| `POST` | `/api/v1/api-keys/{key_id}/rotate` | Bearer | Replace a key, keeping the old one alive for a grace period |
 <!-- /generated:routes -->
 
 ## Models
@@ -70,3 +71,9 @@ def reports(request): ...
 List the scope in `DJANGO_API_KEY_SCOPES`. No key can be created with any other, and removing a
 scope from the list stops it working on keys already issued. Callers send `X-API-Key: <key>`.
 Managing keys, like every endpoint that does not declare `ApiKeyAuth`, still needs a sign-in.
+
+## Rotating a key
+
+`POST /api-keys/{id}/rotate` with `grace_minutes` (0 to 10080) and `expires_in_days` issues a
+replacement with the same name and scopes (GraphQL `rotateApiKey`, gRPC `Rotate`). The old key
+stops working after the grace period.

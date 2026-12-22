@@ -1,13 +1,20 @@
 # Django Ninja Starter
 
+<p align="center">
+  <a href="https://ctrlaltdev.me/django-ninja-starter/">
+    <img src="https://img.shields.io/badge/WEBSITE-Take_the_tour-0175C2?style=for-the-badge&logo=django&logoColor=white&labelColor=0F172A" alt="Website: take the tour" height="44">
+  </a>
+</p>
+
 [![PyPI](https://img.shields.io/pypi/v/django-ninja-starter.svg)](https://pypi.org/project/django-ninja-starter/)
-[![CI](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml)
+[![downloads](https://img.shields.io/pypi/dm/django-ninja-starter)](https://pypistats.org/packages/django-ninja-starter)
+[![CI](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CtrlAltDevelop/django-ninja-starter/actions/workflows/ci.yml?query=branch%3Amain)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/blob/main/LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org)
 [![Django](https://img.shields.io/badge/Django-6.1%2B-092E20.svg?logo=django)](https://www.djangoproject.com)
 [![Django Ninja](https://img.shields.io/badge/Django%20Ninja-1.8%2B-0f766e.svg)](https://django-ninja.dev)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-supported-4169E1.svg?logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/django-ninja-starter.svg)](https://github.com/CtrlAltDevelop/django-ninja-starter/commits)
+[![last commit](https://img.shields.io/github/last-commit/CtrlAltDevelop/django-ninja-starter/main)](https://github.com/CtrlAltDevelop/django-ninja-starter/commits/main)
 
 A production-oriented Django and Django Ninja starter, available as both a GitHub
 Template and an installable Python project generator.
@@ -42,9 +49,8 @@ installed, and an environment badge so nobody edits production by mistake.
 **[Read the documentation](docs/README.md)** — one page per app, covering its routes,
 models, admin, setup and usage.
 
-**[See the landing page](https://ctrlaltdevelop.github.io/django-ninja-starter/)** — a
-one-page tour with a Three.js globe, published on GitHub Pages. This repository serves
-the same page at `/`; its source is
+The landing page is a one-page tour with a Three.js globe, published on GitHub Pages.
+This repository serves the same page at `/`; its source is
 [`src/templates/landing/index.html`](src/templates/landing/index.html). Generated
 projects do not include it.
 
@@ -456,6 +462,14 @@ single process, so under two workers a client connected to the first never hears
 about a notification created by the second — and on the support socket, a client
 and the agent answering them are very likely to be on different workers and hear
 nothing at all. `manage.py check` warns while either is still in place.
+
+### New in 2.4
+
+Pausable, auto-disabling webhook endpoints ([webhooks](docs/webhooks.md)); API key rotation
+([apikeys](docs/apikeys.md)); upload quotas and expiring share links ([files](docs/files.md));
+back-in-stock alerts and return requests ([shop](docs/shop.md)); muted notification levels
+([notifications](docs/notifications.md)); wallet CSV statements ([wallet](docs/wallet.md)); and a
+verified email change ([accounts](docs/accounts.md)).
 
 ## One shape for every response
 

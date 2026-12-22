@@ -22,6 +22,7 @@ from typing import Any
 import strawberry
 from strawberry.types import Info
 
+from apps.shop import aftersales
 from apps.shop.graph.types import (
     AddressInput,
     AddressRemovedType,
@@ -42,12 +43,14 @@ from apps.shop.graph.types import (
     ProductSummaryType,
     ProductType,
     ProductViewType,
+    ReturnType,
     ReviewPageType,
     ReviewRemovedType,
     ReviewType,
     SellerDetailType,
     SellerType,
     ShippingMethodType,
+    StockAlertType,
     address_type,
     brand_type,
     cart_type,
@@ -90,6 +93,15 @@ def _caller(info: Info[Any, Any]) -> Any:
 def _optional_caller(info: Info[Any, Any]) -> Any | None:
     """The same, where a credential is read if offered and never demanded."""
     return caller(info.context.request)
+
+
+def _after(call: Any, *args: Any) -> Any:
+    try:
+        return call(*args)
+    except ShopNotFound as error:
+        raise ApiError(str(error), status=404, title=ResponseTitle.NOT_FOUND) from None
+    except ShopRefused as error:
+        raise ApiError(str(error), status=400, title=ResponseTitle.VALIDATION_ERROR) from None
 
 
 def _attribute_filters(pairs: list[str]) -> dict[str, str]:
@@ -323,9 +335,51 @@ class Query:
         except ShopNotFound as error:
             raise _refuse(error) from None
 
+    @strawberry.field(description="Products you are waiting to see back in stock.")
+    @resolver
+    def shop_stock_alerts(self, info: Info[Any, Any]) -> list[StockAlertType]:
+        return [StockAlertType(**row) for row in aftersales.alerts(_caller(info))]
+
+    @strawberry.field(description="Your return requests.")
+    @resolver
+    def shop_returns(self, info: Info[Any, Any]) -> list[ReturnType]:
+        return [ReturnType(**row) for row in aftersales.returns(_caller(info))]
+
+    @strawberry.field(description="Returns waiting for a decision. Staff only.")
+    @resolver
+    def shop_return_queue(
+        self, info: Info[Any, Any], status: str = "requested"
+    ) -> list[ReturnType]:
+        rows = _after(aftersales.return_queue, _caller(info), status)
+        return [ReturnType(**row) for row in rows]
+
 
 @strawberry.type
 class Mutation:
+    @strawberry.mutation(description="Be told when a product is back in stock.")
+    @resolver
+    def shop_watch_product(self, info: Info[Any, Any], slug: str) -> StockAlertType:
+        return StockAlertType(**_after(aftersales.watch, _caller(info), slug))
+
+    @strawberry.mutation(description="Stop waiting for a product.")
+    @resolver
+    def shop_unwatch_product(self, info: Info[Any, Any], slug: str) -> bool:
+        _after(aftersales.unwatch, _caller(info), slug)
+        return True
+
+    @strawberry.mutation(description="Ask to return a shipped or completed order.")
+    @resolver
+    def shop_request_return(self, info: Info[Any, Any], number: str, reason: str) -> ReturnType:
+        return ReturnType(**_after(aftersales.request_return, _caller(info), number, reason))
+
+    @strawberry.mutation(description="Approve or reject a return. Staff only.")
+    @resolver
+    def shop_decide_return(
+        self, info: Info[Any, Any], return_id: str, approve: bool, note: str = ""
+    ) -> ReturnType:
+        row = _after(aftersales.decide_return, _caller(info), return_id, approve, note)
+        return ReturnType(**row)
+
     @strawberry.mutation(description="Put something in your basket, or add to the line there.")
     @resolver
     def shop_add_to_cart(

@@ -8,6 +8,14 @@ class EndpointIn(Schema):
     events: list[str]
 
 
+class EndpointPatch(Schema):
+    """Only what is given changes."""
+
+    url: str | None = None
+    events: list[str] | None = None
+    is_active: bool | None = None
+
+
 class EndpointOut(Schema):
     """``secret`` is filled only when created or rotated, and empty otherwise."""
 
@@ -15,6 +23,7 @@ class EndpointOut(Schema):
     url: str
     events: list[str]
     is_active: bool
+    consecutive_failures: int
     created_at: str
     secret: str
 

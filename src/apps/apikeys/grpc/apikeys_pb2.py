@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x61pps/apikeys/grpc/apikeys.proto\x12\x0e\x63onfig.apikeys\x1a\x1bgoogle/protobuf/empty.proto\"\x94\x01\n\x06\x41piKey\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04name\x18\x02 \x01(\t\x12\x0e\n\x06prefix\x18\x03 \x01(\t\x12\x0e\n\x06scopes\x18\x04 \x03(\t\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x12\n\nexpires_at\x18\x06 \x01(\t\x12\x12\n\nrevoked_at\x18\x07 \x01(\t\x12\x14\n\x0clast_used_at\x18\x08 \x01(\t\"2\n\nApiKeyList\x12$\n\x04keys\x18\x01 \x03(\x0b\x32\x16.config.apikeys.ApiKey\"F\n\rCreateRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06scopes\x18\x02 \x03(\t\x12\x17\n\x0f\x65xpires_in_days\x18\x03 \x01(\x05\"A\n\tNewApiKey\x12\'\n\x07\x61pi_key\x18\x01 \x01(\x0b\x32\x16.config.apikeys.ApiKey\x12\x0b\n\x03key\x18\x02 \x01(\t\"\x1f\n\rRevokeRequest\x12\x0e\n\x06key_id\x18\x01 \x01(\t\"\x1f\n\x0cRevokeResult\x12\x0f\n\x07revoked\x18\x01 \x01(\x08\x32\xdf\x01\n\x10\x41piKeyController\x12\x44\n\x06\x43reate\x12\x1d.config.apikeys.CreateRequest\x1a\x19.config.apikeys.NewApiKey\"\x00\x12<\n\x04List\x12\x16.google.protobuf.Empty\x1a\x1a.config.apikeys.ApiKeyList\"\x00\x12G\n\x06Revoke\x12\x1d.config.apikeys.RevokeRequest\x1a\x1c.config.apikeys.RevokeResult\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1f\x61pps/apikeys/grpc/apikeys.proto\x12\x0e\x63onfig.apikeys\x1a\x1bgoogle/protobuf/empty.proto\"\x94\x01\n\x06\x41piKey\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04name\x18\x02 \x01(\t\x12\x0e\n\x06prefix\x18\x03 \x01(\t\x12\x0e\n\x06scopes\x18\x04 \x03(\t\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x12\n\nexpires_at\x18\x06 \x01(\t\x12\x12\n\nrevoked_at\x18\x07 \x01(\t\x12\x14\n\x0clast_used_at\x18\x08 \x01(\t\"2\n\nApiKeyList\x12$\n\x04keys\x18\x01 \x03(\x0b\x32\x16.config.apikeys.ApiKey\"F\n\rCreateRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06scopes\x18\x02 \x03(\t\x12\x17\n\x0f\x65xpires_in_days\x18\x03 \x01(\x05\"A\n\tNewApiKey\x12\'\n\x07\x61pi_key\x18\x01 \x01(\x0b\x32\x16.config.apikeys.ApiKey\x12\x0b\n\x03key\x18\x02 \x01(\t\"\x1f\n\rRevokeRequest\x12\x0e\n\x06key_id\x18\x01 \x01(\t\"\x1f\n\x0cRevokeResult\x12\x0f\n\x07revoked\x18\x01 \x01(\x08\"O\n\rRotateRequest\x12\x0e\n\x06key_id\x18\x01 \x01(\t\x12\x15\n\rgrace_minutes\x18\x02 \x01(\x05\x12\x17\n\x0f\x65xpires_in_days\x18\x03 \x01(\x05\x32\xa5\x02\n\x10\x41piKeyController\x12\x44\n\x06\x43reate\x12\x1d.config.apikeys.CreateRequest\x1a\x19.config.apikeys.NewApiKey\"\x00\x12<\n\x04List\x12\x16.google.protobuf.Empty\x1a\x1a.config.apikeys.ApiKeyList\"\x00\x12G\n\x06Revoke\x12\x1d.config.apikeys.RevokeRequest\x1a\x1c.config.apikeys.RevokeResult\"\x00\x12\x44\n\x06Rotate\x12\x1d.config.apikeys.RotateRequest\x1a\x19.config.apikeys.NewApiKey\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -44,6 +44,8 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_REVOKEREQUEST']._serialized_end=453
   _globals['_REVOKERESULT']._serialized_start=455
   _globals['_REVOKERESULT']._serialized_end=486
-  _globals['_APIKEYCONTROLLER']._serialized_start=489
-  _globals['_APIKEYCONTROLLER']._serialized_end=712
+  _globals['_ROTATEREQUEST']._serialized_start=488
+  _globals['_ROTATEREQUEST']._serialized_end=567
+  _globals['_APIKEYCONTROLLER']._serialized_start=570
+  _globals['_APIKEYCONTROLLER']._serialized_end=863
 # @@protoc_insertion_point(module_scope)

@@ -26,6 +26,336 @@ if _version_not_supported:
     )
 
 
+class ShopAftersalesControllerStub:
+    """Missing associated documentation comment in .proto file."""
+
+    def __init__(self, channel):
+        """Constructor.
+
+        Args:
+            channel: A grpc.Channel.
+        """
+        self.Alerts = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/Alerts',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.AlertsRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.StockAlertList.FromString,
+                _registered_method=True)
+        self.DecideReturn = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/DecideReturn',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
+                _registered_method=True)
+        self.RequestReturn = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/RequestReturn',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnRequestIn.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
+                _registered_method=True)
+        self.ReturnQueue = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/ReturnQueue',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnQueueRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.FromString,
+                _registered_method=True)
+        self.Returns = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/Returns',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnsRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.FromString,
+                _registered_method=True)
+        self.Unwatch = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/Unwatch',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchResult.FromString,
+                _registered_method=True)
+        self.Watch = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/Watch',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.WatchRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.WatchResult.FromString,
+                _registered_method=True)
+
+
+class ShopAftersalesControllerServicer:
+    """Missing associated documentation comment in .proto file."""
+
+    def Alerts(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DecideReturn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def RequestReturn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ReturnQueue(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Returns(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Unwatch(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Watch(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+
+def add_ShopAftersalesControllerServicer_to_server(servicer, server):
+    rpc_method_handlers = {
+            'Alerts': grpc.unary_unary_rpc_method_handler(
+                    servicer.Alerts,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.AlertsRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.StockAlertList.SerializeToString,
+            ),
+            'DecideReturn': grpc.unary_unary_rpc_method_handler(
+                    servicer.DecideReturn,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.SerializeToString,
+            ),
+            'RequestReturn': grpc.unary_unary_rpc_method_handler(
+                    servicer.RequestReturn,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnRequestIn.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.SerializeToString,
+            ),
+            'ReturnQueue': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReturnQueue,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnQueueRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.SerializeToString,
+            ),
+            'Returns': grpc.unary_unary_rpc_method_handler(
+                    servicer.Returns,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnsRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.SerializeToString,
+            ),
+            'Unwatch': grpc.unary_unary_rpc_method_handler(
+                    servicer.Unwatch,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchResult.SerializeToString,
+            ),
+            'Watch': grpc.unary_unary_rpc_method_handler(
+                    servicer.Watch,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.WatchRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.WatchResult.SerializeToString,
+            ),
+    }
+    generic_handler = grpc.method_handlers_generic_handler(
+            'config.shop.ShopAftersalesController', rpc_method_handlers)
+    server.add_generic_rpc_handlers((generic_handler,))
+    server.add_registered_method_handlers('config.shop.ShopAftersalesController', rpc_method_handlers)
+
+
+ # This class is part of an EXPERIMENTAL API.
+class ShopAftersalesController:
+    """Missing associated documentation comment in .proto file."""
+
+    @staticmethod
+    def Alerts(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/Alerts',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.AlertsRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.StockAlertList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DecideReturn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/DecideReturn',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RequestReturn(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/RequestReturn',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnRequestIn.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReturnQueue(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/ReturnQueue',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnQueueRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Returns(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/Returns',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnsRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Unwatch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/Unwatch',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.UnwatchResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Watch(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/Watch',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.WatchRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.WatchResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+
 class ShopControllerStub:
     """Missing associated documentation comment in .proto file."""
 

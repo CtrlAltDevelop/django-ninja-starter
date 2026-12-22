@@ -15,12 +15,14 @@ from typing import Any
 from django.http import HttpRequest
 from ninja import Router
 
-from infrastructure.accounts import erasure, reauth
+from infrastructure.accounts import email_change, erasure, reauth
 from infrastructure.accounts.export import export
 from infrastructure.accounts.rest.schemas import (
     AccountOut,
     DeletionCodeIn,
     DeletionCodeOut,
+    EmailChangeIn,
+    EmailConfirmIn,
     MessageOut,
     ProfileIn,
     ProfileOut,
@@ -94,6 +96,34 @@ def export_me(request: HttpRequest, payload: ProofIn) -> dict[str, Any]:
     """A POST, because it asks for the same proof as deletion and that must not sit in a URL."""
     reauth.verify(request.user, reauth.Proof(**payload.dict()))
     return export(request.user)
+
+
+@router.post(
+    "/me/email",
+    response={202: MessageOut},
+    auth=api_auth,
+    throttle=reauth_throttles(),
+    summary="Ask to change the account's email address",
+)
+def change_email(request: HttpRequest, payload: EmailChangeIn) -> tuple[int, MessageOut]:
+    """Takes the same proof as deletion, then emails a code to the new address."""
+    proof = payload.dict()
+    new_email = proof.pop("new_email")
+    reauth.verify(request.user, reauth.Proof(**proof))
+    email_change.request_change(request.user, new_email)
+    return 202, MessageOut(detail="If that address can be used, a code is on its way to it.")
+
+
+@router.post(
+    "/me/email/confirm",
+    response=AccountOut,
+    auth=api_auth,
+    throttle=reauth_throttles(),
+    summary="Confirm the new email address with its code",
+)
+def confirm_email(request: HttpRequest, payload: EmailConfirmIn) -> AccountOut:
+    email_change.confirm_change(request.user, payload.code)
+    return account_out(account_service.view(request.user))
 
 
 @router.post(

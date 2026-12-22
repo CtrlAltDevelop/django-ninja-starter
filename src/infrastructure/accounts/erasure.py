@@ -20,6 +20,7 @@ from infrastructure.common.errors import ApiError
 # (app label, model, field naming the account). Rows that are the account's own
 # and nobody's record: they go. Skipped where the app is not installed.
 OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("accounts", "EmailChange", "user"),
     ("auth_core", "PhoneNumber", "user"),
     ("auth_twofactor", "SecondFactor", "user"),
     ("auth_twofactor", "RecoveryCode", "user"),
@@ -37,8 +38,10 @@ OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
     ("shop", "Address", "user"),
     ("shop", "Review", "user"),
     ("shop", "ProductLike", "user"),
+    ("shop", "StockAlert", "user"),
     ("notifications", "Notification", "recipient"),
     ("notifications", "NotificationReceipt", "user"),
+    ("notifications", "NotificationPreference", "user"),
     ("club", "Membership", "user"),
     ("flags", "FlagOverride", "user"),
     ("webhooks", "Endpoint", "owner"),
@@ -121,6 +124,9 @@ def _scrub_kept_records(user: Any) -> None:
             # whose shipping method has since been removed would fail that.
             country = order.shipping_address.get("country", "")
             orders.filter(pk=order.pk).update(shipping_address={"country": country}, note="")
+    returns = _rows("shop", "ReturnRequest", order__user=user)
+    if returns is not None:
+        returns.update(reason="", staff_note="")
     for label, name in (("auth_core", "AuthEvent"), ("oauth_core", "OAuthAuditEvent")):
         events = _rows(label, name, user=user)
         if events is not None:

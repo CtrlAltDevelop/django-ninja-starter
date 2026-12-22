@@ -59,6 +59,12 @@ SECTIONS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
         "recipient",
         ("subject", "body", "level", "created_at"),
     ),
+    "notification_preferences": (
+        "notifications",
+        "NotificationPreference",
+        "user",
+        ("muted_levels", "updated_at"),
+    ),
     "addresses": (
         "shop",
         "Address",
@@ -76,6 +82,13 @@ SECTIONS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
         "OrderItem",
         "order__user",
         ("order__number", "product_name", "quantity", "unit_price", "line_total"),
+    ),
+    "stock_alerts": ("shop", "StockAlert", "user", ("product__name", "created_at")),
+    "returns": (
+        "shop",
+        "ReturnRequest",
+        "order__user",
+        ("order__number", "reason", "status", "staff_note", "created_at"),
     ),
     "cart": ("shop", "CartItem", "cart__user", ("product__name", "quantity")),
     "reviews": ("shop", "Review", "user", ("product__name", "rating", "title", "body")),

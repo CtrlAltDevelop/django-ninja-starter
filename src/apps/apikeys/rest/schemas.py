@@ -11,6 +11,11 @@ class ApiKeyIn(Schema):
     expires_in_days: int = DEFAULT_DAYS
 
 
+class RotateIn(Schema):
+    grace_minutes: int = 0
+    expires_in_days: int = DEFAULT_DAYS
+
+
 class ApiKeyOut(Schema):
     id: str
     name: str

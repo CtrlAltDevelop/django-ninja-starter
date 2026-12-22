@@ -61,6 +61,8 @@ REGISTERED = [
     "address",
     "inventoryreservation",
     "orderevent",
+    "returnrequest",
+    "stockalert",
 ]
 
 

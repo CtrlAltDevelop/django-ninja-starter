@@ -94,6 +94,11 @@ class Query:
     def wallet(self, info: Info[Any, Any]) -> WalletType:
         return wallet_type(_run(wallet_service.summary, _caller(info)))
 
+    @strawberry.field(description="Movements between two ISO dates, as CSV text.")
+    @resolver
+    def wallet_export_csv(self, info: Info[Any, Any], since: str, until: str) -> str:
+        return _run(wallet_service.export_csv, _caller(info), since, until)
+
     @strawberry.field(
         description="What is there and what is on its way. Authorise against `available`."
     )

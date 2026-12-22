@@ -6,6 +6,50 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-22
+
+Run `manage.py migrate`: accounts, files, notifications, shop and webhooks each add one migration.
+
+### Security
+
+- Webhook sends connect to the address that passed the private-address check, closing a DNS
+  rebinding SSRF. IPv6 addresses that embed a private IPv4 one (NAT64, 6to4) are refused.
+- `token=` is blanked in uvicorn's log lines, so share links do not leave their token there.
+- Every cell of the wallet CSV is quoted, against formula injection in semicolon-locale spreadsheets.
+- A password-reset code stops working once the account's email address changes.
+
+### Added
+
+- Change, pause and resume webhook endpoints; `DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES` (off by
+  default). Endpoints now report `consecutive_failures`.
+- API key rotation with a grace period.
+- `DJANGO_FILES_QUOTA_MB` (off by default) and expiring, revocable file share links.
+- Back-in-stock alerts (`manage.py shop_stock_alerts`) and order return requests with staff approval.
+- Muted notification levels.
+- Wallet CSV statement for a date range.
+- Verified email address change (REST only).
+
+### Changed
+
+- Webhook deliveries ignore `HTTP_PROXY`/`HTTPS_PROXY`.
+- A deactivated endpoint's queued deliveries now wait until it is reactivated; before, they were
+  still sent.
+- Webhook URLs with credentials, spaces or more than 2000 characters are refused.
+
+### Performance
+
+- Webhook requests go out with no transaction or row lock held. A worker that dies mid-send leaves
+  the delivery to be retried after at least five minutes.
+- Fewer queries for evaluating all flags, the unread support badge and desk statistics.
+
+### Fixed
+
+- On PostgreSQL, checkout and releasing an order's stock no longer fail with "FOR UPDATE cannot
+  be applied to the nullable side of an outer join".
+- A provider name longer than the profile column no longer fails a social sign-in on PostgreSQL.
+- A receiver answering with something other than HTTP no longer crashes the delivery run.
+- A malformed webhook URL port or bracket, or audit `actor_id`, answers 400 instead of 500.
+
 ## [2.3.0] - 2026-12-15
 
 ### Security

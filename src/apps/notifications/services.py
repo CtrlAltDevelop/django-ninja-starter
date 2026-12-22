@@ -30,6 +30,7 @@ from apps.notifications.models import (
     Audience,
     Level,
     Notification,
+    NotificationPreference,
     dismiss,
     dismiss_all,
     mark_all_read,
@@ -43,6 +44,9 @@ from infrastructure.common.responses import ResponseTitle
 
 MAX_PAGE = 200
 DEFAULT_PAGE = 50
+# Named out here because `NotificationService.list` shadows `list` inside the class.
+Levels = list[str]
+Preferences = dict[str, Levels]
 
 
 class NotificationNotFound(LookupError):
@@ -171,6 +175,22 @@ class NotificationService:
     def unread_count(self, user: Any) -> int:
         """The badge number, without the payload of the list it counts."""
         return unread_count(user)
+
+    # -- preferences ------------------------------------------------------
+
+    def preferences(self, user: Any) -> Preferences:
+        found = NotificationPreference.objects.filter(user=user).first()
+        return {"muted_levels": list(found.muted_levels) if found else []}
+
+    def set_preferences(self, user: Any, muted_levels: Levels) -> Preferences:
+        """Replace the muted levels; an empty list mutes nothing."""
+        if set(muted_levels) - set(Level.values):
+            raise ApiError(
+                f"Levels are: {', '.join(Level.values)}.", title=ResponseTitle.VALIDATION_ERROR
+            )
+        muted = sorted(set(muted_levels))
+        NotificationPreference.objects.update_or_create(user=user, defaults={"muted_levels": muted})
+        return {"muted_levels": muted}
 
     # -- changing state ---------------------------------------------------
 

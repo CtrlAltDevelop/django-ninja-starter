@@ -35,6 +35,8 @@ class FileControllerStub:
     Download: _grpc.UnaryUnaryMultiCallable[_files_pb2.DownloadRequest, _files_pb2.FileContent]
     Get: _grpc.UnaryUnaryMultiCallable[_files_pb2.GetRequest, _files_pb2.StoredFile]
     List: _grpc.UnaryUnaryMultiCallable[_files_pb2.ListRequest, _files_pb2.FileList]
+    RevokeShares: _grpc.UnaryUnaryMultiCallable[_files_pb2.RevokeSharesRequest, _files_pb2.RevokedShares]
+    Share: _grpc.UnaryUnaryMultiCallable[_files_pb2.ShareRequest, _files_pb2.FileShare]
     Upload: _grpc.UnaryUnaryMultiCallable[_files_pb2.UploadRequest, _files_pb2.StoredFile]
 
 @_typing.type_check_only
@@ -44,6 +46,8 @@ class FileControllerAsyncStub(FileControllerStub):
     Download: _aio.UnaryUnaryMultiCallable[_files_pb2.DownloadRequest, _files_pb2.FileContent]  # type: ignore[assignment]
     Get: _aio.UnaryUnaryMultiCallable[_files_pb2.GetRequest, _files_pb2.StoredFile]  # type: ignore[assignment]
     List: _aio.UnaryUnaryMultiCallable[_files_pb2.ListRequest, _files_pb2.FileList]  # type: ignore[assignment]
+    RevokeShares: _aio.UnaryUnaryMultiCallable[_files_pb2.RevokeSharesRequest, _files_pb2.RevokedShares]  # type: ignore[assignment]
+    Share: _aio.UnaryUnaryMultiCallable[_files_pb2.ShareRequest, _files_pb2.FileShare]  # type: ignore[assignment]
     Upload: _aio.UnaryUnaryMultiCallable[_files_pb2.UploadRequest, _files_pb2.StoredFile]  # type: ignore[assignment]
 
 class FileControllerServicer(metaclass=_abc_1.ABCMeta):
@@ -74,6 +78,20 @@ class FileControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _files_pb2.ListRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_files_pb2.FileList, _abc.Awaitable[_files_pb2.FileList]]: ...
+
+    @_abc_1.abstractmethod
+    def RevokeShares(
+        self,
+        request: _files_pb2.RevokeSharesRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.RevokedShares, _abc.Awaitable[_files_pb2.RevokedShares]]: ...
+
+    @_abc_1.abstractmethod
+    def Share(
+        self,
+        request: _files_pb2.ShareRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.FileShare, _abc.Awaitable[_files_pb2.FileShare]]: ...
 
     @_abc_1.abstractmethod
     def Upload(

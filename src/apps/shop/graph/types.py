@@ -960,3 +960,21 @@ def cart_type(row: dict[str, Any]) -> CartType:
         total=row["total"],
         updated_at=row["updated_at"],
     )
+
+
+@strawberry.type
+class StockAlertType:
+    product: str
+    created_at: str
+    notified_at: str
+
+
+@strawberry.type
+class ReturnType:
+    id: str
+    order_number: str
+    reason: str
+    status: str
+    staff_note: str
+    created_at: str
+    decided_at: str

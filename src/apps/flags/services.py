@@ -44,6 +44,16 @@ def bucket(key: str, user_id: Any) -> int:
     return int.from_bytes(digest[:8], "big") % 100
 
 
+def _build(flag: Flag | None) -> dict[str, Any]:
+    if flag is None:
+        return MISSING
+    return {
+        "is_enabled": flag.is_enabled,
+        "rollout_percentage": flag.rollout_percentage,
+        "overrides": {row.user_id: row.is_enabled for row in flag.overrides.all()},
+    }
+
+
 def _definition(key: str) -> dict[str, Any]:
     """The switch, the rollout and every override for one flag, cached.
 
@@ -53,14 +63,7 @@ def _definition(key: str) -> dict[str, Any]:
     found = cache.get(_cache_key(key))
     if found is not None:
         return dict(found)
-    flag = Flag.objects.filter(key=key).first()
-    definition: dict[str, Any] = MISSING
-    if flag is not None:
-        definition = {
-            "is_enabled": flag.is_enabled,
-            "rollout_percentage": flag.rollout_percentage,
-            "overrides": dict(flag.overrides.values_list("user_id", "is_enabled")),
-        }
+    definition = _build(Flag.objects.prefetch_related("overrides").filter(key=key).first())
     cache.set(_cache_key(key), definition, CACHE_SECONDS)
     return dict(definition)
 
@@ -91,9 +94,19 @@ def is_enabled(key: str, user: Any = None) -> bool:
 
 
 def evaluate_all(user: Any) -> list[dict[str, Any]]:
-    """Every flag, evaluated for ``user``."""
-    keys = Flag.objects.values_list("key", flat=True)
-    return [{"key": key, "enabled": is_enabled(key, user)} for key in keys]
+    """Every flag, evaluated for ``user``: one cache read, and one load for the misses."""
+    keys = list(Flag.objects.values_list("key", flat=True))
+    cached = cache.get_many([_cache_key(key) for key in keys])
+    definitions = {key: cached[_cache_key(key)] for key in keys if _cache_key(key) in cached}
+    missing = [key for key in keys if key not in definitions]
+    if missing:
+        flags = Flag.objects.prefetch_related("overrides").filter(key__in=missing)
+        loaded = {flag.key: _build(flag) for flag in flags}
+        definitions.update(loaded)
+        cache.set_many({_cache_key(k): v for k, v in loaded.items()}, CACHE_SECONDS)
+    return [
+        {"key": key, "enabled": _evaluate(key, definitions.get(key, MISSING), user)} for key in keys
+    ]
 
 
 def _require_staff(user: Any) -> None:

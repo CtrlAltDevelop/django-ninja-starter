@@ -534,3 +534,28 @@ class ViewOut(Schema):
 
 
 CategoryNodeOut.model_rebuild()
+
+
+class StockAlertOut(Schema):
+    product: str
+    created_at: str
+    notified_at: str
+
+
+class ReturnIn(Schema):
+    reason: str
+
+
+class ReturnDecisionIn(Schema):
+    approve: bool
+    note: str = ""
+
+
+class ReturnOut(Schema):
+    id: str
+    order_number: str
+    reason: str
+    status: str
+    staff_note: str
+    created_at: str
+    decided_at: str

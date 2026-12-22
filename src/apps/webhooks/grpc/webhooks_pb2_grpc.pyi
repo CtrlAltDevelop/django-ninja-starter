@@ -39,6 +39,7 @@ class WebhookControllerStub:
     Ping: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.PingRequest, _webhooks_pb2.WebhookDelivery]
     Redeliver: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverRequest, _webhooks_pb2.WebhookDelivery]
     RotateSecret: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.RotateSecretRequest, _webhooks_pb2.WebhookEndpoint]
+    Update: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.UpdateRequest, _webhooks_pb2.WebhookEndpoint]
 
 @_typing.type_check_only
 class WebhookControllerAsyncStub(WebhookControllerStub):
@@ -50,6 +51,7 @@ class WebhookControllerAsyncStub(WebhookControllerStub):
     Ping: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.PingRequest, _webhooks_pb2.WebhookDelivery]  # type: ignore[assignment]
     Redeliver: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverRequest, _webhooks_pb2.WebhookDelivery]  # type: ignore[assignment]
     RotateSecret: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.RotateSecretRequest, _webhooks_pb2.WebhookEndpoint]  # type: ignore[assignment]
+    Update: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.UpdateRequest, _webhooks_pb2.WebhookEndpoint]  # type: ignore[assignment]
 
 class WebhookControllerServicer(metaclass=_abc_1.ABCMeta):
     @_abc_1.abstractmethod
@@ -98,6 +100,13 @@ class WebhookControllerServicer(metaclass=_abc_1.ABCMeta):
     def RotateSecret(
         self,
         request: _webhooks_pb2.RotateSecretRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_webhooks_pb2.WebhookEndpoint, _abc.Awaitable[_webhooks_pb2.WebhookEndpoint]]: ...
+
+    @_abc_1.abstractmethod
+    def Update(
+        self,
+        request: _webhooks_pb2.UpdateRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_webhooks_pb2.WebhookEndpoint, _abc.Awaitable[_webhooks_pb2.WebhookEndpoint]]: ...
 

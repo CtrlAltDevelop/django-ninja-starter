@@ -450,6 +450,23 @@ class WalletService(generics.GenericService):
         )
 
     @grpc_action(
+        request=[{"name": "since", "type": "string"}, {"name": "until", "type": "string"}],
+        request_name="ExportCsvRequest",
+        response=[{"name": "csv", "type": "string"}],
+        response_name="CsvExport",
+    )
+    @action
+    async def ExportCsv(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        try:
+            text = await sync_to_async(wallet_service.export_csv)(
+                user, request.since, request.until
+            )
+        except WalletError as refusal:
+            raise _refuse(refusal) from None
+        return _pb2().CsvExport(csv=text)
+
+    @grpc_action(
         request=[{"name": "entry_id", "type": "string"}],
         request_name="EntryRequest",
         response=[{"name": "entry", "type": Entry}],

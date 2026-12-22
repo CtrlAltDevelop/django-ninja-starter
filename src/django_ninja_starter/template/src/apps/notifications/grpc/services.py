@@ -220,6 +220,31 @@ class NotificationService(generics.GenericService):
         user = require_caller(await grpc_caller(context))
         return _pb2().RestoreResult(**await self._resolve(user, request.notification_id, "restore"))
 
+    @grpc_action(
+        request=[],
+        response=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        response_name="NotificationPreferences",
+    )
+    @action
+    async def GetPreferences(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(notification_service.preferences)(user)
+        return _pb2().NotificationPreferences(**row)
+
+    @grpc_action(
+        request=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        request_name="SetPreferencesRequest",
+        response=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        response_name="NotificationPreferences",
+    )
+    @action
+    async def SetPreferences(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(notification_service.set_preferences)(
+            user, list(request.muted_levels)
+        )
+        return _pb2().NotificationPreferences(**row)
+
     async def _resolve(self, user: Any, notification_id: str, method: str) -> Any:
         """Run one of the service's per-notification calls, translating its refusal.
 

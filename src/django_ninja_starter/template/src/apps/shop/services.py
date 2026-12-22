@@ -909,8 +909,12 @@ class ShopService:
                 address, shipping = None, None
             if address is None or shipping is None:
                 raise ShopNotFound("No such delivery address or shipping method.")
+            # ``of=("self",)``: PostgreSQL will not lock the nullable side of an
+            # outer join, and the stock rows are locked below in their own order.
             lines = list(
-                cart.items.select_related("product", "variant", "offer__seller").select_for_update()
+                cart.items.select_related("product", "variant", "offer__seller").select_for_update(
+                    of=("self",)
+                )
             )
             # Every row this checkout will lock, locked up front, one query per
             # table and in primary-key order. Locking them line by line follows
@@ -1366,7 +1370,7 @@ class ShopService:
         same question, and only the reservations still open answer it.
         """
         for reservation in (
-            InventoryReservation.objects.select_for_update()
+            InventoryReservation.objects.select_for_update(of=("self",))
             .select_related("product", "variant", "offer")
             .filter(order=order, released_at__isnull=True)
         ):
