@@ -961,6 +961,8 @@ FILES_UPLOAD_PATH = os.getenv("DJANGO_FILES_UPLOAD_PATH", "files")
 # Zero means no limit, for a deployment whose proxy already imposes one.
 FILES_MAX_UPLOAD_MB = int(os.getenv("DJANGO_FILES_MAX_UPLOAD_MB", "10"))
 FILES_MAX_UPLOAD_BYTES = FILES_MAX_UPLOAD_MB * 1024 * 1024
+#: How much one account may have stored in total; 0 means no quota.
+FILES_QUOTA_MB = int(os.getenv("DJANGO_FILES_QUOTA_MB", "0"))
 
 OAUTH_ENCRYPTION_KEY = os.getenv("DJANGO_OAUTH_ENCRYPTION_KEY", "")
 OAUTH_STATE_TTL_SECONDS = int(os.getenv("DJANGO_OAUTH_STATE_TTL_SECONDS", "600"))

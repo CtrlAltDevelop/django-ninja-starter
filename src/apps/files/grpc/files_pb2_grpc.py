@@ -54,6 +54,16 @@ class FileControllerStub:
                 request_serializer=apps_dot_files_dot_grpc_dot_files__pb2.ListRequest.SerializeToString,
                 response_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.FileList.FromString,
                 _registered_method=True)
+        self.RevokeShares = channel.unary_unary(
+                '/config.files.FileController/RevokeShares',
+                request_serializer=apps_dot_files_dot_grpc_dot_files__pb2.RevokeSharesRequest.SerializeToString,
+                response_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.RevokedShares.FromString,
+                _registered_method=True)
+        self.Share = channel.unary_unary(
+                '/config.files.FileController/Share',
+                request_serializer=apps_dot_files_dot_grpc_dot_files__pb2.ShareRequest.SerializeToString,
+                response_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.FileShare.FromString,
+                _registered_method=True)
         self.Upload = channel.unary_unary(
                 '/config.files.FileController/Upload',
                 request_serializer=apps_dot_files_dot_grpc_dot_files__pb2.UploadRequest.SerializeToString,
@@ -88,6 +98,18 @@ class FileControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def RevokeShares(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Share(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Upload(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -116,6 +138,16 @@ def add_FileControllerServicer_to_server(servicer, server):
                     servicer.List,
                     request_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.ListRequest.FromString,
                     response_serializer=apps_dot_files_dot_grpc_dot_files__pb2.FileList.SerializeToString,
+            ),
+            'RevokeShares': grpc.unary_unary_rpc_method_handler(
+                    servicer.RevokeShares,
+                    request_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.RevokeSharesRequest.FromString,
+                    response_serializer=apps_dot_files_dot_grpc_dot_files__pb2.RevokedShares.SerializeToString,
+            ),
+            'Share': grpc.unary_unary_rpc_method_handler(
+                    servicer.Share,
+                    request_deserializer=apps_dot_files_dot_grpc_dot_files__pb2.ShareRequest.FromString,
+                    response_serializer=apps_dot_files_dot_grpc_dot_files__pb2.FileShare.SerializeToString,
             ),
             'Upload': grpc.unary_unary_rpc_method_handler(
                     servicer.Upload,
@@ -231,6 +263,60 @@ class FileController:
             '/config.files.FileController/List',
             apps_dot_files_dot_grpc_dot_files__pb2.ListRequest.SerializeToString,
             apps_dot_files_dot_grpc_dot_files__pb2.FileList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def RevokeShares(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.files.FileController/RevokeShares',
+            apps_dot_files_dot_grpc_dot_files__pb2.RevokeSharesRequest.SerializeToString,
+            apps_dot_files_dot_grpc_dot_files__pb2.RevokedShares.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Share(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.files.FileController/Share',
+            apps_dot_files_dot_grpc_dot_files__pb2.ShareRequest.SerializeToString,
+            apps_dot_files_dot_grpc_dot_files__pb2.FileShare.FromString,
             options,
             channel_credentials,
             insecure,
