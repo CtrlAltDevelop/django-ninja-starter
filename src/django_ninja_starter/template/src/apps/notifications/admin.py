@@ -21,7 +21,12 @@ from django.db.models import Count, Q, QuerySet
 from django.http import HttpRequest
 from django.utils.html import format_html
 
-from apps.notifications.models import Audience, Notification, NotificationReceipt
+from apps.notifications.models import (
+    Audience,
+    Notification,
+    NotificationPreference,
+    NotificationReceipt,
+)
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from unfold.admin import ModelAdmin
@@ -137,4 +142,20 @@ class NotificationReceiptAdmin(ModelAdmin):
         return False
 
     def has_delete_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
+
+
+@admin.register(NotificationPreference)
+class NotificationPreferenceAdmin(ModelAdmin):
+    """What each account has muted. Theirs to choose, so nothing is editable."""
+
+    read_only_admin = True
+    list_display = ("user", "muted_levels", "updated_at")
+    search_fields = ("user__username", "user__email")
+    readonly_fields = ("user", "muted_levels", "updated_at")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
         return False

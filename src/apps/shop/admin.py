@@ -80,6 +80,7 @@ from apps.shop.models import (
     ReviewStatus,
     Seller,
     ShippingMethod,
+    StockAlert,
     Tag,
 )
 from apps.shop.pricing import price_of, running_discounts
@@ -1963,3 +1964,20 @@ class ReturnRequestAdmin(ModelAdmin):
     @admin.action(description="Reject", permissions=["change"])
     def reject(self, request: HttpRequest, queryset: QuerySet[ReturnRequest]) -> None:
         self._decide(request, queryset, False)
+
+
+@admin.register(StockAlert)
+class StockAlertAdmin(ModelAdmin):
+    """Who is waiting for what. A record of what shoppers asked, so read-only."""
+
+    read_only_admin = True
+    list_display = ("product", "user", "created_at", "notified_at")
+    search_fields = ("product__name", "user__username")
+    readonly_fields = ("user", "product", "notified_at")
+    list_select_related = ("product", "user")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False
