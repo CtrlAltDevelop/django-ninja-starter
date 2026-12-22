@@ -62,8 +62,9 @@ def list_files(
 
 @router.get("/shared", auth=None, summary="Download a file through a share link")
 def download_shared(request: HttpRequest, token: str) -> FileResponse:
-    """No sign-in: the token is the permission. It goes in the query string, which
-    the access log leaves out."""
+    """No sign-in: the token is the permission. It goes in the query string: this
+    project's request log records the path only, and ``config.asgi`` blanks
+    ``token=`` in uvicorn's. A proxy in front has to be told the same."""
     meta, handle = _found(services.open_shared, token)
     response = FileResponse(
         handle, as_attachment=True, filename=meta["name"], content_type=meta["content_type"]

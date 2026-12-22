@@ -25,6 +25,7 @@ from typing import Any
 from django.core.asgi import get_asgi_application
 
 from config.preflight import verify_configuration
+from infrastructure.common.observability import redact_access_logs
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.production")
 
@@ -42,6 +43,9 @@ def _debug() -> bool:
 
 
 django_application: Any = get_asgi_application()
+
+# uvicorn has configured its loggers by the time it imports this module.
+redact_access_logs()
 
 # Only while DEBUG is on, and imported here rather than at module scope because
 # settings are not configured until `get_asgi_application` has run.
