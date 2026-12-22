@@ -20,6 +20,7 @@ from infrastructure.common.errors import ApiError
 # (app label, model, field naming the account). Rows that are the account's own
 # and nobody's record: they go. Skipped where the app is not installed.
 OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
+    ("accounts", "EmailChange", "user"),
     ("auth_core", "PhoneNumber", "user"),
     ("auth_twofactor", "SecondFactor", "user"),
     ("auth_twofactor", "RecoveryCode", "user"),

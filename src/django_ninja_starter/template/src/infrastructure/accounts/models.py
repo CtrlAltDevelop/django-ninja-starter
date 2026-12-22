@@ -146,3 +146,18 @@ class Profile(models.Model):
         if changed:
             self.save(update_fields=[*changed, "updated_at"])
         return changed
+
+
+class EmailChange(models.Model):
+    """The one address change an account is waiting to confirm."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="email_change"
+    )
+    new_email = models.EmailField()
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return f"email change for {self.user_id}"

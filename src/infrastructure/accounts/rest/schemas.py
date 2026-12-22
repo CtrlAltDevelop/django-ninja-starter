@@ -68,3 +68,11 @@ class ProofIn(Schema):
     second_factor: str = ""
     second_factor_code: str = ""
     second_factor_ticket: str = ""
+
+
+class EmailChangeIn(ProofIn):
+    new_email: str
+
+
+class EmailConfirmIn(Schema):
+    code: str
