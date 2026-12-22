@@ -48,7 +48,7 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.html import format_html, format_html_join
 
-from apps.shop import options, signals
+from apps.shop import aftersales, options, signals
 from apps.shop.models import (
     Address,
     Brand,
@@ -75,6 +75,7 @@ from apps.shop.models import (
     ProductOffer,
     ProductStatus,
     ProductVariant,
+    ReturnRequest,
     Review,
     ReviewStatus,
     Seller,
@@ -1927,3 +1928,38 @@ class InvoiceAdmin(ModelAdmin):
             OrderStatus.CANCELLED: RED,
         }
         return _swatch(colours.get(invoice.order.status, GREY), invoice.order.get_status_display())
+
+
+@admin.register(ReturnRequest)
+class ReturnRequestAdmin(ModelAdmin):
+    """Decided through the service, so the shopper is told the same way every time."""
+
+    list_display = ("order", "status", "created_at", "decided_at")
+    list_filter = ("status",)
+    search_fields = ("order__number",)
+    readonly_fields = ("order", "reason", "status", "decided_by", "decided_at")
+    fields = ("order", "reason", "status", "staff_note", "decided_by", "decided_at")
+    actions = ("approve", "reject")
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def _decide(
+        self, request: HttpRequest, queryset: QuerySet[ReturnRequest], approve: bool
+    ) -> None:
+        done = 0
+        for row in queryset:
+            try:
+                aftersales.decide_return(request.user, row.pk, approve, row.staff_note)
+                done += 1
+            except ShopRefused as refused:
+                self.message_user(request, f"{row}: {refused}", messages.WARNING)
+        self.message_user(request, f"{done} decided.", messages.SUCCESS)
+
+    @admin.action(description="Approve", permissions=["change"])
+    def approve(self, request: HttpRequest, queryset: QuerySet[ReturnRequest]) -> None:
+        self._decide(request, queryset, True)
+
+    @admin.action(description="Reject", permissions=["change"])
+    def reject(self, request: HttpRequest, queryset: QuerySet[ReturnRequest]) -> None:
+        self._decide(request, queryset, False)

@@ -27,6 +27,82 @@ class _ServicerContext(_grpc.ServicerContext, _aio.ServicerContext):  # type: ig
 GRPC_GENERATED_VERSION: str
 GRPC_VERSION: str
 
+class ShopAftersalesControllerStub:
+    @_typing.overload
+    def __new__(cls, channel: _grpc.Channel) -> _Self: ...
+    @_typing.overload
+    def __new__(cls, channel: _aio.Channel) -> ShopAftersalesControllerAsyncStub: ...
+    Alerts: _grpc.UnaryUnaryMultiCallable[_shop_pb2.AlertsRequest, _shop_pb2.StockAlertList]
+    DecideReturn: _grpc.UnaryUnaryMultiCallable[_shop_pb2.DecisionRequest, _shop_pb2.ReturnResult]
+    RequestReturn: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnRequestIn, _shop_pb2.ReturnResult]
+    ReturnQueue: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnQueueRequest, _shop_pb2.ReturnList]
+    Returns: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnsRequest, _shop_pb2.ReturnList]
+    Unwatch: _grpc.UnaryUnaryMultiCallable[_shop_pb2.UnwatchRequest, _shop_pb2.UnwatchResult]
+    Watch: _grpc.UnaryUnaryMultiCallable[_shop_pb2.WatchRequest, _shop_pb2.WatchResult]
+
+@_typing.type_check_only
+class ShopAftersalesControllerAsyncStub(ShopAftersalesControllerStub):
+    def __init__(self, channel: _aio.Channel) -> None: ...
+    Alerts: _aio.UnaryUnaryMultiCallable[_shop_pb2.AlertsRequest, _shop_pb2.StockAlertList]  # type: ignore[assignment]
+    DecideReturn: _aio.UnaryUnaryMultiCallable[_shop_pb2.DecisionRequest, _shop_pb2.ReturnResult]  # type: ignore[assignment]
+    RequestReturn: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnRequestIn, _shop_pb2.ReturnResult]  # type: ignore[assignment]
+    ReturnQueue: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnQueueRequest, _shop_pb2.ReturnList]  # type: ignore[assignment]
+    Returns: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnsRequest, _shop_pb2.ReturnList]  # type: ignore[assignment]
+    Unwatch: _aio.UnaryUnaryMultiCallable[_shop_pb2.UnwatchRequest, _shop_pb2.UnwatchResult]  # type: ignore[assignment]
+    Watch: _aio.UnaryUnaryMultiCallable[_shop_pb2.WatchRequest, _shop_pb2.WatchResult]  # type: ignore[assignment]
+
+class ShopAftersalesControllerServicer(metaclass=_abc_1.ABCMeta):
+    @_abc_1.abstractmethod
+    def Alerts(
+        self,
+        request: _shop_pb2.AlertsRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.StockAlertList, _abc.Awaitable[_shop_pb2.StockAlertList]]: ...
+
+    @_abc_1.abstractmethod
+    def DecideReturn(
+        self,
+        request: _shop_pb2.DecisionRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.ReturnResult, _abc.Awaitable[_shop_pb2.ReturnResult]]: ...
+
+    @_abc_1.abstractmethod
+    def RequestReturn(
+        self,
+        request: _shop_pb2.ReturnRequestIn,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.ReturnResult, _abc.Awaitable[_shop_pb2.ReturnResult]]: ...
+
+    @_abc_1.abstractmethod
+    def ReturnQueue(
+        self,
+        request: _shop_pb2.ReturnQueueRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.ReturnList, _abc.Awaitable[_shop_pb2.ReturnList]]: ...
+
+    @_abc_1.abstractmethod
+    def Returns(
+        self,
+        request: _shop_pb2.ReturnsRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.ReturnList, _abc.Awaitable[_shop_pb2.ReturnList]]: ...
+
+    @_abc_1.abstractmethod
+    def Unwatch(
+        self,
+        request: _shop_pb2.UnwatchRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.UnwatchResult, _abc.Awaitable[_shop_pb2.UnwatchResult]]: ...
+
+    @_abc_1.abstractmethod
+    def Watch(
+        self,
+        request: _shop_pb2.WatchRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.WatchResult, _abc.Awaitable[_shop_pb2.WatchResult]]: ...
+
+def add_ShopAftersalesControllerServicer_to_server(servicer: ShopAftersalesControllerServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...
+
 class ShopControllerStub:
     @_typing.overload
     def __new__(cls, channel: _grpc.Channel) -> _Self: ...

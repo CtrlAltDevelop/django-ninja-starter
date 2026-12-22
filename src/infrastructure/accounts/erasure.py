@@ -37,6 +37,7 @@ OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
     ("shop", "Address", "user"),
     ("shop", "Review", "user"),
     ("shop", "ProductLike", "user"),
+    ("shop", "StockAlert", "user"),
     ("notifications", "Notification", "recipient"),
     ("notifications", "NotificationReceipt", "user"),
     ("club", "Membership", "user"),
@@ -121,6 +122,9 @@ def _scrub_kept_records(user: Any) -> None:
             # whose shipping method has since been removed would fail that.
             country = order.shipping_address.get("country", "")
             orders.filter(pk=order.pk).update(shipping_address={"country": country}, note="")
+    returns = _rows("shop", "ReturnRequest", order__user=user)
+    if returns is not None:
+        returns.update(reason="", staff_note="")
     for label, name in (("auth_core", "AuthEvent"), ("oauth_core", "OAuthAuditEvent")):
         events = _rows(label, name, user=user)
         if events is not None:

@@ -4,6 +4,16 @@ package config.shop;
 
 import "google/protobuf/empty.proto";
 
+service ShopAftersalesController {
+    rpc Alerts(AlertsRequest) returns (StockAlertList) {}
+    rpc DecideReturn(DecisionRequest) returns (ReturnResult) {}
+    rpc RequestReturn(ReturnRequestIn) returns (ReturnResult) {}
+    rpc ReturnQueue(ReturnQueueRequest) returns (ReturnList) {}
+    rpc Returns(ReturnsRequest) returns (ReturnList) {}
+    rpc Unwatch(UnwatchRequest) returns (UnwatchResult) {}
+    rpc Watch(WatchRequest) returns (WatchResult) {}
+}
+
 service ShopController {
     rpc AddAddress(AddAddressRequest) returns (AddressResult) {}
     rpc AddToCart(AddToCartRequest) returns (AddToCartResult) {}
@@ -100,6 +110,9 @@ message AddressRequest {
 
 message AddressResult {
     Address address = 1;
+}
+
+message AlertsRequest {
 }
 
 message Attribute {
@@ -269,6 +282,12 @@ message CouponPreviewRequest {
 
 message CouponPreviewResult {
     CouponPreview preview = 1;
+}
+
+message DecisionRequest {
+    string return_id = 1;
+    bool approve = 2;
+    string note = 3;
 }
 
 message DefaultAddressResult {
@@ -618,6 +637,36 @@ message RemoveFromCartResult {
     Cart cart = 1;
 }
 
+message Return {
+    string id = 1;
+    string order_number = 2;
+    string reason = 3;
+    string status = 4;
+    string staff_note = 5;
+    string created_at = 6;
+    string decided_at = 7;
+}
+
+message ReturnList {
+    repeated Return returns = 1;
+}
+
+message ReturnQueueRequest {
+    string status = 1;
+}
+
+message ReturnRequestIn {
+    string number = 1;
+    string reason = 2;
+}
+
+message ReturnResult {
+    Return item = 1;
+}
+
+message ReturnsRequest {
+}
+
 message Review {
     string id = 1;
     string product = 2;
@@ -714,6 +763,16 @@ message ShippingMethodList {
     repeated ShippingMethod methods = 1;
 }
 
+message StockAlert {
+    string product = 1;
+    string created_at = 2;
+    string notified_at = 3;
+}
+
+message StockAlertList {
+    repeated StockAlert alerts = 1;
+}
+
 message UnlikeProductRequest {
     string slug = 1;
 }
@@ -722,6 +781,14 @@ message UnlikeResult {
     string product = 1;
     bool liked = 2;
     int32 like_count = 3;
+}
+
+message UnwatchRequest {
+    string slug = 1;
+}
+
+message UnwatchResult {
+    bool removed = 1;
 }
 
 message UpdateAddressRequest {
@@ -766,5 +833,13 @@ message VariantAttribute {
     bool is_filterable = 8;
     string help_text = 9;
     repeated OptionValue values = 10;
+}
+
+message WatchRequest {
+    string slug = 1;
+}
+
+message WatchResult {
+    StockAlert alert = 1;
 }
 
