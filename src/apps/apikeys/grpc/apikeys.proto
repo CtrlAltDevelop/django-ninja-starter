@@ -8,6 +8,7 @@ service ApiKeyController {
     rpc Create(CreateRequest) returns (NewApiKey) {}
     rpc List(google.protobuf.Empty) returns (ApiKeyList) {}
     rpc Revoke(RevokeRequest) returns (RevokeResult) {}
+    rpc Rotate(RotateRequest) returns (NewApiKey) {}
 }
 
 message ApiKey {
@@ -42,5 +43,11 @@ message RevokeRequest {
 
 message RevokeResult {
     bool revoked = 1;
+}
+
+message RotateRequest {
+    string key_id = 1;
+    int32 grace_minutes = 2;
+    int32 expires_in_days = 3;
 }
 
