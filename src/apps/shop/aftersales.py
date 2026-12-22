@@ -150,7 +150,7 @@ def returns(user: Any) -> list[dict[str, Any]]:
     return [_return_data(row) for row in rows]
 
 
-def return_queue(user: Any, status: str = ReturnStatus.REQUESTED) -> list[dict[str, Any]]:
+def return_queue(user: Any, status: str = "requested") -> list[dict[str, Any]]:
     """Every account's returns in one state, oldest first. Staff only."""
     _require_staff(user)
     if status not in ReturnStatus.values:

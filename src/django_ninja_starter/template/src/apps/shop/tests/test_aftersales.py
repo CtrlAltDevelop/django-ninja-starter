@@ -23,7 +23,7 @@ def people(db: None, django_user_model: Any) -> dict[str, Any]:
     }
 
 
-def _order(user: Any, status: str = OrderStatus.SHIPPED) -> Order:
+def _order(user: Any, status: str = "shipped") -> Order:
     # `bulk_create` skips `full_clean`, so no address or shipping method is needed.
     number = f"N{user.pk.hex[:8]}"
     Order.objects.bulk_create(
@@ -90,7 +90,7 @@ def test_returns_are_owned_and_decided_by_staff_only(people: Any) -> None:
 
 
 def test_an_unshipped_order_cannot_be_returned(people: Any) -> None:
-    order = _order(people["a"], OrderStatus.PENDING)
+    order = _order(people["a"], "pending")
 
     with pytest.raises(ShopRefused):
         aftersales.request_return(people["a"], order.number, "changed my mind")
