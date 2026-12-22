@@ -16,6 +16,7 @@ by REST endpoints that declare it.
 | `GET` | `/api/v1/api-keys` | Bearer | List this account's API keys |
 | `POST` | `/api/v1/api-keys` | Bearer | Create a scoped API key |
 | `DELETE` | `/api/v1/api-keys/{key_id}` | Bearer | Revoke an API key |
+| `POST` | `/api/v1/api-keys/{key_id}/rotate` | Bearer | Replace a key, keeping the old one alive for a grace period |
 <!-- /generated:routes -->
 
 ## Models

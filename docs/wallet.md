@@ -522,6 +522,7 @@ the moment there is something to send to a rail.
 | `GET` | `/api/v1/wallet/checkpoints` | Bearer | The archive the balance is read from |
 | `POST` | `/api/v1/wallet/deposits` | Bearer | Record money arriving |
 | `GET` | `/api/v1/wallet/entries` | Bearer | Every movement this wallet has had |
+| `GET` | `/api/v1/wallet/entries/export` | Bearer | Download a date range as CSV |
 | `GET` | `/api/v1/wallet/entries/{entry_id}` | Bearer | Read one movement |
 | `POST` | `/api/v1/wallet/entries/{entry_id}/cancel` | Bearer | Withdraw it before it lands |
 | `GET` | `/api/v1/wallet/exchange` | Bearer | Convert an amount between currencies |

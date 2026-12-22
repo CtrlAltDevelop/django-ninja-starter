@@ -49,6 +49,7 @@ endpoint is registered **and again before each send**. Redirects are not followe
 | `GET` | `/api/v1/webhooks` | Bearer | List this account's webhook endpoints |
 | `POST` | `/api/v1/webhooks` | Bearer | Register a webhook endpoint |
 | `DELETE` | `/api/v1/webhooks/{endpoint_id}` | Bearer | Delete a webhook endpoint |
+| `PATCH` | `/api/v1/webhooks/{endpoint_id}` | Bearer | Change, pause or resume a webhook endpoint |
 | `GET` | `/api/v1/webhooks/{endpoint_id}/deliveries` | Bearer | Recent deliveries to an endpoint, with every attempt |
 | `POST` | `/api/v1/webhooks/{endpoint_id}/deliveries/{delivery_id}/redeliver` | Bearer | Queue a finished delivery again |
 | `POST` | `/api/v1/webhooks/{endpoint_id}/ping` | Bearer | Queue a test event |
@@ -63,6 +64,7 @@ endpoint is registered **and again before each send**. Redirects are not followe
 | `DJANGO_WEBHOOKS_ENABLED` | **Yes** | whether this deployment carries outgoing webhooks at all. |
 | `DJANGO_WEBHOOKS_MAX_ATTEMPTS` | Optional | how many times a delivery is tried before it is marked failed. 1 or more. |
 | `DJANGO_WEBHOOKS_BACKOFF_SECONDS` | Optional | the wait after the first failure; it doubles after each one. 1 or more. |
+| `DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES` | Optional | consecutive failed tries that switch an endpoint off; zero never does. 0 or more. |
 | `DJANGO_WEBHOOKS_TIMEOUT_SECONDS` | Optional | how long one delivery waits for the receiver to answer. 1 or more. |
 | `DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR` | Optional | pings and redeliveries one account may queue an hour; 0 is no cap. 0 or more. |
 <!-- /generated:settings -->
@@ -111,6 +113,7 @@ An https URL an account wants told about some of its events.
 | `events` | JSON |  |
 | `secret` | Char |  |
 | `is_active` | Boolean |  |
+| `consecutive_failures` | PositiveInteger |  |
 | `created_at` | DateTime | not editable |
 <!-- /generated:models -->
 
