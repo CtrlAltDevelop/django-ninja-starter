@@ -321,16 +321,29 @@ def backoff(attempts: int) -> timedelta:
 
 
 def attempt(delivery: Delivery) -> Delivery:
-    """Try one delivery once, record the try, and schedule the next or give up."""
+    """Try one delivery once, record the try, and schedule the next or give up.
+
+    The request goes out with no transaction open; only the recording takes one.
+    """
     started = time.monotonic()
     status_code, error = _send(delivery.endpoint, delivery)
+    duration_ms = int((time.monotonic() - started) * 1000)
+    with transaction.atomic():
+        # The endpoint may have been deleted while we were waiting on it.
+        if not Delivery.objects.select_for_update().filter(pk=delivery.pk).exists():
+            return delivery
+        _record(delivery, status_code, error, duration_ms)
+    return delivery
+
+
+def _record(delivery: Delivery, status_code: int | None, error: str, duration_ms: int) -> None:
     delivery.attempts += 1
     DeliveryAttempt.objects.create(
         delivery=delivery,
         number=delivery.attempts,
         status_code=status_code,
         error=error[:MAX_ERROR_LENGTH],
-        duration_ms=int((time.monotonic() - started) * 1000),
+        duration_ms=duration_ms,
     )
     if status_code is not None and 200 <= status_code < 300:
         delivery.status, delivery.next_attempt_at = DeliveryStatus.SUCCEEDED, None
@@ -339,24 +352,33 @@ def attempt(delivery: Delivery) -> Delivery:
     else:
         delivery.next_attempt_at = timezone.now() + backoff(delivery.attempts)
     delivery.save(update_fields=["status", "attempts", "next_attempt_at"])
-    return delivery
+
+
+def _claim(delivery_id: UUID, cutoff: datetime) -> Delivery | None:
+    """Take one due delivery so no other worker sends it too.
+
+    One conditional update, so it commits at once. Pushing ``next_attempt_at`` out
+    is the claim: a worker that dies leaves the delivery due again after the lease.
+    """
+    lease = timedelta(seconds=max(300, settings.WEBHOOKS_TIMEOUT_SECONDS * 10))
+    claimed = Delivery.objects.filter(
+        id=delivery_id, status=DeliveryStatus.PENDING, next_attempt_at__lte=cutoff
+    ).update(next_attempt_at=timezone.now() + lease)
+    if not claimed:
+        return None
+    return Delivery.objects.select_related("endpoint").filter(id=delivery_id).first()
 
 
 def deliver_due(now: datetime | None = None, limit: int = 100) -> int:
     """Attempt every pending delivery whose time has come. Returns how many."""
+    cutoff = now or timezone.now()
     due = Delivery.objects.filter(
-        status=DeliveryStatus.PENDING, next_attempt_at__lte=now or timezone.now()
+        status=DeliveryStatus.PENDING, next_attempt_at__lte=cutoff
     ).order_by("next_attempt_at")
     done = 0
     for delivery_id in list(due.values_list("id", flat=True)[:limit]):
-        with transaction.atomic():
-            delivery = (
-                Delivery.objects.select_for_update()
-                .select_related("endpoint")
-                .filter(id=delivery_id, status=DeliveryStatus.PENDING)
-                .first()
-            )
-            if delivery is not None:
-                attempt(delivery)
-                done += 1
+        delivery = _claim(delivery_id, cutoff)
+        if delivery is not None:
+            attempt(delivery)
+            done += 1
     return done
