@@ -10,6 +10,7 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - On PostgreSQL, checkout and releasing an order's stock no longer fail with "FOR UPDATE cannot
   be applied to the nullable side of an outer join".
+- A provider name longer than the profile column no longer fails a social sign-in on PostgreSQL.
 
 ## [2.4.0] - 2026-12-22
 
