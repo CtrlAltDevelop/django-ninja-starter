@@ -17,7 +17,7 @@ check:
 	$(ALL_APPS) python3 manage.py protos --check
 
 test:
-	pytest --cov
+	pytest --cov -n auto
 
 example:
 	python3 examples/walkthrough.py --rebuild

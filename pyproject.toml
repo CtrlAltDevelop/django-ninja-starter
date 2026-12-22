@@ -91,6 +91,7 @@ dev = [
   # old template until somebody restarted it by hand.
   "watchfiles>=1.3.0,<2.0",
   "websockets>=17.4,<18",
+  "pytest-xdist>=3.8",
 ]
 
 [tool.setuptools.dynamic]
