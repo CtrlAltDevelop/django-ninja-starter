@@ -3,6 +3,8 @@
 from datetime import datetime
 from typing import Any
 
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db.models import Model
 
 from apps.audit.models import AuditEntry
@@ -51,6 +53,18 @@ def entry_payload(entry: AuditEntry) -> dict[str, Any]:
     }
 
 
+def _actor_pk(actor_id: str) -> Any:
+    """The filter value as the account key's own type, or a 400."""
+    field = get_user_model()._meta.pk
+    assert field is not None
+    try:
+        value = field.to_python(actor_id)
+        field.run_validators(value)
+    except (ValidationError, ValueError, OverflowError):
+        raise ApiError("actor_id is not a valid account id.") from None
+    return value
+
+
 def entries(
     viewer: Any,
     *,
@@ -67,7 +81,7 @@ def entries(
         raise ApiError("Staff only.", status=403, title=ResponseTitle.FORBIDDEN)
     rows = AuditEntry.objects.all()
     if actor_id:
-        rows = rows.filter(actor_id=actor_id)
+        rows = rows.filter(actor_id=_actor_pk(actor_id))
     if target_model:
         rows = rows.filter(target_model=target_model.lower())
     if target_id:
