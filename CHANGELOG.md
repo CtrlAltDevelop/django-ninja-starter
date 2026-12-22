@@ -14,6 +14,9 @@ Run `manage.py migrate`: accounts, files, notifications, shop and webhooks each 
 
 - Webhook sends connect to the address that passed the private-address check, closing a DNS
   rebinding SSRF. IPv6 addresses that embed a private IPv4 one (NAT64, 6to4) are refused.
+- `token=` is blanked in uvicorn's log lines, so share links do not leave their token there.
+- Every cell of the wallet CSV is quoted, against formula injection in semicolon-locale spreadsheets.
+- A password-reset code stops working once the account's email address changes.
 
 ### Added
 
