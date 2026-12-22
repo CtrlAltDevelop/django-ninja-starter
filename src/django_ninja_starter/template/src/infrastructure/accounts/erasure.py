@@ -40,6 +40,7 @@ OWNED_ROWS: tuple[tuple[str, str, str], ...] = (
     ("shop", "StockAlert", "user"),
     ("notifications", "Notification", "recipient"),
     ("notifications", "NotificationReceipt", "user"),
+    ("notifications", "NotificationPreference", "user"),
     ("club", "Membership", "user"),
     ("flags", "FlagOverride", "user"),
     ("webhooks", "Endpoint", "owner"),

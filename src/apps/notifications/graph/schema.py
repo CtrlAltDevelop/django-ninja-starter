@@ -112,9 +112,22 @@ class Query:
             include_dismissed=include_dismissed,
         )
 
+    @strawberry.field(description="The notification levels you have muted.")
+    @resolver
+    def muted_notification_levels(self, info: Info[Any, Any]) -> list[str]:
+        return notification_service.preferences(_caller(info))["muted_levels"]
+
 
 @strawberry.type
 class Mutation:
+    @strawberry.mutation(description="Replace the muted notification levels.")
+    @resolver
+    def set_muted_notification_levels(
+        self, info: Info[Any, Any], muted_levels: list[str]
+    ) -> list[str]:
+        result = notification_service.set_preferences(_caller(info), muted_levels)
+        return result["muted_levels"]
+
     @strawberry.mutation(description="Mark every notification read.")
     @resolver
     def read_all_notifications(self, info: Info[Any, Any]) -> ReadAllType:

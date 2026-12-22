@@ -225,6 +225,25 @@ class NotificationReceipt(models.Model):
         return self.dismissed_at is not None
 
 
+class NotificationPreference(models.Model):
+    """What one account would rather not be interrupted by.
+
+    A personal notification at a muted level is still kept, but arrives already
+    read and is not pushed. Broadcasts are unaffected.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_preference",
+    )
+    muted_levels = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"{self.user_id}: {', '.join(self.muted_levels) or 'nothing muted'}"
+
+
 def _touch(user: Any, notification: "Notification", **state: Any) -> bool:
     """Set state on this account's receipt, creating it if this is the first touch.
 

@@ -55,6 +55,11 @@ class NotificationControllerStub:
                 request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.GetRequest.SerializeToString,
                 response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.Notification.FromString,
                 _registered_method=True)
+        self.GetPreferences = channel.unary_unary(
+                '/config.notifications.NotificationController/GetPreferences',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.FromString,
+                _registered_method=True)
         self.List = channel.unary_unary(
                 '/config.notifications.NotificationController/List',
                 request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ListRequest.SerializeToString,
@@ -74,6 +79,11 @@ class NotificationControllerStub:
                 '/config.notifications.NotificationController/Restore',
                 request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreRequest.SerializeToString,
                 response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreResult.FromString,
+                _registered_method=True)
+        self.SetPreferences = channel.unary_unary(
+                '/config.notifications.NotificationController/SetPreferences',
+                request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.SetPreferencesRequest.SerializeToString,
+                response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.FromString,
                 _registered_method=True)
         self.Unread = channel.unary_unary(
                 '/config.notifications.NotificationController/Unread',
@@ -114,6 +124,12 @@ class NotificationControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetPreferences(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def List(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -133,6 +149,12 @@ class NotificationControllerServicer:
         raise NotImplementedError('Method not implemented!')
 
     def Restore(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def SetPreferences(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -173,6 +195,11 @@ def add_NotificationControllerServicer_to_server(servicer, server):
                     request_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.GetRequest.FromString,
                     response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.Notification.SerializeToString,
             ),
+            'GetPreferences': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetPreferences,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.SerializeToString,
+            ),
             'List': grpc.unary_unary_rpc_method_handler(
                     servicer.List,
                     request_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ListRequest.FromString,
@@ -192,6 +219,11 @@ def add_NotificationControllerServicer_to_server(servicer, server):
                     servicer.Restore,
                     request_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreRequest.FromString,
                     response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreResult.SerializeToString,
+            ),
+            'SetPreferences': grpc.unary_unary_rpc_method_handler(
+                    servicer.SetPreferences,
+                    request_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.SetPreferencesRequest.FromString,
+                    response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.SerializeToString,
             ),
             'Unread': grpc.unary_unary_rpc_method_handler(
                     servicer.Unread,
@@ -323,6 +355,33 @@ class NotificationController:
             _registered_method=True)
 
     @staticmethod
+    def GetPreferences(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.notifications.NotificationController/GetPreferences',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
     def List(request,
             target,
             options=(),
@@ -420,6 +479,33 @@ class NotificationController:
             '/config.notifications.NotificationController/Restore',
             apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreRequest.SerializeToString,
             apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def SetPreferences(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.notifications.NotificationController/SetPreferences',
+            apps_dot_notifications_dot_grpc_dot_notifications__pb2.SetPreferencesRequest.SerializeToString,
+            apps_dot_notifications_dot_grpc_dot_notifications__pb2.NotificationPreferences.FromString,
             options,
             channel_credentials,
             insecure,

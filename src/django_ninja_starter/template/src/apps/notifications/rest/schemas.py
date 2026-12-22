@@ -62,3 +62,11 @@ class ReadAllOut(Schema):
     """How many changed. Zero means there was nothing to do."""
 
     unread: int
+
+
+class PreferencesIn(Schema):
+    muted_levels: list[str]
+
+
+class PreferencesOut(Schema):
+    muted_levels: list[str]

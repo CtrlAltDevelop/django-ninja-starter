@@ -30,6 +30,7 @@ from apps.notifications.models import (
     Audience,
     Level,
     Notification,
+    NotificationPreference,
     dismiss,
     dismiss_all,
     mark_all_read,
@@ -171,6 +172,22 @@ class NotificationService:
     def unread_count(self, user: Any) -> int:
         """The badge number, without the payload of the list it counts."""
         return unread_count(user)
+
+    # -- preferences ------------------------------------------------------
+
+    def preferences(self, user: Any) -> dict[str, list[str]]:
+        found = NotificationPreference.objects.filter(user=user).first()
+        return {"muted_levels": list(found.muted_levels) if found else []}
+
+    def set_preferences(self, user: Any, muted_levels: list[str]) -> dict[str, list[str]]:
+        """Replace the muted levels; an empty list mutes nothing."""
+        if set(muted_levels) - set(Level.values):
+            raise ApiError(
+                f"Levels are: {', '.join(Level.values)}.", title=ResponseTitle.VALIDATION_ERROR
+            )
+        muted = sorted(set(muted_levels))
+        NotificationPreference.objects.update_or_create(user=user, defaults={"muted_levels": muted})
+        return {"muted_levels": muted}
 
     # -- changing state ---------------------------------------------------
 

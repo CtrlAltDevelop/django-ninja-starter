@@ -21,6 +21,8 @@ from apps.notifications.models import Audience, Level
 from apps.notifications.rest.schemas import (
     NotificationOut,
     NotificationPage,
+    PreferencesIn,
+    PreferencesOut,
     ReadAllOut,
     ReadOut,
     UnreadCountOut,
@@ -132,6 +134,16 @@ def dismiss_everything(request: HttpRequest) -> dict[str, int]:
     announcement must not remove it from anyone else's tray.
     """
     return notification_service.dismiss_all(request.user)
+
+
+@router.get("/preferences", response=PreferencesOut, summary="What you have muted")
+def read_preferences(request: HttpRequest) -> dict[str, list[str]]:
+    return notification_service.preferences(request.user)
+
+
+@router.put("/preferences", response=PreferencesOut, summary="Choose which levels to mute")
+def write_preferences(request: HttpRequest, payload: PreferencesIn) -> dict[str, list[str]]:
+    return notification_service.set_preferences(request.user, payload.muted_levels)
 
 
 @router.get("/{notification_id}", response=NotificationOut, summary="Read one notification")

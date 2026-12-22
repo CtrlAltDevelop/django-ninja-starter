@@ -59,6 +59,12 @@ SECTIONS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
         "recipient",
         ("subject", "body", "level", "created_at"),
     ),
+    "notification_preferences": (
+        "notifications",
+        "NotificationPreference",
+        "user",
+        ("muted_levels", "updated_at"),
+    ),
     "addresses": (
         "shop",
         "Address",

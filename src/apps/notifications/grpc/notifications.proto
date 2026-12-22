@@ -9,10 +9,12 @@ service NotificationController {
     rpc Dismiss(DismissRequest) returns (DismissResult) {}
     rpc DismissAll(google.protobuf.Empty) returns (DismissAllResult) {}
     rpc Get(GetRequest) returns (Notification) {}
+    rpc GetPreferences(google.protobuf.Empty) returns (NotificationPreferences) {}
     rpc List(ListRequest) returns (NotificationList) {}
     rpc Read(ReadRequest) returns (ReadResult) {}
     rpc ReadAll(google.protobuf.Empty) returns (ReadAllResult) {}
     rpc Restore(RestoreRequest) returns (RestoreResult) {}
+    rpc SetPreferences(SetPreferencesRequest) returns (NotificationPreferences) {}
     rpc Unread(UnreadRequest) returns (UnreadResult) {}
     rpc UnreadCount(google.protobuf.Empty) returns (UnreadCountResult) {}
 }
@@ -76,6 +78,10 @@ message NotificationList {
     int32 offset = 4;
 }
 
+message NotificationPreferences {
+    repeated string muted_levels = 1;
+}
+
 message ReadAllResult {
     int32 count = 1;
     int32 unread = 2;
@@ -99,6 +105,10 @@ message RestoreResult {
     string id = 1;
     int32 unread = 2;
     bool changed = 3;
+}
+
+message SetPreferencesRequest {
+    repeated string muted_levels = 1;
 }
 
 message UnreadCountResult {
