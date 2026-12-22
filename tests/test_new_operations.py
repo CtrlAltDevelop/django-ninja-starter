@@ -90,4 +90,4 @@ def test_grpc(user: Any, made: dict[str, str], grpc_call: Callable[..., Any]) ->
     assert refused.value.code() is grpc.StatusCode.NOT_FOUND
     wallet = wallet_pb2_grpc.WalletControllerStub
     export = wallet_pb2.ExportCsvRequest(since="2026-01-01", until="2026-01-02")
-    assert call(wallet, "ExportCsv", export).csv.startswith("created_at")
+    assert call(wallet, "ExportCsv", export).csv.startswith('"created_at"')

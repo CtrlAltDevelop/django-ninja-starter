@@ -22,10 +22,13 @@ def test_a_statement_holds_only_your_own_rows_and_defuses_formulas(
     WalletEntry.objects.update(description="=1+1")
 
     rows = list(csv.DictReader(io.StringIO(wallet_service.export_csv(alice, _today(), _today()))))
+    raw = wallet_service.export_csv(alice, _today(), _today())
     other = wallet_service.export_csv(bob, _today(), _today())
 
     assert rows and rows[0]["description"] == "'=1+1"
     assert len(other.splitlines()) == 1
+    # A semicolon-locale spreadsheet splits unquoted cells into new formulas.
+    assert all(line.startswith('"') and line.endswith('"') for line in raw.splitlines())
 
 
 @pytest.mark.parametrize(

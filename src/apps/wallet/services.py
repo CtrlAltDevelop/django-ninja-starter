@@ -474,7 +474,8 @@ class WalletService:
         if len(rows) > MAX_EXPORT_ROWS:
             raise InvalidAmount(f"More than {MAX_EXPORT_ROWS} movements; ask for a shorter range.")
         out = io.StringIO()
-        writer = csv.writer(out)
+        # Every cell quoted: a semicolon-locale spreadsheet would otherwise split one into more.
+        writer = csv.writer(out, quoting=csv.QUOTE_ALL)
         writer.writerow(EXPORT_COLUMNS)
         for entry in rows:
             writer.writerow([_cell(getattr(entry, name)) for name in EXPORT_COLUMNS])
