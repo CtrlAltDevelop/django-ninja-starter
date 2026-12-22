@@ -6,12 +6,6 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Fixed
-
-- On PostgreSQL, checkout and releasing an order's stock no longer fail with "FOR UPDATE cannot
-  be applied to the nullable side of an outer join".
-- A provider name longer than the profile column no longer fails a social sign-in on PostgreSQL.
-
 ## [2.4.0] - 2026-12-22
 
 Run `manage.py migrate`: accounts, files, notifications, shop and webhooks each add one migration.
@@ -50,6 +44,9 @@ Run `manage.py migrate`: accounts, files, notifications, shop and webhooks each 
 
 ### Fixed
 
+- On PostgreSQL, checkout and releasing an order's stock no longer fail with "FOR UPDATE cannot
+  be applied to the nullable side of an outer join".
+- A provider name longer than the profile column no longer fails a social sign-in on PostgreSQL.
 - A receiver answering with something other than HTTP no longer crashes the delivery run.
 - A malformed webhook URL port or bracket, or audit `actor_id`, answers 400 instead of 500.
 
