@@ -25,6 +25,7 @@ from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 
 from apps.webhooks.models import Delivery, DeliveryAttempt, DeliveryStatus, Endpoint
@@ -111,6 +112,7 @@ def endpoint_data(endpoint: Endpoint, *, with_secret: bool = False) -> dict[str,
         "url": endpoint.url,
         "events": list(endpoint.events),
         "is_active": endpoint.is_active,
+        "consecutive_failures": endpoint.consecutive_failures,
         "created_at": endpoint.created_at.isoformat(),
         "secret": endpoint.secret if with_secret else "",
     }
@@ -166,6 +168,37 @@ def create_endpoint(user: Any, url: str, events: list[str]) -> dict[str, Any]:
         owner=user, url=url, events=_clean_events(events), secret=secrets.token_hex(32)
     )
     return endpoint_data(endpoint, with_secret=True)
+
+
+def update_endpoint(
+    user: Any,
+    endpoint_id: str | UUID,
+    *,
+    url: str | None = None,
+    events: list[str] | None = None,
+    is_active: bool | None = None,
+) -> dict[str, Any]:
+    """Change what was given. ``is_active=False`` pauses: queued deliveries wait.
+
+    Switching an endpoint back on also clears its failure count.
+    """
+    endpoint = _owned(user, endpoint_id)
+    changes: dict[str, Any] = {}
+    if url is not None:
+        _check_url(url)
+        changes["url"] = url
+    if events is not None:
+        changes["events"] = _clean_events(events)
+    if is_active is not None:
+        changes["is_active"] = is_active
+        if is_active:
+            changes["consecutive_failures"] = 0
+    if not changes:
+        raise ApiError("Supply at least one field to update.")
+    for field, value in changes.items():
+        setattr(endpoint, field, value)
+    endpoint.save(update_fields=list(changes))
+    return endpoint_data(endpoint)
 
 
 def delete_endpoint(user: Any, endpoint_id: str | UUID) -> None:
@@ -352,6 +385,19 @@ def _record(delivery: Delivery, status_code: int | None, error: str, duration_ms
     else:
         delivery.next_attempt_at = timezone.now() + backoff(delivery.attempts)
     delivery.save(update_fields=["status", "attempts", "next_attempt_at"])
+    _count_failures(delivery.endpoint_id, delivery.status == DeliveryStatus.SUCCEEDED)
+
+
+def _count_failures(endpoint_id: UUID, succeeded: bool) -> None:
+    """Keep the run of failures, and switch the endpoint off if it grows too long."""
+    endpoint = Endpoint.objects.filter(pk=endpoint_id)
+    if succeeded:
+        endpoint.update(consecutive_failures=0)
+        return
+    endpoint.update(consecutive_failures=F("consecutive_failures") + 1)
+    threshold = settings.WEBHOOKS_DISABLE_AFTER_FAILURES
+    if threshold > 0:
+        endpoint.filter(consecutive_failures__gte=threshold).update(is_active=False)
 
 
 def _claim(delivery_id: UUID, cutoff: datetime) -> Delivery | None:
@@ -362,7 +408,10 @@ def _claim(delivery_id: UUID, cutoff: datetime) -> Delivery | None:
     """
     lease = timedelta(seconds=max(300, settings.WEBHOOKS_TIMEOUT_SECONDS * 10))
     claimed = Delivery.objects.filter(
-        id=delivery_id, status=DeliveryStatus.PENDING, next_attempt_at__lte=cutoff
+        id=delivery_id,
+        status=DeliveryStatus.PENDING,
+        next_attempt_at__lte=cutoff,
+        endpoint__is_active=True,
     ).update(next_attempt_at=timezone.now() + lease)
     if not claimed:
         return None
@@ -373,7 +422,9 @@ def deliver_due(now: datetime | None = None, limit: int = 100) -> int:
     """Attempt every pending delivery whose time has come. Returns how many."""
     cutoff = now or timezone.now()
     due = Delivery.objects.filter(
-        status=DeliveryStatus.PENDING, next_attempt_at__lte=cutoff
+        status=DeliveryStatus.PENDING,
+        next_attempt_at__lte=cutoff,
+        endpoint__is_active=True,
     ).order_by("next_attempt_at")
     done = 0
     for delivery_id in list(due.values_list("id", flat=True)[:limit]):

@@ -1013,6 +1013,8 @@ WEBHOOKS_BACKOFF_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_BACKOFF_SECONDS", "30"
 WEBHOOKS_TIMEOUT_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_TIMEOUT_SECONDS", "10"))
 # Test pings and redeliveries one account may queue per hour. 0 removes the cap.
 WEBHOOKS_MANUAL_SENDS_PER_HOUR = int(os.getenv("DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR", "60"))
+#: Consecutive failed tries after which an endpoint is switched off; 0 never does.
+WEBHOOKS_DISABLE_AFTER_FAILURES = int(os.getenv("DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES", "0"))
 
 APP_TRANSPORTS = {
     "apps.cms": CMS_TRANSPORTS,

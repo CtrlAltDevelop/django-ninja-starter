@@ -6,7 +6,7 @@ from django.http import HttpRequest
 from ninja import Router
 
 from apps.webhooks import services
-from apps.webhooks.rest.schemas import DeliveryOut, EndpointIn, EndpointOut
+from apps.webhooks.rest.schemas import DeliveryOut, EndpointIn, EndpointOut, EndpointPatch
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from infrastructure.auth.core.sessions import api_auth
@@ -25,6 +25,15 @@ def list_endpoints(request: HttpRequest) -> list[dict[str, Any]]:
 def create_endpoint(request: HttpRequest, payload: EndpointIn) -> tuple[int, dict[str, Any]]:
     """The answer carries the signing secret; it is not shown again except on rotation."""
     return 201, services.create_endpoint(request.user, payload.url, payload.events)
+
+
+@router.patch(
+    "/{endpoint_id}", response=EndpointOut, summary="Change, pause or resume a webhook endpoint"
+)
+def update_endpoint(
+    request: HttpRequest, endpoint_id: str, payload: EndpointPatch
+) -> dict[str, Any]:
+    return services.update_endpoint(request.user, endpoint_id, **payload.dict())
 
 
 @router.delete("/{endpoint_id}", response={204: None}, summary="Delete a webhook endpoint")

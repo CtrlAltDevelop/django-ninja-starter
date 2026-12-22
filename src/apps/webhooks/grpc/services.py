@@ -58,6 +58,30 @@ class WebhookService(generics.GenericService):
         return _endpoint(row)
 
     @grpc_action(
+        request=[
+            {"name": "endpoint_id", "type": "string"},
+            {"name": "url", "type": "string"},
+            {"name": "events", "cardinality": "repeated", "type": "string"},
+            {"name": "is_active", "cardinality": "optional", "type": "bool"},
+        ],
+        request_name="UpdateRequest",
+        response=WebhookEndpoint,
+        response_name="WebhookEndpoint",
+    )
+    @action
+    async def Update(self, request: Any, context: Any) -> Any:
+        """An empty `url` or `events` leaves that field as it is."""
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(services.update_endpoint)(
+            user,
+            request.endpoint_id,
+            url=request.url or None,
+            events=list(request.events) or None,
+            is_active=request.is_active if request.HasField("is_active") else None,
+        )
+        return _endpoint(row)
+
+    @grpc_action(
         request=[{"name": "endpoint_id", "type": "string"}],
         request_name="DeleteRequest",
         response=[{"name": "deleted", "type": "bool"}],

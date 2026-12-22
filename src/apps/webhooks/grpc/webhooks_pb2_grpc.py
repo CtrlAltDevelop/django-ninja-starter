@@ -70,6 +70,11 @@ class WebhookControllerStub:
                 request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RotateSecretRequest.SerializeToString,
                 response_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.FromString,
                 _registered_method=True)
+        self.Update = channel.unary_unary(
+                '/config.webhooks.WebhookController/Update',
+                request_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.UpdateRequest.SerializeToString,
+                response_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.FromString,
+                _registered_method=True)
 
 
 class WebhookControllerServicer:
@@ -117,6 +122,12 @@ class WebhookControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Update(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_WebhookControllerServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -153,6 +164,11 @@ def add_WebhookControllerServicer_to_server(servicer, server):
             'RotateSecret': grpc.unary_unary_rpc_method_handler(
                     servicer.RotateSecret,
                     request_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RotateSecretRequest.FromString,
+                    response_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.SerializeToString,
+            ),
+            'Update': grpc.unary_unary_rpc_method_handler(
+                    servicer.Update,
+                    request_deserializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.UpdateRequest.FromString,
                     response_serializer=apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.SerializeToString,
             ),
     }
@@ -344,6 +360,33 @@ class WebhookController:
             target,
             '/config.webhooks.WebhookController/RotateSecret',
             apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.RotateSecretRequest.SerializeToString,
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Update(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.webhooks.WebhookController/Update',
+            apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.UpdateRequest.SerializeToString,
             apps_dot_webhooks_dot_grpc_dot_webhooks__pb2.WebhookEndpoint.FromString,
             options,
             channel_credentials,

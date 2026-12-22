@@ -19,6 +19,9 @@ class Endpoint(models.Model):
         max_length=64, help_text="The HMAC-SHA256 key deliveries are signed with."
     )
     is_active = models.BooleanField(default=True)
+    consecutive_failures = models.PositiveIntegerField(
+        default=0, help_text="Failed tries since the last one that landed."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

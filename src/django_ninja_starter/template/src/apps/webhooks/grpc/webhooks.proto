@@ -12,6 +12,7 @@ service WebhookController {
     rpc Ping(PingRequest) returns (WebhookDelivery) {}
     rpc Redeliver(RedeliverRequest) returns (WebhookDelivery) {}
     rpc RotateSecret(RotateSecretRequest) returns (WebhookEndpoint) {}
+    rpc Update(UpdateRequest) returns (WebhookEndpoint) {}
 }
 
 message CreateRequest {
@@ -53,6 +54,13 @@ message RotateSecretRequest {
     string endpoint_id = 1;
 }
 
+message UpdateRequest {
+    string endpoint_id = 1;
+    string url = 2;
+    repeated string events = 3;
+    optional bool is_active = 4;
+}
+
 message WebhookAttempt {
     int32 number = 1;
     int32 status_code = 2;
@@ -86,5 +94,6 @@ message WebhookEndpoint {
     bool is_active = 4;
     string created_at = 5;
     string secret = 6;
+    int32 consecutive_failures = 7;
 }
 

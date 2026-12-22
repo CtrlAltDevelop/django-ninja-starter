@@ -16,6 +16,7 @@ class WebhookEndpointType:
     url: str
     events: list[str]
     is_active: bool
+    consecutive_failures: int
     created_at: str
     secret: str
 
@@ -77,6 +78,21 @@ class Mutation:
         self, info: Info[Any, Any], url: str, events: list[str]
     ) -> WebhookEndpointType:
         return _endpoint(services.create_endpoint(_caller(info), url, events))
+
+    @strawberry.mutation(description="Change, pause or resume an endpoint.")
+    @resolver
+    def update_webhook_endpoint(
+        self,
+        info: Info[Any, Any],
+        endpoint_id: str,
+        url: str | None = None,
+        events: list[str] | None = None,
+        is_active: bool | None = None,
+    ) -> WebhookEndpointType:
+        row = services.update_endpoint(
+            _caller(info), endpoint_id, url=url, events=events, is_active=is_active
+        )
+        return _endpoint(row)
 
     @strawberry.mutation(description="Delete an endpoint and its delivery record.")
     @resolver

@@ -32,6 +32,12 @@ class WebhooksConfig(AppConfig):
                 minimum=1,
             ),
             Requirement(
+                "WEBHOOKS_DISABLE_AFTER_FAILURES",
+                env="DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES",
+                purpose="consecutive failed tries that switch an endpoint off; zero never does",
+                minimum=0,
+            ),
+            Requirement(
                 "WEBHOOKS_TIMEOUT_SECONDS",
                 env="DJANGO_WEBHOOKS_TIMEOUT_SECONDS",
                 purpose="how long one delivery waits for the receiver to answer",

@@ -8,6 +8,7 @@ class WebhookEndpoint(serializers.Serializer[dict[str, object]]):
     url = serializers.CharField()
     events = serializers.ListField(child=serializers.CharField())
     is_active = serializers.BooleanField()
+    consecutive_failures = serializers.IntegerField()
     created_at = serializers.CharField()
     secret = serializers.CharField()
 
