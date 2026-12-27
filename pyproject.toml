@@ -81,7 +81,7 @@ dev = [
   # protoc's output carries its version and `protos --check` compares bytes, so
   # the committed stubs only match when everyone generates with this release.
   # Bump it together with a `manage.py protos` run.
-  "grpcio-tools==1.86.0",
+  "grpcio-tools==1.86.1",
   "ruff>=0.17.7",
   "strawberry-graphql-django>=0.99.2,<1.0",
   "twine>=7.0.0",

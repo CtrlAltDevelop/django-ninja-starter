@@ -64,7 +64,7 @@ dev = [
   # protoc's output carries its version and `protos --check` compares bytes, so
   # the committed stubs only match when everyone generates with this release.
   # Bump it together with a `manage.py protos` run.
-  "grpcio-tools==1.86.0",
+  "grpcio-tools==1.86.1",
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
   "pytest-django>=4.14.0",
