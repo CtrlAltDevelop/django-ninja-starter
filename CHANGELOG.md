@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-27
+
 - Search engines: canonical URL on the published web page.
 - Landing page: clearer layout on phones and desktop, with no sideways scrolling.
 
