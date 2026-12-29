@@ -6,6 +6,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Type fix: `api_tags` accepts typed route tables, so `make check` passes with mypy 2.5, here and in the generated project.
+
 ## [2.4.1] - 2026-12-27
 
 - Search engines: canonical URL on the published web page.
