@@ -10,3 +10,12 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
+    ignore:
+      # Locked at two versions, one per Python range (0.111 dropped 3.12). Dependabot
+      # forces a single version on both and the whole run fails, so bump it by hand:
+      # `uv lock --upgrade-package django-unfold`. Security updates still come through.
+      - dependency-name: django-unfold
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
