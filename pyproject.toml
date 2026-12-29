@@ -154,6 +154,11 @@ exclude = "_pb2(_grpc)?\\.pyi?$"
 module = ["django_socio_grpc.*", "grpc_tools.*"]
 ignore_missing_imports = true
 
+# django-unfold 0.113 ships types, which trips the "Unfold or plain Django" fallback imports.
+[[tool.mypy.overrides]]
+module = ["unfold.*"]
+follow_imports = "skip"
+
 [tool.coverage.run]
 # Far cheaper than the C tracer. Below 3.14 coverage warns and falls back by itself.
 core = "sysmon"

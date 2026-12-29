@@ -22,7 +22,7 @@ lands on Swagger knows the reference exists.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import Any
 from urllib.parse import quote
 
@@ -33,7 +33,7 @@ from ninja import NinjaAPI
 from ninja.openapi.docs import Swagger
 
 
-def api_tags(routes: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
+def api_tags(routes: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
     """Describe every attached router's tag, for the document's ``tags`` list.
 
     Swagger UI needs no help *grouping* operations -- each router is attached
