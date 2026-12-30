@@ -34,6 +34,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Performance
 
+- The test suite is faster: gRPC tests run inside the test's own transaction, the generator's
+  tests run each project's suite once, and a generated project's `make test` runs in parallel
+  (`pytest-xdist`).
+- `manage.py authdocs` builds the API schema once, not once per page.
 - Listing feature flags takes two queries however many there are; it took two more per flag.
 - The on-sale list loads the page it shows instead of the whole catalogue with its images, tags
   and offers.
