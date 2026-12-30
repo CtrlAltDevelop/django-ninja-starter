@@ -52,7 +52,7 @@ def test_an_expired_notification_is_gone_from_every_view(alice: Any) -> None:
     rows = notification_service.list(alice)
 
     assert [row["subject"] for row in rows] == ["still on"]
-    assert rows[0]["expires_at"] == kept.expires_at.isoformat()  # type: ignore[union-attr]
+    assert rows[0]["expires_at"] == kept.expires_at.isoformat()
     assert notification_service.unread_count(alice) == notification_service.count(alice) == 1
     with pytest.raises(NotificationNotFound):
         notification_service.get(alice, gone.pk)

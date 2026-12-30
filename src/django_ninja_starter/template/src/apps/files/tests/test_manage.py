@@ -50,7 +50,7 @@ def test_listing_narrows_by_name_and_kind(alice: Any, bob: Any) -> None:
     store(alice, "photo.png")
     store(bob, "invoice-2.pdf", PDF)
 
-    def names(**filters: str) -> list[str]:
+    def names(**filters: Any) -> list[str]:
         return [row["name"] for row in services.list_files(alice, **filters)["files"]]
 
     assert names(search="invoice") == ["Invoice-1.pdf"]

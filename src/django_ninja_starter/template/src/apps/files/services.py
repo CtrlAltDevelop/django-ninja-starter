@@ -15,7 +15,7 @@ import logging
 import posixpath
 import uuid
 from datetime import timedelta
-from typing import IO, Any
+from typing import IO, Any, cast
 from uuid import UUID
 
 from django.conf import settings
@@ -131,7 +131,7 @@ def _clean_name(name: str) -> str:
 
 def _digest(content: IO[bytes]) -> str:
     content.seek(0)
-    digest = hashlib.file_digest(content, "sha256").hexdigest()
+    digest = hashlib.file_digest(cast(Any, content), "sha256").hexdigest()
     content.seek(0)
     return digest
 

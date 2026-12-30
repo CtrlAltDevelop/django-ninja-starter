@@ -26,6 +26,7 @@ class Command(BaseCommand):
         since, until = options["since"], options["until"] or timezone.localdate()
         if until < since:
             raise CommandError("--until is before --since.")
+        columns: tuple[str, ...]
         if options["by"] == "day":
             columns, rows = reports.DAY_COLUMNS, reports.sales_by_day(since, until)
         else:
