@@ -24,6 +24,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   which mails owners before a key expires.
 - Feature flags: start and end dates, staff preview, weighted variants for experiments
   (`apps.flags.variant`), `manage.py flags`, and an audit entry for every change.
+- Files: rename, search and type filter, usage against the quota, a `sha256` checksum,
+  download-limited share links, and listing or revoking links one by one.
 
 ### Performance
 
@@ -38,6 +40,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   PostgreSQL.
 - Feature flags: a read during a save no longer keeps the old answer cached for five minutes, and
   a key ending in a newline is refused.
+- Files: a row whose bytes are gone from storage answers 404 rather than 500, and control
+  characters are dropped from a file name.
 
 ## [2.4.2] - 2026-12-29
 

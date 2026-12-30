@@ -15,7 +15,17 @@ from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
 from apps.files import services
-from apps.files.rest.schemas import DeletedOut, FileOut, FilePage, RevokedOut, ShareIn, ShareOut
+from apps.files.rest.schemas import (
+    DeletedOut,
+    FileOut,
+    FilePage,
+    FilePatch,
+    RevokedOut,
+    ShareIn,
+    ShareLinkOut,
+    ShareOut,
+    UsageOut,
+)
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from infrastructure.auth.core.sessions import api_auth
@@ -32,6 +42,8 @@ def _found(method: Any, *args: Any) -> Any:
         return method(*args)
     except services.FileNotFound as missing:
         raise HttpError(404, str(missing)) from None
+    except ValidationError as refused:
+        raise HttpError(400, "; ".join(refused.messages)) from None
 
 
 @router.post(
@@ -54,10 +66,23 @@ def upload_file(
 
 @router.get("", response=FilePage, summary="List files this account may see")
 def list_files(
-    request: HttpRequest, limit: int = services.DEFAULT_PAGE, offset: int = 0
+    request: HttpRequest,
+    limit: int = services.DEFAULT_PAGE,
+    offset: int = 0,
+    search: str = "",
+    content_type: str = "",
 ) -> dict[str, Any]:
-    """The caller's own files, newest first; every file for staff."""
-    return services.list_files(request.user, limit=limit, offset=offset)
+    """The caller's own files, newest first; every file for staff.
+
+    `content_type` is exact (`application/pdf`) or a family ending in a slash (`image/`)."""
+    return services.list_files(
+        request.user, limit=limit, offset=offset, search=search, content_type=content_type
+    )
+
+
+@router.get("/usage", response=UsageOut, summary="How much this account stores")
+def usage(request: HttpRequest) -> dict[str, int]:
+    return services.usage(request.user)
 
 
 @router.get("/shared", auth=None, summary="Download a file through a share link")
@@ -78,12 +103,28 @@ def download_shared(request: HttpRequest, token: str) -> FileResponse:
 def create_share(
     request: HttpRequest, file_id: UUID, payload: ShareIn
 ) -> tuple[int, dict[str, Any]]:
-    try:
-        made = _found(services.create_share, request.user, file_id, payload.expires_in_minutes)
-    except ValidationError as refused:
-        raise HttpError(400, "; ".join(refused.messages)) from None
+    made = _found(
+        services.create_share,
+        request.user,
+        file_id,
+        payload.expires_in_minutes,
+        payload.max_downloads,
+    )
     url = reverse(f"{request.resolver_match.namespace}:download_shared")
     return 201, {**made, "url": request.build_absolute_uri(f"{url}?token={made['token']}")}
+
+
+@router.get(
+    "/{file_id}/shares", response=list[ShareLinkOut], summary="List a file's live share links"
+)
+def list_shares(request: HttpRequest, file_id: UUID) -> list[dict[str, Any]]:
+    return _found(services.list_shares, request.user, file_id)
+
+
+@router.delete("/{file_id}/shares/{share_id}", response=RevokedOut, summary="Revoke one share link")
+def revoke_share(request: HttpRequest, file_id: UUID, share_id: UUID) -> dict[str, int]:
+    _found(services.revoke_share, request.user, file_id, share_id)
+    return {"revoked": 1}
 
 
 @router.delete("/{file_id}/shares", response=RevokedOut, summary="Revoke a file's share links")
@@ -94,6 +135,12 @@ def revoke_shares(request: HttpRequest, file_id: UUID) -> dict[str, int]:
 @router.get("/{file_id}", response=FileOut, summary="Read one file's metadata")
 def get_file(request: HttpRequest, file_id: UUID) -> dict[str, Any]:
     return _found(services.get, request.user, file_id)
+
+
+@router.patch("/{file_id}", response=FileOut, summary="Rename a file")
+def rename_file(request: HttpRequest, file_id: UUID, payload: FilePatch) -> dict[str, Any]:
+    """The extension still has to be one the content may carry."""
+    return _found(services.rename, request.user, file_id, payload.name)
 
 
 @router.get("/{file_id}/download", summary="Download one file's bytes")

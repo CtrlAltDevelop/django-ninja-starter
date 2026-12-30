@@ -19,8 +19,10 @@ from apps.files import services
 from apps.files.graph.types import (
     FileContentType,
     FilePageType,
+    FileShareLinkType,
     FileShareType,
     FileType,
+    FileUsageType,
     file_type,
 )
 from infrastructure.common.errors import ApiError
@@ -38,6 +40,8 @@ def _found(method: Any, *args: Any) -> Any:
         return method(*args)
     except services.FileNotFound as error:
         raise ApiError("No such file.", status=404, title=ResponseTitle.NOT_FOUND) from error
+    except ValidationError as refused:
+        raise ApiError("; ".join(refused.messages), status=400) from refused
 
 
 def decode(content_base64: str) -> bytes:
@@ -56,15 +60,38 @@ class Query:
     @strawberry.field(description="Files this account may see, newest first.")
     @resolver
     def files(
-        self, info: Info[Any, Any], limit: int = services.DEFAULT_PAGE, offset: int = 0
+        self,
+        info: Info[Any, Any],
+        limit: int = services.DEFAULT_PAGE,
+        offset: int = 0,
+        search: str = "",
+        content_type: str = "",
     ) -> FilePageType:
-        page = services.list_files(_caller(info), limit=limit, offset=offset)
+        page = services.list_files(
+            _caller(info), limit=limit, offset=offset, search=search, content_type=content_type
+        )
         return FilePageType(
             files=[file_type(row) for row in page["files"]],
             total=page["total"],
             limit=page["limit"],
             offset=page["offset"],
         )
+
+    @strawberry.field(description="How much this account stores, and the most it may.")
+    @resolver
+    def file_usage(self, info: Info[Any, Any]) -> FileUsageType:
+        held = services.usage(_caller(info))
+        return FileUsageType(
+            files=held["files"],
+            total_bytes=str(held["bytes"]),
+            quota_bytes=str(held["quota_bytes"]),
+        )
+
+    @strawberry.field(description="The live share links to one of your files.")
+    @resolver
+    def file_shares(self, info: Info[Any, Any], file_id: str) -> list[FileShareLinkType]:
+        rows = _found(services.list_shares, _caller(info), file_id)
+        return [FileShareLinkType(**row) for row in rows]
 
     @strawberry.field(description="One file's metadata.")
     @resolver
@@ -99,12 +126,23 @@ class Mutation:
         info: Info[Any, Any],
         file_id: str,
         expires_in_minutes: int = services.DEFAULT_SHARE_MINUTES,
+        max_downloads: int = 0,
     ) -> FileShareType:
-        try:
-            made = _found(services.create_share, _caller(info), file_id, expires_in_minutes)
-        except ValidationError as refused:
-            raise ApiError("; ".join(refused.messages), status=400) from refused
+        made = _found(
+            services.create_share, _caller(info), file_id, expires_in_minutes, max_downloads
+        )
         return FileShareType(**made)
+
+    @strawberry.mutation(description="End one share link to one of your files.")
+    @resolver
+    def revoke_file_share(self, info: Info[Any, Any], file_id: str, share_id: str) -> bool:
+        _found(services.revoke_share, _caller(info), file_id, share_id)
+        return True
+
+    @strawberry.mutation(description="Rename one of your files.")
+    @resolver
+    def rename_file(self, info: Info[Any, Any], file_id: str, name: str) -> FileType:
+        return file_type(_found(services.rename, _caller(info), file_id, name))
 
     @strawberry.mutation(description="End every share link to one of your files.")
     @resolver

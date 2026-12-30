@@ -10,6 +10,8 @@
   found" a missing id gets, so an id never confirms another account's file.
 """
 
+import hashlib
+import logging
 import posixpath
 import uuid
 from datetime import timedelta
@@ -21,17 +23,20 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.db import transaction
-from django.db.models import QuerySet, Sum
+from django.db.models import Count, F, Q, QuerySet, Sum
 from django.utils import timezone
 
 from apps.files.models import FileShare, StoredFile
 from infrastructure.common.uploads import SNIFF_BYTES, check_size, extension_of, sniff
 from infrastructure.oauth.core.tokens import generate_token, hash_token
 
+logger = logging.getLogger(__name__)
+
 DEFAULT_PAGE = 50
 MAX_PAGE = 100
 DEFAULT_SHARE_MINUTES = 60
 MAX_SHARE_MINUTES = 7 * 24 * 60
+MAX_SHARE_DOWNLOADS = 1_000_000
 
 #: Sniffed type -> the extensions a file of that type may be named with. Office
 #: documents are zip archives, so they sniff as one. Nothing a browser executes
@@ -70,6 +75,17 @@ def payload(row: StoredFile) -> dict[str, Any]:
         "content_type": row.content_type,
         "size": row.size,
         "created_at": row.created_at.isoformat(),
+        "sha256": row.sha256,
+    }
+
+
+def share_payload(share: FileShare) -> dict[str, Any]:
+    return {
+        "id": str(share.id),
+        "expires_at": share.expires_at.isoformat(),
+        "created_at": share.created_at.isoformat(),
+        "max_downloads": share.max_downloads,
+        "downloads": share.downloads,
     }
 
 
@@ -94,13 +110,45 @@ def validate(name: str, content: IO[bytes], size: int) -> str:
     content.seek(0)
     if content_type not in ALLOWED_TYPES:
         raise ValidationError("That kind of file is not accepted.")
+    _check_extension(name, content_type)
+    return content_type
+
+
+def _check_extension(name: str, content_type: str) -> None:
     extension = extension_of(name)
     if extension not in ALLOWED_TYPES[content_type]:
         raise ValidationError(
             f"The content is {content_type}, which may be named "
             f"{', '.join(ALLOWED_TYPES[content_type])}, not {extension or 'with no extension'}."
         )
-    return content_type
+
+
+def _clean_name(name: str) -> str:
+    """The last part of a path, without the control characters a header cannot carry."""
+    last = posixpath.basename(name.replace("\\", "/"))
+    return "".join(char for char in last if char.isprintable()).strip()
+
+
+def _digest(content: IO[bytes]) -> str:
+    content.seek(0)
+    digest = hashlib.file_digest(content, "sha256").hexdigest()
+    content.seek(0)
+    return digest
+
+
+def _used(user: Any) -> tuple[int, int]:
+    held = StoredFile.objects.filter(owner=user).aggregate(count=Count("pk"), total=Sum("size"))
+    return held["count"], held["total"] or 0
+
+
+def _quota() -> int:
+    return int(settings.FILES_QUOTA_MB) * 1024 * 1024
+
+
+def usage(user: Any) -> dict[str, int]:
+    """What this account stores, and the most it may. A quota of 0 is none."""
+    count, total = _used(user)
+    return {"files": count, "bytes": total, "quota_bytes": _quota()}
 
 
 def _check_quota(user: Any, size: int) -> None:
@@ -109,29 +157,59 @@ def _check_quota(user: Any, size: int) -> None:
     The account row is locked first, so two uploads at once cannot both fit into
     the last of the space. Call inside a transaction.
     """
-    limit = int(settings.FILES_QUOTA_MB) * 1024 * 1024
+    limit = _quota()
     if not limit:
         return
     get_user_model().objects.select_for_update().filter(pk=user.pk).first()
-    used = StoredFile.objects.filter(owner=user).aggregate(total=Sum("size"))["total"] or 0
-    if used + size > limit:
+    if _used(user)[1] + size > limit:
         raise ValidationError(f"That would exceed your storage quota of {limit // 1024} KB.")
 
 
 def create_share(
-    user: Any, file_id: UUID | str, expires_in_minutes: int = DEFAULT_SHARE_MINUTES
+    user: Any,
+    file_id: UUID | str,
+    expires_in_minutes: int = DEFAULT_SHARE_MINUTES,
+    max_downloads: int = 0,
 ) -> dict[str, Any]:
-    """A link anyone holding it can download from until it expires.
+    """A link anyone holding it can download from until it expires or is used up.
 
     Owner only, staff included. The token is answered here once; only its hash is kept.
     """
     if not 1 <= expires_in_minutes <= MAX_SHARE_MINUTES:
         raise ValidationError(f"A link lasts between 1 and {MAX_SHARE_MINUTES} minutes.")
+    if not 0 <= max_downloads <= MAX_SHARE_DOWNLOADS:
+        raise ValidationError(f"max_downloads is between 0 and {MAX_SHARE_DOWNLOADS}.")
     row = _owned_row(user, file_id)
     token = generate_token(32)
     expires_at = timezone.now() + timedelta(minutes=expires_in_minutes)
-    FileShare.objects.create(file=row, token_hash=hash_token(token), expires_at=expires_at)
-    return {"token": token, "expires_at": expires_at.isoformat()}
+    share = FileShare.objects.create(
+        file=row, token_hash=hash_token(token), expires_at=expires_at, max_downloads=max_downloads
+    )
+    return {"token": token, **share_payload(share)}
+
+
+def _live_shares() -> QuerySet[FileShare]:
+    """Links that still open something: not expired, and not used up."""
+    return FileShare.objects.filter(expires_at__gt=timezone.now()).filter(
+        Q(max_downloads=0) | Q(downloads__lt=F("max_downloads"))
+    )
+
+
+def list_shares(user: Any, file_id: UUID | str) -> list[dict[str, Any]]:
+    """The live links to one of your files. A token is never shown again."""
+    rows = _live_shares().filter(file=_owned_row(user, file_id)).order_by("-created_at")
+    return [share_payload(share) for share in rows]
+
+
+def revoke_share(user: Any, file_id: UUID | str, share_id: UUID | str) -> None:
+    """End one link and leave the others."""
+    try:
+        wanted = UUID(str(share_id))
+    except ValueError:
+        raise FileNotFound("No such link.") from None
+    deleted, _ = FileShare.objects.filter(file=_owned_row(user, file_id), pk=wanted).delete()
+    if not deleted:
+        raise FileNotFound("No such link.")
 
 
 def revoke_shares(user: Any, file_id: UUID | str) -> int:
@@ -141,19 +219,29 @@ def revoke_shares(user: Any, file_id: UUID | str) -> int:
 
 
 def open_shared(token: str) -> tuple[dict[str, Any], IO[bytes]]:
-    """The file a live link points at; unknown, expired and revoked are one answer."""
+    """The file a live link points at; unknown, expired, revoked and used up are one answer."""
     share = (
-        FileShare.objects.select_related("file")
-        .filter(
-            token_hash=hash_token(token),
-            expires_at__gt=timezone.now(),
-            file__owner__is_active=True,
-        )
+        _live_shares()
+        .select_related("file")
+        .filter(token_hash=hash_token(token), file__owner__is_active=True)
         .first()
     )
     if share is None:
         raise FileNotFound("No such file.")
-    return payload(share.file), default_storage.open(share.file.storage_key, "rb")
+    handle = _open(share.file)
+    # Counted in one conditional update, so two downloads cannot both take the last one.
+    if not _live_shares().filter(pk=share.pk).update(downloads=F("downloads") + 1):
+        handle.close()
+        raise FileNotFound("No such file.")
+    return payload(share.file), handle
+
+
+def _open(row: StoredFile) -> IO[bytes]:
+    try:
+        return default_storage.open(row.storage_key, "rb")
+    except FileNotFoundError:
+        logger.error("The bytes of file %s are missing from storage.", row.pk)
+        raise FileNotFound("No such file.") from None
 
 
 def _owned_row(user: Any, file_id: UUID | str) -> StoredFile:
@@ -166,6 +254,7 @@ def _owned_row(user: Any, file_id: UUID | str) -> StoredFile:
 def upload(user: Any, name: str, content: IO[bytes], size: int) -> dict[str, Any]:
     """Validate and store one file owned by ``user``."""
     content_type = validate(name, content, size)
+    sha256 = _digest(content)
     key = posixpath.join(
         upload_root(), f"{timezone.now():%Y/%m/%d}", uuid.uuid4().hex + extension_of(name)
     )
@@ -175,10 +264,11 @@ def upload(user: Any, name: str, content: IO[bytes], size: int) -> dict[str, Any
         try:
             row = StoredFile.objects.create(
                 owner=user,
-                name=posixpath.basename(name.replace("\\", "/"))[:255] or "file",
+                name=_clean_name(name)[:255] or "file",
                 storage_key=stored,
                 content_type=content_type,
                 size=size,
+                sha256=sha256,
             )
         except Exception:
             default_storage.delete(stored)
@@ -186,9 +276,35 @@ def upload(user: Any, name: str, content: IO[bytes], size: int) -> dict[str, Any
     return payload(row)
 
 
-def list_files(user: Any, *, limit: int = DEFAULT_PAGE, offset: int = 0) -> dict[str, Any]:
+def rename(user: Any, file_id: UUID | str, name: str) -> dict[str, Any]:
+    """Give one of your files another name. Its extension still has to fit its content."""
+    cleaned = _clean_name(name)
+    if not cleaned or len(cleaned) > 255:
+        raise ValidationError("A file name is between 1 and 255 characters.")
+    row = _owned_row(user, file_id)
+    _check_extension(cleaned, row.content_type)
+    row.name = cleaned
+    row.save(update_fields=["name"])
+    return payload(row)
+
+
+def list_files(
+    user: Any,
+    *,
+    limit: int = DEFAULT_PAGE,
+    offset: int = 0,
+    search: str = "",
+    content_type: str = "",
+) -> dict[str, Any]:
+    """A page of files. ``content_type`` is exact, or a family such as ``image/``."""
     limit, offset = window(limit, offset)
     rows = _visible(user)
+    if search:
+        rows = rows.filter(name__icontains=search)
+    if content_type.endswith("/"):
+        rows = rows.filter(content_type__startswith=content_type)
+    elif content_type:
+        rows = rows.filter(content_type=content_type)
     return {
         "files": [payload(row) for row in rows[offset : offset + limit]],
         "total": rows.count(),
@@ -204,7 +320,7 @@ def get(user: Any, file_id: UUID | str) -> dict[str, Any]:
 def open_file(user: Any, file_id: UUID | str) -> tuple[dict[str, Any], IO[bytes]]:
     """The file's metadata and an open binary handle the caller must close."""
     row = _row(user, file_id)
-    return payload(row), default_storage.open(row.storage_key, "rb")
+    return payload(row), _open(row)
 
 
 def read(user: Any, file_id: UUID | str) -> tuple[dict[str, Any], bytes]:

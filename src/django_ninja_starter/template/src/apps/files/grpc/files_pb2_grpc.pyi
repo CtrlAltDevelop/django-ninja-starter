@@ -5,6 +5,7 @@ isort:skip_file
 
 from apps.files.grpc import files_pb2 as _files_pb2
 from collections import abc as _abc
+from google.protobuf import empty_pb2 as _empty_pb2
 from grpc import aio as _aio
 import abc as _abc_1
 import grpc as _grpc
@@ -35,9 +36,13 @@ class FileControllerStub:
     Download: _grpc.UnaryUnaryMultiCallable[_files_pb2.DownloadRequest, _files_pb2.FileContent]
     Get: _grpc.UnaryUnaryMultiCallable[_files_pb2.GetRequest, _files_pb2.StoredFile]
     List: _grpc.UnaryUnaryMultiCallable[_files_pb2.ListRequest, _files_pb2.FileList]
+    ListShares: _grpc.UnaryUnaryMultiCallable[_files_pb2.ListSharesRequest, _files_pb2.ShareList]
+    Rename: _grpc.UnaryUnaryMultiCallable[_files_pb2.RenameRequest, _files_pb2.StoredFile]
+    RevokeShare: _grpc.UnaryUnaryMultiCallable[_files_pb2.RevokeShareRequest, _files_pb2.RevokedShares]
     RevokeShares: _grpc.UnaryUnaryMultiCallable[_files_pb2.RevokeSharesRequest, _files_pb2.RevokedShares]
     Share: _grpc.UnaryUnaryMultiCallable[_files_pb2.ShareRequest, _files_pb2.FileShare]
     Upload: _grpc.UnaryUnaryMultiCallable[_files_pb2.UploadRequest, _files_pb2.StoredFile]
+    Usage: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _files_pb2.FileUsage]
 
 @_typing.type_check_only
 class FileControllerAsyncStub(FileControllerStub):
@@ -46,9 +51,13 @@ class FileControllerAsyncStub(FileControllerStub):
     Download: _aio.UnaryUnaryMultiCallable[_files_pb2.DownloadRequest, _files_pb2.FileContent]  # type: ignore[assignment]
     Get: _aio.UnaryUnaryMultiCallable[_files_pb2.GetRequest, _files_pb2.StoredFile]  # type: ignore[assignment]
     List: _aio.UnaryUnaryMultiCallable[_files_pb2.ListRequest, _files_pb2.FileList]  # type: ignore[assignment]
+    ListShares: _aio.UnaryUnaryMultiCallable[_files_pb2.ListSharesRequest, _files_pb2.ShareList]  # type: ignore[assignment]
+    Rename: _aio.UnaryUnaryMultiCallable[_files_pb2.RenameRequest, _files_pb2.StoredFile]  # type: ignore[assignment]
+    RevokeShare: _aio.UnaryUnaryMultiCallable[_files_pb2.RevokeShareRequest, _files_pb2.RevokedShares]  # type: ignore[assignment]
     RevokeShares: _aio.UnaryUnaryMultiCallable[_files_pb2.RevokeSharesRequest, _files_pb2.RevokedShares]  # type: ignore[assignment]
     Share: _aio.UnaryUnaryMultiCallable[_files_pb2.ShareRequest, _files_pb2.FileShare]  # type: ignore[assignment]
     Upload: _aio.UnaryUnaryMultiCallable[_files_pb2.UploadRequest, _files_pb2.StoredFile]  # type: ignore[assignment]
+    Usage: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _files_pb2.FileUsage]  # type: ignore[assignment]
 
 class FileControllerServicer(metaclass=_abc_1.ABCMeta):
     @_abc_1.abstractmethod
@@ -80,6 +89,27 @@ class FileControllerServicer(metaclass=_abc_1.ABCMeta):
     ) -> _typing.Union[_files_pb2.FileList, _abc.Awaitable[_files_pb2.FileList]]: ...
 
     @_abc_1.abstractmethod
+    def ListShares(
+        self,
+        request: _files_pb2.ListSharesRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.ShareList, _abc.Awaitable[_files_pb2.ShareList]]: ...
+
+    @_abc_1.abstractmethod
+    def Rename(
+        self,
+        request: _files_pb2.RenameRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.StoredFile, _abc.Awaitable[_files_pb2.StoredFile]]: ...
+
+    @_abc_1.abstractmethod
+    def RevokeShare(
+        self,
+        request: _files_pb2.RevokeShareRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.RevokedShares, _abc.Awaitable[_files_pb2.RevokedShares]]: ...
+
+    @_abc_1.abstractmethod
     def RevokeShares(
         self,
         request: _files_pb2.RevokeSharesRequest,
@@ -99,5 +129,12 @@ class FileControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _files_pb2.UploadRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_files_pb2.StoredFile, _abc.Awaitable[_files_pb2.StoredFile]]: ...
+
+    @_abc_1.abstractmethod
+    def Usage(
+        self,
+        request: _empty_pb2.Empty,
+        context: _ServicerContext,
+    ) -> _typing.Union[_files_pb2.FileUsage, _abc.Awaitable[_files_pb2.FileUsage]]: ...
 
 def add_FileControllerServicer_to_server(servicer: FileControllerServicer, server: _typing.Union[_grpc.Server, _aio.Server]) -> None: ...

@@ -12,3 +12,14 @@ class StoredFile(serializers.Serializer[dict[str, object]]):
     content_type = serializers.CharField()
     size = serializers.IntegerField()
     created_at = serializers.CharField()
+    sha256 = serializers.CharField()
+
+
+class ShareLink(serializers.Serializer[dict[str, object]]):
+    """One live link to a file, without its token."""
+
+    id = serializers.CharField()
+    expires_at = serializers.CharField()
+    created_at = serializers.CharField()
+    max_downloads = serializers.IntegerField()
+    downloads = serializers.IntegerField()

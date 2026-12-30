@@ -20,7 +20,16 @@ class StoredFileAdmin(ModelAdmin):
     list_display = ("name", "owner", "content_type", "size", "created_at")
     list_filter = ("content_type",)
     search_fields = ("name", "owner__username", "owner__email")
-    readonly_fields = ("id", "owner", "name", "storage_key", "content_type", "size", "created_at")
+    readonly_fields = (
+        "id",
+        "owner",
+        "name",
+        "storage_key",
+        "content_type",
+        "size",
+        "sha256",
+        "created_at",
+    )
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False
@@ -33,10 +42,10 @@ class StoredFileAdmin(ModelAdmin):
 class FileShareAdmin(ModelAdmin):
     """Live and expired share links. Deleting one revokes it."""
 
-    list_display = ("file", "expires_at", "created_at")
+    list_display = ("file", "expires_at", "downloads", "max_downloads", "created_at")
     search_fields = ("file__name",)
-    fields = ("file", "expires_at", "created_at")
-    readonly_fields = ("file", "expires_at", "created_at")
+    fields = ("file", "expires_at", "downloads", "max_downloads", "created_at")
+    readonly_fields = fields
     list_select_related = ("file",)
 
     def has_add_permission(self, request: HttpRequest) -> bool:

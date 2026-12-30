@@ -13,6 +13,7 @@ class FileType:
     content_type: str
     size: int
     created_at: str
+    sha256: str
 
 
 @strawberry.type
@@ -37,6 +38,30 @@ class FileShareType:
 
     token: str
     expires_at: str
+    id: str
+    created_at: str
+    max_downloads: int
+    downloads: int
+
+
+@strawberry.type
+class FileShareLinkType:
+    """One live link. Its token was shown when it was made and is not kept."""
+
+    id: str
+    expires_at: str
+    created_at: str
+    max_downloads: int
+    downloads: int
+
+
+@strawberry.type
+class FileUsageType:
+    """Byte counts are text: a GraphQL ``Int`` stops at 2 GB. A quota of ``0`` is none."""
+
+    files: int
+    total_bytes: str
+    quota_bytes: str
 
 
 def file_type(row: dict[str, Any]) -> FileType:
