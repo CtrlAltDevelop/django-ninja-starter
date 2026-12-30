@@ -131,7 +131,10 @@ def _documented_apps(root: Path) -> list[DocumentedApp]:
     return sorted(found, key=lambda app: app.path.as_posix())
 
 
-def _operations() -> dict[str, set[tuple[str, str, bool, str]]]:
+Operations = dict[str, set[tuple[str, str, bool, str]]]
+
+
+def _operations() -> Operations:
     """Return ``(verb, path, needs auth, summary)`` grouped by URL prefix.
 
     Read from the OpenAPI schema rather than from the routers, so what is
@@ -145,7 +148,7 @@ def _operations() -> dict[str, set[tuple[str, str, bool, str]]]:
     """
     from config.api import apis
 
-    grouped: dict[str, set[tuple[str, str, bool, str]]] = {}
+    grouped: Operations = {}
     for version, api in apis.items():
         schema = api.get_openapi_schema()
         for path, operations in schema["paths"].items():
@@ -162,10 +165,10 @@ def _operations() -> dict[str, set[tuple[str, str, bool, str]]]:
     return grouped
 
 
-def _routes_table(prefix: str) -> str:
+def _routes_table(prefix: str, operations: Operations | None = None) -> str:
     if not prefix:
         return "_This app publishes no routes of its own._"
-    grouped = _operations()
+    grouped = _operations() if operations is None else operations
     rows = [
         entry
         for path, entries in grouped.items()
@@ -326,10 +329,10 @@ def _scaffold(app: DocumentedApp) -> str:
     return "\n".join(part for part in body if part)
 
 
-def _render(app: DocumentedApp, text: str) -> str:
+def _render(app: DocumentedApp, text: str, operations: Operations) -> str:
     """Replace each generated block in ``text``, leaving everything else alone."""
     generated = {
-        "routes": _routes_table(app.prefix),
+        "routes": _routes_table(app.prefix, operations),
         "models": _models_table(app.label),
         "admin": _admin_notes(app.label),
         "settings": _settings_table(app),
@@ -371,9 +374,10 @@ class Command(BaseCommand):
         stale: list[str] = []
         written = 0
 
+        operations = _operations()  # Builds every version's schema: once, not once per page.
         for app in _documented_apps(root):
             existing = app.path.read_text(encoding="utf-8") if app.path.exists() else ""
-            rendered = _render(app, existing or _scaffold(app))
+            rendered = _render(app, existing or _scaffold(app), operations)
             if rendered == existing:
                 continue
             relative = app.path.relative_to(root.parent)
