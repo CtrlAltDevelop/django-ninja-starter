@@ -148,3 +148,10 @@ def test_a_rotated_key_is_not_warned_about(alice: Any) -> None:
     ApiKey.objects.filter(expires_at__lt=timezone.now() + timedelta(days=1)).get()
 
     assert services.warn_expiring() == 0
+
+
+def test_a_name_with_a_newline_is_still_warned_about(alice: Any) -> None:
+    ApiKey.objects.filter(pk=make(alice, expires_in_days=1)["id"]).update(name="deploy\nbot")
+
+    assert services.warn_expiring() == 1
+    assert mail.outbox[0].subject == "Your API key deploy bot expires soon"

@@ -134,6 +134,8 @@ def test_the_command_switches_and_lists() -> None:
     assert run("beta", "--everybody") == "beta: off"
     assert run() == run("beta") == "beta: off"
     assert AuditEntry.objects.filter(action="flag.saved", actor=None).count() == 3
+    run("bare", "--create")
+    assert AuditEntry.objects.filter(action="flag.saved", actor=None).count() == 4
     for bad in ("nope", "nope --on", "beta --rollout=101", "--on", "a.b --create"):
         with pytest.raises(CommandError):
             run(*bad.split())

@@ -611,5 +611,6 @@ level is kept but arrives already read and is not pushed. Broadcasts are unaffec
 
 `email_digest` (off by default) asks for a mail about what is still unread. Schedule
 `manage.py notifications_digest`, daily for example; it mails each notification at most once, and
-broadcasts never. A field left out of the `PUT` stays as it is. gRPC's `SetPreferences` always
-replaces `muted_levels`, because protobuf cannot tell an empty list from a missing one.
+broadcasts never. A field left out of the `PUT` stays as it is. Protobuf cannot tell an empty
+list from a missing one, so gRPC's `SetPreferences` with `email_digest` and no `muted_levels`
+leaves the mutes as they are. To unmute everything, send neither.

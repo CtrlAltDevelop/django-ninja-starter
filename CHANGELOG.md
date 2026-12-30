@@ -6,6 +6,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.5.1] - 2026-12-30
+
+### Fixed
+
+- gRPC `SetPreferences` with `email_digest` and no `muted_levels` no longer unmutes every level.
+  To unmute everything, send the request without either.
+- `manage.py flags <key> --create` with no other option writes its audit entry.
+- The expiry mail for an API key whose name holds a newline is sent instead of failing on every run.
+
 ## [2.5.0] - 2026-12-30
 
 **Upgrading.** Run `manage.py migrate`: apikeys, files, flags, notifications, shop and webhooks each add a migration.

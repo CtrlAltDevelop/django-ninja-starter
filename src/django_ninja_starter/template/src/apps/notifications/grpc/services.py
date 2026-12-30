@@ -267,11 +267,10 @@ class NotificationService(generics.GenericService):
     @action
     async def SetPreferences(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
-        row = await sync_to_async(notification_service.set_preferences)(
-            user,
-            list(request.muted_levels),
-            request.email_digest if request.HasField("email_digest") else None,
-        )
+        digest = request.email_digest if request.HasField("email_digest") else None
+        # An empty list cannot be told from a missing one: beside a digest it is left alone.
+        muted = list(request.muted_levels) or (None if digest is not None else [])
+        row = await sync_to_async(notification_service.set_preferences)(user, muted, digest)
         return _pb2().NotificationPreferences(**row)
 
     async def _resolve(self, user: Any, notification_id: str, method: str) -> Any:
