@@ -12,7 +12,7 @@ from apps.files.tests.conftest import PNG, access_token
 Stub = files_pb2_grpc.FileControllerStub
 
 
-def test_needs_a_credential(transactional_db: None, grpc_call: Callable[..., Any]) -> None:
+def test_needs_a_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "List", files_pb2.ListRequest())
     assert refusal.value.code() is grpc.StatusCode.UNAUTHENTICATED

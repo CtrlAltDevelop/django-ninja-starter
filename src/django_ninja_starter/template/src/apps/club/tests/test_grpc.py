@@ -3,10 +3,6 @@
 Every call reads its account out of ``authorization`` metadata, so there is no
 field on any request that could name somebody else's membership or somebody
 else's club's members. That is the property worth checking here.
-
-``transactional_db`` throughout: the server answers on its own connection, and
-rows sitting in the test's open transaction are not there yet as far as it is
-concerned.
 """
 
 from collections.abc import Callable
@@ -25,14 +21,14 @@ Stub = club_pb2_grpc.ClubControllerStub
 
 
 @pytest.fixture
-def joined(transactional_db: None, alice: Any, club: Club) -> Any:
+def joined(db: None, alice: Any, club: Club) -> Any:
     """Alice, already in the club, on a connection the server can also see."""
     club_service.join(alice, club.slug)
     return alice
 
 
 def test_the_club_list_arrives(
-    transactional_db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]
+    db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(Stub, "ListClubs", club_pb2.ListClubsRequest(), token=access_token(alice))
 
@@ -40,7 +36,7 @@ def test_the_club_list_arrives(
 
 
 def test_one_club_carries_its_ladder_in_order(
-    transactional_db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]
+    db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(
         Stub, "GetClub", club_pb2.ClubRequest(slug="explorers"), token=access_token(alice)
@@ -60,9 +56,7 @@ def test_where_an_account_stands(joined: Any, grpc_call: Callable[..., Any]) -> 
     assert reply.membership.xp_to_next == 100
 
 
-def test_joining_over_grpc(
-    transactional_db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]
-) -> None:
+def test_joining_over_grpc(db: None, alice: Any, club: Club, grpc_call: Callable[..., Any]) -> None:
     reply = grpc_call(
         Stub, "Join", club_pb2.JoinRequest(slug="explorers"), token=access_token(alice)
     )
@@ -123,16 +117,14 @@ def test_the_leaderboard_is_the_callers_own_club(
 
 
 def test_the_event_list_is_the_registry(
-    transactional_db: None, alice: Any, test_event: str, grpc_call: Callable[..., Any]
+    db: None, alice: Any, test_event: str, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(Stub, "Events", Empty(), token=access_token(alice))
 
     assert test_event in {row.key for row in reply.events}
 
 
-def test_an_unsigned_call_is_refused(
-    transactional_db: None, club: Club, grpc_call: Callable[..., Any]
-) -> None:
+def test_an_unsigned_call_is_refused(db: None, club: Club, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.RpcError):
         grpc_call(Stub, "MyMembership", Empty())
 

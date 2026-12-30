@@ -1,7 +1,7 @@
 """Reading content over gRPC.
 
 Public, like the routes: no credential, because reading a published site needs
-none. `transactional_db` throughout -- the server answers on its own connection.
+none.
 """
 
 import json
@@ -19,7 +19,7 @@ Stub = cms_pb2_grpc.ContentControllerStub
 
 
 @pytest.fixture
-def published(transactional_db: None, home: Page) -> Page:
+def published(db: None, home: Page) -> Page:
     """The shared `home` fixture, on a connection the server can also see."""
     return home
 
@@ -31,7 +31,7 @@ def test_it_lists_the_published_pages(published: Page, grpc_call: Callable[..., 
 
 
 def test_a_draft_is_not_found_without_a_preview_token(
-    transactional_db: None, draft: Page, grpc_call: Callable[..., Any]
+    db: None, draft: Page, grpc_call: Callable[..., Any]
 ) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "Page", cms_pb2.PageRequest(name=draft.slug))
@@ -64,7 +64,7 @@ def test_a_field_carries_its_value_as_json_beside_its_type(
 
 
 def test_the_site_answers_before_anybody_has_filled_the_form_in(
-    transactional_db: None, grpc_call: Callable[..., Any]
+    db: None, grpc_call: Callable[..., Any]
 ) -> None:
     """Empty strings rather than a refusal, as over HTTP."""
     assert not SiteSettings.objects.exists()
@@ -75,7 +75,7 @@ def test_the_site_answers_before_anybody_has_filled_the_form_in(
     assert json.loads(reply.contact_json) == {}
 
 
-def test_menus_are_listed(transactional_db: None, grpc_call: Callable[..., Any]) -> None:
+def test_menus_are_listed(db: None, grpc_call: Callable[..., Any]) -> None:
     reply = grpc_call(Stub, "Menus", Empty())
 
     assert list(reply.menus) == []
@@ -99,7 +99,7 @@ def test_a_page_carries_its_structured_data(published: Page, grpc_call: Callable
 
 
 def test_a_menu_keeps_its_sub_entries(
-    transactional_db: None, main_menu: Any, grpc_call: Callable[..., Any]
+    db: None, main_menu: Any, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(Stub, "Menu", cms_pb2.MenuRequest(name="main"))
 

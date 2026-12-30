@@ -123,9 +123,7 @@ def test_graphql_ping_and_redeliver(alice: Any, client: Any) -> None:
     assert body["data"]["redeliverWebhook"] == {"status": "pending"}
 
 
-def test_grpc_ping_and_redeliver(
-    transactional_db: None, alice: Any, grpc_call: Callable[..., Any]
-) -> None:
+def test_grpc_ping_and_redeliver(db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
     from apps.webhooks.grpc import webhooks_pb2, webhooks_pb2_grpc
 
     stub = webhooks_pb2_grpc.WebhookControllerStub
@@ -174,7 +172,7 @@ def test_manual_sends_are_capped_per_account(
 
 
 def test_grpc_manual_sends_are_capped(
-    transactional_db: None, alice: Any, grpc_call: Callable[..., Any], settings: Any
+    db: None, alice: Any, grpc_call: Callable[..., Any], settings: Any
 ) -> None:
     from apps.webhooks.grpc import webhooks_pb2, webhooks_pb2_grpc
 

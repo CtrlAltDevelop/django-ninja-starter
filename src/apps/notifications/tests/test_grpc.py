@@ -1,8 +1,4 @@
-"""Reading notifications over gRPC.
-
-`transactional_db` throughout: the server answers on its own connection and
-cannot see rows still sitting in a test's open transaction.
-"""
+"""Reading notifications over gRPC."""
 
 import json
 from collections.abc import Callable
@@ -21,7 +17,7 @@ Stub = notifications_pb2_grpc.NotificationControllerStub
 
 
 @pytest.fixture
-def alice(transactional_db: None) -> Any:
+def alice(db: None) -> Any:
     return get_user_model().objects.create_user(username="alice", email="alice@example.test")
 
 
@@ -48,7 +44,7 @@ def mail(alice: Any) -> tuple[Notification, Notification]:
     return announcement, mine
 
 
-def test_the_list_needs_a_credential(transactional_db: None, grpc_call: Callable[..., Any]) -> None:
+def test_the_list_needs_a_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "List", notifications_pb2.ListRequest())
 
@@ -245,9 +241,7 @@ def test_the_count_call_answers_a_filtered_total(
     assert reply.count == 1
 
 
-def test_the_count_call_needs_a_credential(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_the_count_call_needs_a_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "Count", notifications_pb2.CountRequest())
 
@@ -269,9 +263,7 @@ def test_emptying_the_tray_clears_the_list_and_the_badge(
     assert grpc_call(Stub, "List", notifications_pb2.ListRequest(), token=token).notifications == []
 
 
-def test_emptying_the_tray_needs_a_credential(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_emptying_the_tray_needs_a_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "DismissAll", Empty())
 

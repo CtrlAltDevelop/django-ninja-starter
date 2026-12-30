@@ -19,17 +19,17 @@ def _memory_storage(settings: Any) -> None:
 
 
 @pytest.fixture
-def alice(transactional_db: None) -> Any:
+def alice(db: None) -> Any:
     return get_user_model().objects.create_user(username="alice", email="alice@example.test")
 
 
 @pytest.fixture
-def bob(transactional_db: None) -> Any:
+def bob(db: None) -> Any:
     return get_user_model().objects.create_user(username="bob", email="bob@example.test")
 
 
 @pytest.fixture
-def staff(transactional_db: None) -> Any:
+def staff(db: None) -> Any:
     return get_user_model().objects.create_user(
         username="staff", email="staff@example.test", is_staff=True
     )

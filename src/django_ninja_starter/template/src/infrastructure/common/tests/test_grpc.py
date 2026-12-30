@@ -21,9 +21,7 @@ from infrastructure.common.services import HealthService
 Stub = common_pb2_grpc.HealthControllerStub
 
 
-def test_liveness_answers_over_a_real_channel(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_liveness_answers_over_a_real_channel(db: None, grpc_call: Callable[..., Any]) -> None:
     reply = grpc_call(Stub, "Liveness", Empty())
 
     assert reply.status == "ok"
@@ -31,18 +29,14 @@ def test_liveness_answers_over_a_real_channel(
     assert dict(reply.checks) == {}
 
 
-def test_readiness_reports_the_database_it_checked(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_readiness_reports_the_database_it_checked(db: None, grpc_call: Callable[..., Any]) -> None:
     reply = grpc_call(Stub, "Readiness", Empty())
 
     assert reply.status == "ok"
     assert dict(reply.checks) == {"database": "ok"}
 
 
-def test_an_unready_database_is_a_field_here_too(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_an_unready_database_is_a_field_here_too(db: None, grpc_call: Callable[..., Any]) -> None:
     """Three transports, one decision: gRPC says it in the message, as GraphQL does."""
     with patch.object(HealthService, "database_is_ready", return_value=False):
         reply = grpc_call(Stub, "Readiness", Empty())
