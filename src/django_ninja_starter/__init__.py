@@ -1,3 +1,3 @@
 """Django Ninja Starter project generator."""
 
-__version__ = "2.5.0"
+__version__ = "2.5.1"
