@@ -110,9 +110,10 @@ pythonpath = ["src"]
 testpaths = ["src", "tests"]
 norecursedirs = ["src/django_ninja_starter/template"]
 addopts = "--strict-markers --strict-config"
-# The example-project tests each build a project and run a suite inside it.
+# The slow tests build a project and run its whole suite; tests/conftest.py
+# starts them first, so nothing is left waiting for them at the end.
 # `pytest -m "not slow"` is the fast loop; CI and `make test` run everything.
-markers = ["slow: builds an example project in a subprocess"]
+markers = ["slow: runs a generated project's own suite in a subprocess"]
 # django-socio-grpc trips this thousands of times a run; collecting them costs time.
 filterwarnings = ["ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning"]
 

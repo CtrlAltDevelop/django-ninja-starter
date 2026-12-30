@@ -17,7 +17,7 @@ check:
 	$(ALL_APPS) python3 manage.py protos --check
 
 test:
-	pytest --cov -n auto
+	pytest --cov -n auto --dist loadgroup
 
 example:
 	python3 examples/walkthrough.py --rebuild

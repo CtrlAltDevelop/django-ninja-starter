@@ -24,6 +24,7 @@ def _boot() -> None:
     django.setup()
     from django.core.management import call_command
 
+    call_command("check")
     call_command("migrate", run_syncdb=True, verbosity=0)
 
 

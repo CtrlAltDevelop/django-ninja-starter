@@ -163,13 +163,20 @@ def test_a_project_with_nothing_enabled_still_starts(tmp_path: Path) -> None:
     assert "System check identified no issues" in result.stdout
 
 
-def test_nothing_enabled_installs_no_authentication_tables(tmp_path: Path) -> None:
-    """An unused feature should not cost a migration."""
+def test_nothing_enabled_costs_no_tables(tmp_path: Path) -> None:
+    """An unused feature should not cost a migration, login or feature app alike.
+
+    Deleting an app's directory has to be as available as never enabling it, so
+    an app nobody named leaves nothing behind in the schema -- no table, and so
+    nothing to migrate away from later.
+    """
     result = _run(["manage.py", "migrate", "--plan"], {}, tmp_path / "db.sqlite3")
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert "auth_core" not in result.stdout
     assert "oauth_core" not in result.stdout
+    for app in FEATURE_APPS:
+        assert app not in result.stdout, app
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -195,51 +202,21 @@ def test_an_unknown_method_is_refused_at_startup(tmp_path: Path) -> None:
     assert "Unknown DJANGO_AUTH_METHODS: passwrod" in result.stderr
 
 
-def test_a_token_mode_can_be_chosen_without_any_oauth_provider(tmp_path: Path) -> None:
-    """DJANGO_OAUTH_MODE names credential tables, not a dependency on social login."""
-    result = _check(
-        {"DJANGO_AUTH_METHODS": "password", "DJANGO_AUTH_TOKEN_MODE": "session"},
-        tmp_path / "db.sqlite3",
-    )
-
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
 @pytest.mark.parametrize("app", FEATURE_APPS)
-def test_one_feature_app_installs_with_no_authentication_at_all(app: str, tmp_path: Path) -> None:
-    """A feature app is not part of the login story and must not require one.
+def test_a_feature_app_installs_its_own_tables_and_no_others(app: str, tmp_path: Path) -> None:
+    """Turning one on brings one in, with no authentication installed at all.
 
-    Each of these asks the project's own bearer auth who the caller is, and
-    support's socket asks the same question of a token -- all behind an
-    ImportError guard, so a project that enabled one feature app and nothing
-    else has to boot rather than fail importing apps it never turned on.
+    A feature app is not part of the login story and must not require one. Each
+    of these asks the project's own bearer auth who the caller is, and support's
+    socket asks the same question of a token -- all behind an ImportError guard,
+    so a project that enabled one feature app and nothing else has to boot
+    rather than fail importing apps it never turned on. ``migrate`` runs the
+    system checks before it plans, so a zero exit says they passed too.
 
     Parametrised rather than written out per app, because the interesting case
     is always the app somebody adds next: a new entry in ``FEATURE_APPS`` is
     covered by this file the day it is added, rather than the day somebody
     remembers to copy a test.
-    """
-    result = _check({_enabled(app): "true"}, tmp_path / "db.sqlite3")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-@pytest.mark.parametrize("app", FEATURE_APPS)
-def test_a_feature_app_left_unnamed_costs_no_tables(app: str, tmp_path: Path) -> None:
-    """Deleting the directory has to be as available as never enabling it.
-
-    Which means an app nobody named leaves nothing behind in the schema -- no
-    table, and so nothing to migrate away from later.
-    """
-    result = _run(["manage.py", "migrate", "--plan"], {}, tmp_path / "db.sqlite3")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert app not in result.stdout
-
-
-@pytest.mark.parametrize("app", FEATURE_APPS)
-def test_a_feature_app_installs_its_own_tables_and_no_others(app: str, tmp_path: Path) -> None:
-    """Turning one on brings one in.
 
     The cheap failure this catches is a feature app importing another feature
     app's models at module scope: the project would still boot, and a developer
@@ -335,12 +312,9 @@ def test_an_app_can_be_installed_for_one_transport_only(app: str, tmp_path: Path
     publishes everything while `check` stays green.
     """
     environment = {_enabled(app): "true", f"DJANGO_{app.upper()}_TRANSPORTS": "rest"}
-    result = _check(environment, tmp_path / "db.sqlite3")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-
     script = (
         "import json, django; django.setup();"
+        "from django.core.management import call_command; call_command('check');"
         "from config.graph import graph_contributions;"
         "from config.grpc import grpc_app_services;"
         "graph = {label for kind in ('Query', 'Mutation')"

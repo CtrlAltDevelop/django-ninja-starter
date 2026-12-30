@@ -60,6 +60,7 @@ def test_generated_project_passes_django_check(tmp_path: Path) -> None:
     assert "System check identified no issues" in result.stdout
 
 
+@pytest.mark.slow
 def test_generated_project_runs_its_own_tests(tmp_path: Path) -> None:
     """The starter is only useful if what it emits is green out of the box."""
     target = create_project("smoke-test", tmp_path / "smoke-test")
