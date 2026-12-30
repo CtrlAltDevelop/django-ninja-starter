@@ -218,10 +218,11 @@ def warn_expiring(within_days: int = 7) -> int:
         mine = ApiKey.objects.filter(pk=record.pk, expiry_warned_at__isnull=True)
         if not mine.update(expiry_warned_at=now):
             continue  # Another run took it.
+        name = " ".join(record.name.split())  # a newline in a subject fails the send
         try:
             send_mail(
-                f"Your API key {record.name} expires soon",
-                f"The API key {record.name} ({record.prefix}...) stops working on "
+                f"Your API key {name} expires soon",
+                f"The API key {name} ({record.prefix}...) stops working on "
                 f"{record.expires_at:%Y-%m-%d %H:%M} UTC. Rotate it before then.",
                 None,
                 [record.user.email],
