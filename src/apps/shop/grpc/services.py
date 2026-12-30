@@ -14,7 +14,7 @@ from asgiref.sync import sync_to_async
 from django_socio_grpc import generics
 from django_socio_grpc.decorators import grpc_action
 
-from apps.shop import aftersales
+from apps.shop import aftersales, reports
 from apps.shop.attributes import parse_filters
 from apps.shop.grpc.serializers import (
     Address,
@@ -27,6 +27,7 @@ from apps.shop.grpc.serializers import (
     CouponPreview,
     Invoice,
     ListingSummary,
+    LowStockRow,
     Order,
     ProductDetail,
     ProductPage,
@@ -36,6 +37,7 @@ from apps.shop.grpc.serializers import (
     ReviewPage,
     Seller,
     ShippingMethod,
+    SkippedLine,
     StockAlert,
 )
 from apps.shop.services import ShopNotFound, ShopRefused, shop_service
@@ -268,6 +270,7 @@ def _review_page(row: dict[str, Any]) -> Any:
         offset=row["offset"],
         rating_average=str(rating_average) if rating_average is not None else "",
         rating_count=row.get("rating_count") or 0,
+        breakdown=[_pb2().RatingCount(**line) for line in row.get("breakdown", [])],
     )
 
 
@@ -786,6 +789,7 @@ class ShopService(generics.GenericService):
             {"name": "slug", "type": "string"},
             {"name": "limit", "type": "int32"},
             {"name": "offset", "type": "int32"},
+            {"name": "rating", "type": "int32"},
         ],
         request_name="ReviewsRequest",
         response=[{"name": "page", "type": ReviewPage}],
@@ -800,10 +804,15 @@ class ShopService(generics.GenericService):
         """
         try:
             row = await sync_to_async(shop_service.reviews)(
-                request.slug, limit=request.limit or None, offset=request.offset
+                request.slug,
+                limit=request.limit or None,
+                offset=request.offset,
+                rating=request.rating or None,
             )
         except ShopNotFound as error:
             raise _missing(error) from None
+        except ShopRefused as error:
+            raise _refused(error) from None
         return _pb2().ReviewsResult(page=_review_page(row))
 
     @grpc_action(
@@ -1137,6 +1146,7 @@ class ShopService(generics.GenericService):
         request=[
             {"name": "limit", "type": "int32"},
             {"name": "offset", "type": "int32"},
+            {"name": "status", "type": "string"},
         ],
         request_name="OrdersRequest",
         response=[
@@ -1148,9 +1158,12 @@ class ShopService(generics.GenericService):
     @action
     async def Orders(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
-        page = await sync_to_async(shop_service.orders)(
-            user, limit=request.limit or None, offset=request.offset
-        )
+        try:
+            page = await sync_to_async(shop_service.orders)(
+                user, limit=request.limit or None, offset=request.offset, status=request.status
+            )
+        except ShopRefused as error:
+            raise _refused(error) from None
         return _pb2().OrderList(orders=[_order(row) for row in page["items"]], total=page["total"])
 
     @grpc_action(
@@ -1468,6 +1481,37 @@ class ShopAftersalesService(generics.GenericService):
             aftersales.decide_return, user, request.return_id, request.approve, request.note
         )
         return _pb2().ReturnResult(item=_pb2().Return(**row))
+
+    @grpc_action(
+        request=[{"name": "number", "type": "string"}],
+        request_name="ReorderRequest",
+        response=[
+            {"name": "cart", "type": Cart},
+            {"name": "skipped", "cardinality": "repeated", "type": SkippedLine},
+        ],
+        response_name="ReorderResult",
+    )
+    @action
+    async def Reorder(self, request: Any, context: Any) -> Any:
+        """Put an earlier order back in the basket, naming what could not go."""
+        user = require_caller(await grpc_caller(context))
+        row = await _after(shop_service.reorder, user, request.number)
+        return _pb2().ReorderResult(
+            cart=_cart(row["cart"]),
+            skipped=[_pb2().SkippedLine(**line) for line in row["skipped"]],
+        )
+
+    @grpc_action(
+        request=[],
+        response=[{"name": "rows", "cardinality": "repeated", "type": LowStockRow}],
+        response_name="LowStockList",
+    )
+    @action
+    async def LowStock(self, request: Any, context: Any) -> Any:
+        """Shelves at or below their threshold. Staff only."""
+        user = require_caller(await grpc_caller(context))
+        rows = await _after(reports.low_stock, user)
+        return _pb2().LowStockList(rows=[_pb2().LowStockRow(**row) for row in rows])
 
 
 GRPC_SERVICES = [ShopService, ShopAftersalesService]

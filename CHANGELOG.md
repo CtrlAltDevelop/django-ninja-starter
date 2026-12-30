@@ -28,10 +28,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   download-limited share links, and listing or revoking links one by one.
 - Notifications: mark a chosen set read, `expires_at`, and an opt-in email digest sent by
   `manage.py notifications_digest`.
+- Shop: coupon limit per customer, reordering, orders by status, review breakdown and rating
+  filter, a low-stock list for staff, `manage.py shop_cancel_unpaid` and `manage.py
+  shop_sales_report`.
 
 ### Performance
 
 - Listing feature flags takes two queries however many there are; it took two more per flag.
+- The on-sale list loads the page it shows instead of the whole catalogue with its images, tags
+  and offers.
 
 ### Fixed
 
@@ -44,6 +49,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a key ending in a newline is refused.
 - Files: a row whose bytes are gone from storage answers 404 rather than 500, and control
   characters are dropped from a file name.
+- Shop: cancelling, settling or refunding an order could deadlock with a checkout for the same
+  products; stock is now always locked in one order.
+- Shop: collections and related products showed the shop's own price where the product page and
+  the basket charged a cheaper seller's.
+- Shop: one address the mail server refuses no longer stops every later stock alert, and a mail
+  failure no longer undoes a return decision.
 
 ## [2.4.2] - 2026-12-29
 

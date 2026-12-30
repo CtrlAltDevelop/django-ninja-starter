@@ -34,6 +34,8 @@ class ShopAftersalesControllerStub:
     def __new__(cls, channel: _aio.Channel) -> ShopAftersalesControllerAsyncStub: ...
     Alerts: _grpc.UnaryUnaryMultiCallable[_shop_pb2.AlertsRequest, _shop_pb2.StockAlertList]
     DecideReturn: _grpc.UnaryUnaryMultiCallable[_shop_pb2.DecisionRequest, _shop_pb2.ReturnResult]
+    LowStock: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _shop_pb2.LowStockList]
+    Reorder: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReorderRequest, _shop_pb2.ReorderResult]
     RequestReturn: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnRequestIn, _shop_pb2.ReturnResult]
     ReturnQueue: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnQueueRequest, _shop_pb2.ReturnList]
     Returns: _grpc.UnaryUnaryMultiCallable[_shop_pb2.ReturnsRequest, _shop_pb2.ReturnList]
@@ -45,6 +47,8 @@ class ShopAftersalesControllerAsyncStub(ShopAftersalesControllerStub):
     def __init__(self, channel: _aio.Channel) -> None: ...
     Alerts: _aio.UnaryUnaryMultiCallable[_shop_pb2.AlertsRequest, _shop_pb2.StockAlertList]  # type: ignore[assignment]
     DecideReturn: _aio.UnaryUnaryMultiCallable[_shop_pb2.DecisionRequest, _shop_pb2.ReturnResult]  # type: ignore[assignment]
+    LowStock: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _shop_pb2.LowStockList]  # type: ignore[assignment]
+    Reorder: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReorderRequest, _shop_pb2.ReorderResult]  # type: ignore[assignment]
     RequestReturn: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnRequestIn, _shop_pb2.ReturnResult]  # type: ignore[assignment]
     ReturnQueue: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnQueueRequest, _shop_pb2.ReturnList]  # type: ignore[assignment]
     Returns: _aio.UnaryUnaryMultiCallable[_shop_pb2.ReturnsRequest, _shop_pb2.ReturnList]  # type: ignore[assignment]
@@ -65,6 +69,20 @@ class ShopAftersalesControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _shop_pb2.DecisionRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_shop_pb2.ReturnResult, _abc.Awaitable[_shop_pb2.ReturnResult]]: ...
+
+    @_abc_1.abstractmethod
+    def LowStock(
+        self,
+        request: _empty_pb2.Empty,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.LowStockList, _abc.Awaitable[_shop_pb2.LowStockList]]: ...
+
+    @_abc_1.abstractmethod
+    def Reorder(
+        self,
+        request: _shop_pb2.ReorderRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_shop_pb2.ReorderResult, _abc.Awaitable[_shop_pb2.ReorderResult]]: ...
 
     @_abc_1.abstractmethod
     def RequestReturn(

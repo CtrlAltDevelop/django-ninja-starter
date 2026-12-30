@@ -7,6 +7,8 @@ import "google/protobuf/empty.proto";
 service ShopAftersalesController {
     rpc Alerts(AlertsRequest) returns (StockAlertList) {}
     rpc DecideReturn(DecisionRequest) returns (ReturnResult) {}
+    rpc LowStock(google.protobuf.Empty) returns (LowStockList) {}
+    rpc Reorder(ReorderRequest) returns (ReorderResult) {}
     rpc RequestReturn(ReturnRequestIn) returns (ReturnResult) {}
     rpc ReturnQueue(ReturnQueueRequest) returns (ReturnList) {}
     rpc Returns(ReturnsRequest) returns (ReturnList) {}
@@ -370,6 +372,19 @@ message ListingSummary {
     string description = 3;
 }
 
+message LowStockList {
+    repeated LowStockRow rows = 1;
+}
+
+message LowStockRow {
+    string product = 1;
+    string name = 2;
+    string sku = 3;
+    string seller = 4;
+    int32 stock = 5;
+    int32 threshold = 6;
+}
+
 message MyReviewsRequest {
     int32 limit = 1;
     int32 offset = 2;
@@ -455,6 +470,7 @@ message OrderResult {
 message OrdersRequest {
     int32 limit = 1;
     int32 offset = 2;
+    string status = 3;
 }
 
 message PayOrderRequest {
@@ -607,6 +623,11 @@ message ProductsResult {
     ProductPage page = 1;
 }
 
+message RatingCount {
+    int32 rating = 1;
+    int32 count = 2;
+}
+
 message RecordViewRequest {
     string slug = 1;
 }
@@ -635,6 +656,15 @@ message RemoveFromCartRequest {
 
 message RemoveFromCartResult {
     Cart cart = 1;
+}
+
+message ReorderRequest {
+    string number = 1;
+}
+
+message ReorderResult {
+    Cart cart = 1;
+    repeated SkippedLine skipped = 2;
 }
 
 message Return {
@@ -686,6 +716,7 @@ message ReviewPage {
     int32 offset = 4;
     optional string rating_average = 5;
     optional int32 rating_count = 6;
+    repeated RatingCount breakdown = 7;
 }
 
 message ReviewProductRequest {
@@ -703,6 +734,7 @@ message ReviewsRequest {
     string slug = 1;
     int32 limit = 2;
     int32 offset = 3;
+    int32 rating = 4;
 }
 
 message ReviewsResult {
@@ -761,6 +793,11 @@ message ShippingMethod {
 
 message ShippingMethodList {
     repeated ShippingMethod methods = 1;
+}
+
+message SkippedLine {
+    string name = 1;
+    string reason = 2;
 }
 
 message StockAlert {

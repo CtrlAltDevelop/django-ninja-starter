@@ -4,6 +4,9 @@ Refusals are the shop's own two: :class:`ShopNotFound` and :class:`ShopRefused`.
 An account only ever sees its own rows; deciding a return is for staff.
 """
 
+import logging
+from datetime import datetime
+from functools import partial
 from typing import Any
 from uuid import UUID
 
@@ -19,7 +22,9 @@ from apps.shop.models import (
     ReturnStatus,
     StockAlert,
 )
-from apps.shop.services import ShopNotFound, ShopRefused
+from apps.shop.services import ShopNotFound, ShopRefused, shop_service
+
+logger = logging.getLogger(__name__)
 
 MAX_TEXT = 1000
 MAX_ROWS = 200
@@ -80,6 +85,11 @@ def _tell(user: Any, subject: str, body: str) -> bool:
     return True
 
 
+def _tell_later(user: Any, subject: str, body: str) -> None:
+    """The same once the change is committed; a mail server that is down cannot undo it."""
+    transaction.on_commit(partial(_tell, user, subject, body), robust=True)
+
+
 def send_stock_alerts(limit: int = 500) -> int:
     """Tell everybody whose product is back. Run by a scheduler. Returns how many."""
     waiting = (
@@ -95,18 +105,48 @@ def send_stock_alerts(limit: int = 500) -> int:
             break
         if alert.product_id not in live or not alert.product.in_stock:
             continue
-        with transaction.atomic():
-            # The conditional update is the claim: a second run finds nothing to do.
-            claimed = StockAlert.objects.filter(pk=alert.pk, notified_at__isnull=True).update(
-                notified_at=timezone.now()
-            )
-            if claimed and _tell(
-                alert.user,
-                f"{alert.product.name} is back in stock",
-                f"{alert.product.name} can be ordered again.",
-            ):
-                sent += 1
+        try:
+            with transaction.atomic():
+                # The conditional update is the claim: a second run finds nothing to do.
+                claimed = StockAlert.objects.filter(pk=alert.pk, notified_at__isnull=True).update(
+                    notified_at=timezone.now()
+                )
+                if claimed and _tell(
+                    alert.user,
+                    f"{alert.product.name} is back in stock",
+                    f"{alert.product.name} can be ordered again.",
+                ):
+                    sent += 1
+        except Exception:
+            # One address the mail server refuses must not hold up everybody
+            # behind it, today and on every run after. The claim is rolled back.
+            logger.exception("Could not send stock alert %s", alert.pk)
     return sent
+
+
+def cancel_unpaid(older_than: datetime) -> int:
+    """Cancel orders placed before then and never paid, so their stock is for sale again.
+
+    Run by a scheduler. Returns how many; an order that will not cancel is
+    logged and does not stop the others.
+    """
+    due = Order.objects.filter(status=OrderStatus.PENDING, created_at__lt=older_than)
+    cancelled = 0
+    for order_id in list(due.order_by("created_at").values_list("pk", flat=True)):
+        try:
+            order = shop_service.cancel_if_unpaid(order_id, before=older_than)
+        except Exception:
+            logger.exception("Could not cancel unpaid order %s", order_id)
+            continue
+        if order is None:
+            continue
+        cancelled += 1
+        _tell_later(
+            order.user,
+            f"Your order {order.number} was cancelled",
+            "It was not paid in time. Order again if you still want it.",
+        )
+    return cancelled
 
 
 def _return_data(row: ReturnRequest) -> dict[str, Any]:
@@ -184,7 +224,7 @@ def decide_return(
         row.status = ReturnStatus.APPROVED if approve else ReturnStatus.REJECTED
         row.staff_note, row.decided_by, row.decided_at = note.strip(), user, timezone.now()
         row.save()
-        _tell(
+        _tell_later(
             row.order.user,
             f"Your return for order {row.order.number} was {row.status}",
             row.staff_note,

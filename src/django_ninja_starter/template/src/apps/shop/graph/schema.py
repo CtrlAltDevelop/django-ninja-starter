@@ -22,7 +22,7 @@ from typing import Any
 import strawberry
 from strawberry.types import Info
 
-from apps.shop import aftersales
+from apps.shop import aftersales, reports
 from apps.shop.graph.types import (
     AddressInput,
     AddressRemovedType,
@@ -37,12 +37,14 @@ from apps.shop.graph.types import (
     LikeType,
     ListingSummaryType,
     ListingType,
+    LowStockType,
     OrderPageType,
     OrderType,
     ProductPageType,
     ProductSummaryType,
     ProductType,
     ProductViewType,
+    ReorderType,
     ReturnType,
     ReviewPageType,
     ReviewRemovedType,
@@ -50,6 +52,7 @@ from apps.shop.graph.types import (
     SellerDetailType,
     SellerType,
     ShippingMethodType,
+    SkippedType,
     StockAlertType,
     address_type,
     brand_type,
@@ -251,11 +254,18 @@ class Query:
     @strawberry.field(description="A product's published reviews, newest first.")
     @resolver
     def shop_reviews(
-        self, info: Info[Any, Any], slug: str, limit: int | None = None, offset: int = 0
+        self,
+        info: Info[Any, Any],
+        slug: str,
+        limit: int | None = None,
+        offset: int = 0,
+        rating: int | None = None,
     ) -> ReviewPageType:
         try:
-            return review_page_type(shop_service.reviews(slug, limit=limit, offset=offset))
-        except ShopNotFound as error:
+            return review_page_type(
+                shop_service.reviews(slug, limit=limit, offset=offset, rating=rating)
+            )
+        except (ShopNotFound, ShopRefused) as error:
             raise _refuse(error) from None
 
     @strawberry.field(
@@ -282,9 +292,17 @@ class Query:
     @strawberry.field(description="Your orders, newest first.")
     @resolver
     def shop_orders(
-        self, info: Info[Any, Any], limit: int | None = None, offset: int = 0
+        self,
+        info: Info[Any, Any],
+        limit: int | None = None,
+        offset: int = 0,
+        status: str = "",
     ) -> OrderPageType:
-        return order_page_type(shop_service.orders(_caller(info), limit=limit, offset=offset))
+        try:
+            page = shop_service.orders(_caller(info), limit=limit, offset=offset, status=status)
+        except ShopRefused as error:
+            raise _refuse(error) from None
+        return order_page_type(page)
 
     @strawberry.field(description="One of your orders, at the prices you agreed to.")
     @resolver
@@ -353,6 +371,11 @@ class Query:
         rows = _after(aftersales.return_queue, _caller(info), status)
         return [ReturnType(**row) for row in rows]
 
+    @strawberry.field(description="Shelves at or below their threshold. Staff only.")
+    @resolver
+    def shop_low_stock(self, info: Info[Any, Any]) -> list[LowStockType]:
+        return [LowStockType(**row) for row in _after(reports.low_stock, _caller(info))]
+
 
 @strawberry.type
 class Mutation:
@@ -366,6 +389,14 @@ class Mutation:
     def shop_unwatch_product(self, info: Info[Any, Any], slug: str) -> bool:
         _after(aftersales.unwatch, _caller(info), slug)
         return True
+
+    @strawberry.mutation(description="Put an earlier order back in your basket.")
+    @resolver
+    def shop_reorder(self, info: Info[Any, Any], number: str) -> ReorderType:
+        row = _after(shop_service.reorder, _caller(info), number)
+        return ReorderType(
+            cart=cart_type(row["cart"]), skipped=[SkippedType(**line) for line in row["skipped"]]
+        )
 
     @strawberry.mutation(description="Ask to return a shipped or completed order.")
     @resolver

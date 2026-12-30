@@ -1314,7 +1314,10 @@ class CouponAdmin(ModelAdmin):
                 "fields": ("code", "percent", "amount", "is_active"),
             },
         ),
-        ("Limits", {"fields": ("minimum_subtotal", "usage_limit", "used_count")}),
+        (
+            "Limits",
+            {"fields": ("minimum_subtotal", "usage_limit", "per_customer_limit", "used_count")},
+        ),
         (
             "When it works",
             {

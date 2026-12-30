@@ -58,6 +58,7 @@ it, and an id belonging to somebody else's basket is a 404 rather than a 403.
 | `POST` | `/api/v1/shop/orders/{number}/cancel` | Bearer | Cancel an unpaid order |
 | `GET` | `/api/v1/shop/orders/{number}/invoice` | Bearer | Read an order's invoice |
 | `POST` | `/api/v1/shop/orders/{number}/pay` | Bearer | Pay an order from your wallet |
+| `POST` | `/api/v1/shop/orders/{number}/reorder` | Bearer | Put an earlier order back in your basket |
 | `POST` | `/api/v1/shop/orders/{number}/returns` | Bearer | Ask to return an order |
 | `GET` | `/api/v1/shop/products` | None | Search and filter the catalogue |
 | `GET` | `/api/v1/shop/products/{slug}` | None | Read one product |
@@ -78,6 +79,7 @@ it, and an id belonging to somebody else's basket is a 404 rather than a 403.
 | `GET` | `/api/v1/shop/sellers/{slug}` | None | Read one seller |
 | `GET` | `/api/v1/shop/shipping-methods` | None | List delivery options |
 | `GET` | `/api/v1/shop/stock-alerts` | Bearer | Products you are waiting for |
+| `GET` | `/api/v1/shop/stock/low` | Bearer | What is running out (staff) |
 <!-- /generated:routes -->
 
 The catalogue half needs no credential. The three routes that are public *and*
@@ -468,6 +470,7 @@ A code a shopper types, worth a percentage or an amount off.
 | `starts_at` | DateTime | nullable |
 | `ends_at` | DateTime | nullable |
 | `usage_limit` | PositiveInteger | nullable |
+| `per_customer_limit` | PositiveInteger | nullable |
 | `used_count` | PositiveInteger | not editable |
 | `is_active` | Boolean |  |
 
@@ -965,3 +968,20 @@ silently unset it on every unrelated edit.
 `GET /shop/returns` lists your own. Staff use `GET /shop/returns/queue` and
 `POST /shop/returns/{id}/decision`, or the admin. Approving records the decision only; refund the
 order separately.
+
+## Running the shop
+
+- `GET /shop/orders?status=pending` lists one state, and `POST /shop/orders/{number}/reorder` puts an
+  earlier order back in the basket at today's prices. Lines the shop can no longer sell come back in
+  `skipped` with the reason.
+- `GET /shop/products/{slug}/reviews` answers a `breakdown` of how many reviews gave each number of
+  stars, and `?rating=5` narrows the page to one of them.
+- A coupon's `per_customer_limit` caps how often one account may use it. A cancelled order gives the
+  use back.
+- `GET /shop/stock/low` lists, for staff, every shelf at or below its product's
+  `low_stock_threshold`: products, variants and other sellers' offers, emptiest first, 200 at most.
+- `manage.py shop_cancel_unpaid --hours 48` cancels orders that waited longer than that for a
+  payment, restocks them and tells the customer. Schedule it with a time that suits how you are paid;
+  `--dry-run` only counts.
+- `manage.py shop_sales_report --since 2027-01-01 --until 2027-01-31` prints CSV of what was paid and
+  not refunded, by day or with `--by product`.

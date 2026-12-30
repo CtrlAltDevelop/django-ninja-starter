@@ -45,6 +45,16 @@ class ShopAftersalesControllerStub:
                 request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.SerializeToString,
                 response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
                 _registered_method=True)
+        self.LowStock = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/LowStock',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.LowStockList.FromString,
+                _registered_method=True)
+        self.Reorder = channel.unary_unary(
+                '/config.shop.ShopAftersalesController/Reorder',
+                request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderRequest.SerializeToString,
+                response_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderResult.FromString,
+                _registered_method=True)
         self.RequestReturn = channel.unary_unary(
                 '/config.shop.ShopAftersalesController/RequestReturn',
                 request_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnRequestIn.SerializeToString,
@@ -82,6 +92,18 @@ class ShopAftersalesControllerServicer:
         raise NotImplementedError('Method not implemented!')
 
     def DecideReturn(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def LowStock(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Reorder(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -129,6 +151,16 @@ def add_ShopAftersalesControllerServicer_to_server(servicer, server):
                     servicer.DecideReturn,
                     request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.FromString,
                     response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.SerializeToString,
+            ),
+            'LowStock': grpc.unary_unary_rpc_method_handler(
+                    servicer.LowStock,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.LowStockList.SerializeToString,
+            ),
+            'Reorder': grpc.unary_unary_rpc_method_handler(
+                    servicer.Reorder,
+                    request_deserializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderRequest.FromString,
+                    response_serializer=apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderResult.SerializeToString,
             ),
             'RequestReturn': grpc.unary_unary_rpc_method_handler(
                     servicer.RequestReturn,
@@ -210,6 +242,60 @@ class ShopAftersalesController:
             '/config.shop.ShopAftersalesController/DecideReturn',
             apps_dot_shop_dot_grpc_dot_shop__pb2.DecisionRequest.SerializeToString,
             apps_dot_shop_dot_grpc_dot_shop__pb2.ReturnResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def LowStock(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/LowStock',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.LowStockList.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Reorder(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.shop.ShopAftersalesController/Reorder',
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderRequest.SerializeToString,
+            apps_dot_shop_dot_grpc_dot_shop__pb2.ReorderResult.FromString,
             options,
             channel_credentials,
             insecure,

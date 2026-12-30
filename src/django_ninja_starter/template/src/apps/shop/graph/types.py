@@ -309,6 +309,12 @@ class CollectionType:
 
 
 @strawberry.type
+class RatingCountType:
+    rating: int
+    count: int
+
+
+@strawberry.type
 class ReviewPageType:
     items: list[ReviewType]
     total: int
@@ -316,6 +322,7 @@ class ReviewPageType:
     offset: int
     rating_average: Decimal
     rating_count: int
+    breakdown: list[RatingCountType]
 
 
 @strawberry.type
@@ -817,6 +824,7 @@ def review_page_type(page: dict[str, Any]) -> ReviewPageType:
         offset=page["offset"],
         rating_average=page.get("rating_average", 0),
         rating_count=page.get("rating_count", 0),
+        breakdown=[RatingCountType(**row) for row in page.get("breakdown", [])],
     )
 
 
@@ -978,3 +986,27 @@ class ReturnType:
     staff_note: str
     created_at: str
     decided_at: str
+
+
+@strawberry.type
+class SkippedType:
+    name: str
+    reason: str
+
+
+@strawberry.type
+class ReorderType:
+    """The basket after an earlier order went back in, and what could not."""
+
+    cart: CartType
+    skipped: list[SkippedType]
+
+
+@strawberry.type
+class LowStockType:
+    product: str
+    name: str
+    sku: str
+    seller: str
+    stock: int
+    threshold: int

@@ -1345,6 +1345,60 @@ class ListingSummary(_message.Message):
 Global___ListingSummary: _TypeAlias = ListingSummary  # noqa: Y015
 
 @_typing.final
+class LowStockList(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    ROWS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def rows(self) -> _containers.RepeatedCompositeFieldContainer[Global___LowStockRow]: ...
+    def __init__(
+        self,
+        *,
+        rows: _abc.Iterable[Global___LowStockRow] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["rows", b"rows"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___LowStockList: _TypeAlias = LowStockList  # noqa: Y015
+
+@_typing.final
+class LowStockRow(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    PRODUCT_FIELD_NUMBER: _builtins.int
+    NAME_FIELD_NUMBER: _builtins.int
+    SKU_FIELD_NUMBER: _builtins.int
+    SELLER_FIELD_NUMBER: _builtins.int
+    STOCK_FIELD_NUMBER: _builtins.int
+    THRESHOLD_FIELD_NUMBER: _builtins.int
+    product: _builtins.str
+    name: _builtins.str
+    sku: _builtins.str
+    seller: _builtins.str
+    stock: _builtins.int
+    threshold: _builtins.int
+    def __init__(
+        self,
+        *,
+        product: _builtins.str = ...,
+        name: _builtins.str = ...,
+        sku: _builtins.str = ...,
+        seller: _builtins.str = ...,
+        stock: _builtins.int = ...,
+        threshold: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "product", b"product", "seller", b"seller", "sku", b"sku", "stock", b"stock", "threshold", b"threshold"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___LowStockRow: _TypeAlias = LowStockRow  # noqa: Y015
+
+@_typing.final
 class MyReviewsRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -1674,17 +1728,20 @@ class OrdersRequest(_message.Message):
 
     LIMIT_FIELD_NUMBER: _builtins.int
     OFFSET_FIELD_NUMBER: _builtins.int
+    STATUS_FIELD_NUMBER: _builtins.int
     limit: _builtins.int
     offset: _builtins.int
+    status: _builtins.str
     def __init__(
         self,
         *,
         limit: _builtins.int = ...,
         offset: _builtins.int = ...,
+        status: _builtins.str = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["limit", b"limit", "offset", b"offset"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["limit", b"limit", "offset", b"offset", "status", b"status"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -2243,6 +2300,28 @@ class ProductsResult(_message.Message):
 Global___ProductsResult: _TypeAlias = ProductsResult  # noqa: Y015
 
 @_typing.final
+class RatingCount(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    RATING_FIELD_NUMBER: _builtins.int
+    COUNT_FIELD_NUMBER: _builtins.int
+    rating: _builtins.int
+    count: _builtins.int
+    def __init__(
+        self,
+        *,
+        rating: _builtins.int = ...,
+        count: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["count", b"count", "rating", b"rating"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___RatingCount: _TypeAlias = RatingCount  # noqa: Y015
+
+@_typing.final
 class RecordViewRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -2382,6 +2461,49 @@ class RemoveFromCartResult(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___RemoveFromCartResult: _TypeAlias = RemoveFromCartResult  # noqa: Y015
+
+@_typing.final
+class ReorderRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NUMBER_FIELD_NUMBER: _builtins.int
+    number: _builtins.str
+    def __init__(
+        self,
+        *,
+        number: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["number", b"number"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ReorderRequest: _TypeAlias = ReorderRequest  # noqa: Y015
+
+@_typing.final
+class ReorderResult(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    CART_FIELD_NUMBER: _builtins.int
+    SKIPPED_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def cart(self) -> Global___Cart: ...
+    @_builtins.property
+    def skipped(self) -> _containers.RepeatedCompositeFieldContainer[Global___SkippedLine]: ...
+    def __init__(
+        self,
+        *,
+        cart: Global___Cart | None = ...,
+        skipped: _abc.Iterable[Global___SkippedLine] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _typing.Literal["cart", b"cart"]  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["cart", b"cart", "skipped", b"skipped"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ReorderResult: _TypeAlias = ReorderResult  # noqa: Y015
 
 @_typing.final
 class Return(_message.Message):
@@ -2569,6 +2691,7 @@ class ReviewPage(_message.Message):
     OFFSET_FIELD_NUMBER: _builtins.int
     RATING_AVERAGE_FIELD_NUMBER: _builtins.int
     RATING_COUNT_FIELD_NUMBER: _builtins.int
+    BREAKDOWN_FIELD_NUMBER: _builtins.int
     total: _builtins.int
     limit: _builtins.int
     offset: _builtins.int
@@ -2576,6 +2699,8 @@ class ReviewPage(_message.Message):
     rating_count: _builtins.int
     @_builtins.property
     def items(self) -> _containers.RepeatedCompositeFieldContainer[Global___Review]: ...
+    @_builtins.property
+    def breakdown(self) -> _containers.RepeatedCompositeFieldContainer[Global___RatingCount]: ...
     def __init__(
         self,
         *,
@@ -2585,10 +2710,11 @@ class ReviewPage(_message.Message):
         offset: _builtins.int = ...,
         rating_average: _builtins.str | None = ...,
         rating_count: _builtins.int | None = ...,
+        breakdown: _abc.Iterable[Global___RatingCount] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _typing.Literal["_rating_average", b"_rating_average", "_rating_count", b"_rating_count", "rating_average", b"rating_average", "rating_count", b"rating_count"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["_rating_average", b"_rating_average", "_rating_count", b"_rating_count", "items", b"items", "limit", b"limit", "offset", b"offset", "rating_average", b"rating_average", "rating_count", b"rating_count", "total", b"total"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_rating_average", b"_rating_average", "_rating_count", b"_rating_count", "breakdown", b"breakdown", "items", b"items", "limit", b"limit", "offset", b"offset", "rating_average", b"rating_average", "rating_count", b"rating_count", "total", b"total"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     _WhichOneofReturnType__rating_average: _TypeAlias = _typing.Literal["rating_average"]  # noqa: Y015
     _WhichOneofArgType__rating_average: _TypeAlias = _typing.Literal["_rating_average", b"_rating_average"]  # noqa: Y015
@@ -2656,19 +2782,22 @@ class ReviewsRequest(_message.Message):
     SLUG_FIELD_NUMBER: _builtins.int
     LIMIT_FIELD_NUMBER: _builtins.int
     OFFSET_FIELD_NUMBER: _builtins.int
+    RATING_FIELD_NUMBER: _builtins.int
     slug: _builtins.str
     limit: _builtins.int
     offset: _builtins.int
+    rating: _builtins.int
     def __init__(
         self,
         *,
         slug: _builtins.str = ...,
         limit: _builtins.int = ...,
         offset: _builtins.int = ...,
+        rating: _builtins.int = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["limit", b"limit", "offset", b"offset", "slug", b"slug"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["limit", b"limit", "offset", b"offset", "rating", b"rating", "slug", b"slug"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -2923,6 +3052,28 @@ class ShippingMethodList(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___ShippingMethodList: _TypeAlias = ShippingMethodList  # noqa: Y015
+
+@_typing.final
+class SkippedLine(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NAME_FIELD_NUMBER: _builtins.int
+    REASON_FIELD_NUMBER: _builtins.int
+    name: _builtins.str
+    reason: _builtins.str
+    def __init__(
+        self,
+        *,
+        name: _builtins.str = ...,
+        reason: _builtins.str = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "reason", b"reason"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___SkippedLine: _TypeAlias = SkippedLine  # noqa: Y015
 
 @_typing.final
 class StockAlert(_message.Message):

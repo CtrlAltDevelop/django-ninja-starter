@@ -1626,6 +1626,9 @@ class Coupon(ShopModel):
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
     usage_limit = models.PositiveIntegerField(null=True, blank=True)
+    per_customer_limit = models.PositiveIntegerField(
+        null=True, blank=True, help_text="How often one account may use it. Empty is no limit."
+    )
     used_count = models.PositiveIntegerField(default=0, editable=False)
     is_active = models.BooleanField(default=True)
 
@@ -1672,7 +1675,7 @@ class Coupon(ShopModel):
             and (self.usage_limit is None or self.used_count < self.usage_limit)
         )
 
-    def refusal_for(self, subtotal: Decimal) -> str:
+    def refusal_for(self, subtotal: Decimal, user: Any = None) -> str:
         """Why this code may not be used on a basket that size -- or "" if it may.
 
         A sentence rather than a boolean, because "this coupon is not available"
@@ -1691,16 +1694,21 @@ class Coupon(ShopModel):
             return "That code has been used as many times as it can be."
         if subtotal < self.minimum_subtotal:
             return f"That code needs a basket of at least {self.minimum_subtotal}."
+        if user is not None and self.per_customer_limit is not None:
+            # A cancelled order gives its use back, as it does to `used_count`.
+            used = self.order_set.filter(user=user).exclude(status=OrderStatus.CANCELLED).count()
+            if used >= self.per_customer_limit:
+                return "You have used that code as many times as you can."
         return ""
 
-    def valid_for(self, subtotal: Decimal) -> bool:
+    def valid_for(self, subtotal: Decimal, user: Any = None) -> bool:
         """Whether this code may be used on a basket of that size, right now.
 
         The same question :meth:`refusal_for` answers, asked by the code that
         only needs yes or no. Written in terms of it rather than beside it, so
         the two cannot come to disagree about what an expired coupon is.
         """
-        return not self.refusal_for(subtotal)
+        return not self.refusal_for(subtotal, user)
 
     def saving(self, subtotal: Decimal) -> Decimal:
         """What it takes off, never more than the basket holds."""
