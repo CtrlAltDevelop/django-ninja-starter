@@ -565,6 +565,7 @@ variables as needed:
 | `DJANGO_API_THROTTLE_AUTH` | How often one credential may call it. Counted per account, so an office behind one NAT does not throttle itself | `600/min` |
 | `DJANGO_API_THROTTLE_LOGIN` | How often one IP may try a login, signup, reset or token refresh. Tighter, because this is the credential-stuffing surface | `60/min` |
 | `DJANGO_API_THROTTLE_UPLOAD` | How often one account may stage a support attachment | `60/hour` |
+| `DJANGO_TRUSTED_PROXY_COUNT` | How many of your proxies append to `X-Forwarded-For`. Set it in production: unset, a caller chooses the address that is throttled and recorded | unset |
 | `DJANGO_WEBSOCKET_ALLOWED_ORIGINS` | Hosts a browser may open a WebSocket from. Browsers do not apply the same-origin policy to sockets, and these accept a session cookie | `DJANGO_ALLOWED_HOSTS` |
 | `DJANGO_SHOP_ENABLED` | Install the shop: its tables, routes and admin | `false` |
 | `DJANGO_SHOP_CURRENCY` | ISO 4217 code every price is quoted in | `USD` |

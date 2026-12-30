@@ -26,6 +26,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.module_loading import import_string
 
 from infrastructure.accounts.profiles import confirm_email, enrich_profile
+from infrastructure.common.client_ip import client_ip
 from infrastructure.common.responses import ResponseTitle, envelope_response
 from infrastructure.oauth.core.crypto import decrypt_secret, encrypt_secret
 from infrastructure.oauth.core.models import AbstractSocialAccount, SocialLoginAttempt
@@ -82,13 +83,6 @@ class SocialProvider(Protocol):
         nonce_hash: str,
         callback_data: dict[str, str],
     ) -> tuple[ProviderTokens, SocialProfile]: ...
-
-
-def _client_ip(request: HttpRequest) -> str | None:
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return (
-        forwarded.split(",", 1)[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
-    ) or None
 
 
 def _binding_cookie_name(provider: SocialProvider) -> str:
@@ -204,7 +198,7 @@ class SocialLoginService:
             next_url=_safe_next_url(request),
             requested_scopes=scopes,
             expires_at=timezone.now() + timedelta(seconds=settings.OAUTH_STATE_TTL_SECONDS),
-            ip_address=_client_ip(request),
+            ip_address=client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         return Started(

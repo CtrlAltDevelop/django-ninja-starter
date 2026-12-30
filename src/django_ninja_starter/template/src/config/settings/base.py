@@ -1064,6 +1064,13 @@ API_THROTTLE_ANON = os.getenv("DJANGO_API_THROTTLE_ANON", "120/min")
 API_THROTTLE_AUTH = os.getenv("DJANGO_API_THROTTLE_AUTH", "600/min")
 API_THROTTLE_LOGIN = os.getenv("DJANGO_API_THROTTLE_LOGIN", "60/min")
 API_THROTTLE_UPLOAD = os.getenv("DJANGO_API_THROTTLE_UPLOAD", "60/hour")
+# How many proxies of ours sit in front and append to `X-Forwarded-For`. Unset keeps
+# the header as the client sent it, for throttles and for sign-in records; a number
+# reads the address that many entries from the right, which a client cannot choose.
+_PROXY_COUNT = os.getenv("DJANGO_TRUSTED_PROXY_COUNT", "")
+TRUSTED_PROXY_COUNT = int(_PROXY_COUNT) if _PROXY_COUNT else None
+# What Django Ninja's own throttles read.
+NINJA_NUM_PROXIES = TRUSTED_PROXY_COUNT
 
 GRAPHQL_ENABLED = os.getenv("DJANGO_GRAPHQL_ENABLED", "true").lower() == "true"
 # The in-browser query editor. Handy in development, and an unauthenticated

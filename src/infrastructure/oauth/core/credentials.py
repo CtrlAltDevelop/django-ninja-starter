@@ -18,6 +18,9 @@ from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.http import HttpRequest
 
 from infrastructure.common.app_labels import app_installed
+
+# Re-exported: this is where the token modes have always read it from.
+from infrastructure.common.client_ip import client_ip as client_ip
 from infrastructure.oauth.core import jwt_tokens
 
 TOKEN_MODE_APPS: Final = {
@@ -37,13 +40,6 @@ class IssuedCredentials:
     refresh_token: str = ""
     expires_in: int | None = None
     session_id: str = ""
-
-
-def client_ip(request: HttpRequest) -> str | None:
-    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
-    return (
-        forwarded.split(",", 1)[0].strip() if forwarded else request.META.get("REMOTE_ADDR")
-    ) or None
 
 
 def user_agent(request: HttpRequest) -> str:
