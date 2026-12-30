@@ -9,6 +9,17 @@ class ApiKeyIn(Schema):
     name: str
     scopes: list[str]
     expires_in_days: int = DEFAULT_DAYS
+    allowed_ips: list[str] = []
+    requests_per_hour: int = 0
+
+
+class ApiKeyPatch(Schema):
+    """Only what is given changes."""
+
+    name: str | None = None
+    scopes: list[str] | None = None
+    allowed_ips: list[str] | None = None
+    requests_per_hour: int | None = None
 
 
 class RotateIn(Schema):
@@ -25,6 +36,8 @@ class ApiKeyOut(Schema):
     expires_at: str
     revoked_at: str
     last_used_at: str
+    allowed_ips: list[str]
+    requests_per_hour: int
 
 
 class NewApiKeyOut(ApiKeyOut):

@@ -6,6 +6,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- `DJANGO_TRUSTED_PROXY_COUNT`: the client address is read from the entry your own proxies vouch
+  for. Set it in production (0 for no proxy); unset, a caller can still choose the address that is
+  throttled and recorded, as before.
+
 ### Added
 
 - Webhooks: wildcard subscriptions (`shop.order.*`, `*`), `status` and `event` filters on
@@ -14,12 +20,16 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Webhooks: `Retry-After` on a 429 or 503 is honoured, up to a day.
 - `DJANGO_WEBHOOKS_APP_EVENTS` (off by default) sends paid orders, published reviews, wallet
   movements and club levels as webhook events.
+- API keys: address allowlist, hourly limit, editing a live key, and `manage.py apikeys_expiring`,
+  which mails owners before a key expires.
 
 ### Fixed
 
 - A rate-limit window ending between two cache calls no longer answers 500.
 - Webhooks: a `DJANGO_WEBHOOKS_MAX_ATTEMPTS` above about 33 no longer crashes the delivery run on
   a date out of range. No wait is longer than a day.
+- A forwarded address with a port, or that is no address at all, no longer fails a sign-in on
+  PostgreSQL.
 
 ## [2.4.2] - 2026-12-29
 

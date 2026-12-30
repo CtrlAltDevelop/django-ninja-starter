@@ -6,7 +6,7 @@ from django.http import HttpRequest
 from ninja import Router
 
 from apps.apikeys import services
-from apps.apikeys.rest.schemas import ApiKeyIn, ApiKeyOut, NewApiKeyOut, RotateIn
+from apps.apikeys.rest.schemas import ApiKeyIn, ApiKeyOut, ApiKeyPatch, NewApiKeyOut, RotateIn
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from infrastructure.auth.core.sessions import api_auth
@@ -24,8 +24,18 @@ def list_keys(request: HttpRequest) -> list[dict[str, Any]]:
 @router.post("", response={201: NewApiKeyOut}, summary="Create a scoped API key")
 def create_key(request: HttpRequest, payload: ApiKeyIn) -> tuple[int, dict[str, Any]]:
     return 201, services.create_key(
-        request.user, payload.name, payload.scopes, payload.expires_in_days
+        request.user,
+        payload.name,
+        payload.scopes,
+        payload.expires_in_days,
+        allowed_ips=payload.allowed_ips,
+        requests_per_hour=payload.requests_per_hour,
     )
+
+
+@router.patch("/{key_id}", response=ApiKeyOut, summary="Change a live key's name, scopes or limits")
+def update_key(request: HttpRequest, key_id: str, payload: ApiKeyPatch) -> dict[str, Any]:
+    return services.update_key(request.user, key_id, **payload.dict())
 
 
 @router.post(

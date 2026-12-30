@@ -13,6 +13,8 @@ from ninja.errors import HttpError
 from ninja.security import APIKeyHeader
 
 from apps.apikeys import services
+from infrastructure.common.client_ip import trusted_ip
+from infrastructure.common.throttling import guard_rate
 
 
 class ApiKeyAuth(APIKeyHeader):
@@ -29,5 +31,8 @@ class ApiKeyAuth(APIKeyHeader):
         # A scope the deployment no longer lists stops working for old keys too.
         if self.scope not in record.scopes or self.scope not in settings.API_KEY_SCOPES:
             raise HttpError(403, "This API key does not have the scope this needs.")
+        if not services.allows_ip(record, trusted_ip(request)):
+            raise HttpError(403, "This API key cannot be used from this address.")
+        guard_rate(f"api-key:{record.pk}", record.requests_per_hour, 3600)
         request.user = record.user
         return record.user

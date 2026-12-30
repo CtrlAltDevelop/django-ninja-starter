@@ -37,6 +37,8 @@ class ApiKeyService(generics.GenericService):
             {"name": "name", "type": "string"},
             {"name": "scopes", "cardinality": "repeated", "type": "string"},
             {"name": "expires_in_days", "type": "int32"},
+            {"name": "allowed_ips", "cardinality": "repeated", "type": "string"},
+            {"name": "requests_per_hour", "type": "int32"},
         ],
         request_name="CreateRequest",
         response=[{"name": "api_key", "type": ApiKey}, {"name": "key", "type": "string"}],
@@ -51,9 +53,40 @@ class ApiKeyService(generics.GenericService):
             list(request.scopes),
             # proto3 sends 0 for a number that was never set.
             request.expires_in_days or services.DEFAULT_DAYS,
+            allowed_ips=list(request.allowed_ips),
+            requests_per_hour=request.requests_per_hour,
         )
         key = row.pop("key")
         return _pb2().NewApiKey(api_key=_pb2().ApiKey(**row), key=key)
+
+    @grpc_action(
+        request=[
+            {"name": "key_id", "type": "string"},
+            {"name": "name", "type": "string"},
+            {"name": "scopes", "cardinality": "repeated", "type": "string"},
+            {"name": "allowed_ips", "cardinality": "repeated", "type": "string"},
+            {"name": "any_ip", "type": "bool"},
+            {"name": "requests_per_hour", "cardinality": "optional", "type": "int32"},
+        ],
+        request_name="UpdateRequest",
+        response=[{"name": "api_key", "type": ApiKey}],
+        response_name="UpdatedApiKey",
+    )
+    @action
+    async def Update(self, request: Any, context: Any) -> Any:
+        """An empty field stays as it is; `any_ip` is what empties the address list."""
+        user = require_caller(await grpc_caller(context))
+        row = await sync_to_async(services.update_key)(
+            user,
+            request.key_id,
+            name=request.name or None,
+            scopes=list(request.scopes) or None,
+            allowed_ips=[] if request.any_ip else list(request.allowed_ips) or None,
+            requests_per_hour=(
+                request.requests_per_hour if request.HasField("requests_per_hour") else None
+            ),
+        )
+        return _pb2().UpdatedApiKey(api_key=_pb2().ApiKey(**row))
 
     @grpc_action(
         request=[

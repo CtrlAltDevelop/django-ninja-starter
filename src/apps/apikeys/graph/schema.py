@@ -20,6 +20,8 @@ class ApiKeyType:
     expires_at: str
     revoked_at: str
     last_used_at: str
+    allowed_ips: list[str]
+    requests_per_hour: int
 
 
 @strawberry.type
@@ -49,8 +51,39 @@ class Mutation:
         name: str,
         scopes: list[str],
         expires_in_days: int = services.DEFAULT_DAYS,
+        allowed_ips: list[str] | None = None,
+        requests_per_hour: int = 0,
     ) -> NewApiKeyType:
-        return NewApiKeyType(**services.create_key(_caller(info), name, scopes, expires_in_days))
+        row = services.create_key(
+            _caller(info),
+            name,
+            scopes,
+            expires_in_days,
+            allowed_ips=allowed_ips or [],
+            requests_per_hour=requests_per_hour,
+        )
+        return NewApiKeyType(**row)
+
+    @strawberry.mutation(description="Change a live key's name, scopes or limits.")
+    @resolver
+    def update_api_key(
+        self,
+        info: Info[Any, Any],
+        key_id: str,
+        name: str | None = None,
+        scopes: list[str] | None = None,
+        allowed_ips: list[str] | None = None,
+        requests_per_hour: int | None = None,
+    ) -> ApiKeyType:
+        row = services.update_key(
+            _caller(info),
+            key_id,
+            name=name,
+            scopes=scopes,
+            allowed_ips=allowed_ips,
+            requests_per_hour=requests_per_hour,
+        )
+        return ApiKeyType(**row)
 
     @strawberry.mutation(description="Replace a key. The old one lasts for the grace period.")
     @resolver
