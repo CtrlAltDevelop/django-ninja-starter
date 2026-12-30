@@ -59,7 +59,10 @@ class NotificationAdmin(ModelAdmin):
     date_hierarchy = "created_at"
     readonly_fields = ("id", "created_at")
     fieldsets = (
-        (None, {"fields": ("audience", "recipient", "subject", "body", "level", "link")}),
+        (
+            None,
+            {"fields": ("audience", "recipient", "subject", "body", "level", "link", "expires_at")},
+        ),
         (
             "Payload",
             {
@@ -150,9 +153,9 @@ class NotificationPreferenceAdmin(ModelAdmin):
     """What each account has muted. Theirs to choose, so nothing is editable."""
 
     read_only_admin = True
-    list_display = ("user", "muted_levels", "updated_at")
+    list_display = ("user", "muted_levels", "email_digest", "updated_at")
     search_fields = ("user__username", "user__email")
-    readonly_fields = ("user", "muted_levels", "updated_at")
+    readonly_fields = ("user", "muted_levels", "email_digest", "digest_sent_at", "updated_at")
 
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False

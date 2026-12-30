@@ -485,8 +485,8 @@ socket does everything the endpoints below do**, so a client holding one open
 needs no HTTP client beside it.
 
 Open to anyone: `ping`, `authenticate`, `whoami`, `deauthenticate`. Needing an
-account: `list`, `get`, `count`, `unread`, `read`, `unread_one`, `read_all`,
-`dismiss`, `restore`, `dismiss_all` -- each answered with a frame of the same
+account: `list`, `get`, `count`, `unread`, `read`, `unread_one`, `read_many`,
+`read_all`, `dismiss`, `restore`, `dismiss_all` -- each answered with a frame of the same
 name, plus `ready`, `authenticated`, `deauthenticated`, `notification`, `state`,
 `pong` and `error`. **Errors are frames, not closes** -- a mistyped id costs one
 message, not the connection -- and their `title` is the same vocabulary the

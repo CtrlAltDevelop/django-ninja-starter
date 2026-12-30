@@ -202,6 +202,7 @@ class Notification(_message.Message):
     CREATED_AT_FIELD_NUMBER: _builtins.int
     READ_FIELD_NUMBER: _builtins.int
     DISMISSED_FIELD_NUMBER: _builtins.int
+    EXPIRES_AT_FIELD_NUMBER: _builtins.int
     id: _builtins.str
     audience: _builtins.str
     subject: _builtins.str
@@ -212,6 +213,7 @@ class Notification(_message.Message):
     created_at: _builtins.str
     read: _builtins.bool
     dismissed: _builtins.bool
+    expires_at: _builtins.str
     def __init__(
         self,
         *,
@@ -225,10 +227,11 @@ class Notification(_message.Message):
         created_at: _builtins.str = ...,
         read: _builtins.bool = ...,
         dismissed: _builtins.bool = ...,
+        expires_at: _builtins.str = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["audience", b"audience", "body", b"body", "created_at", b"created_at", "data_json", b"data_json", "dismissed", b"dismissed", "id", b"id", "level", b"level", "link", b"link", "read", b"read", "subject", b"subject"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["audience", b"audience", "body", b"body", "created_at", b"created_at", "data_json", b"data_json", "dismissed", b"dismissed", "expires_at", b"expires_at", "id", b"id", "level", b"level", "link", b"link", "read", b"read", "subject", b"subject"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -268,16 +271,19 @@ class NotificationPreferences(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     MUTED_LEVELS_FIELD_NUMBER: _builtins.int
+    EMAIL_DIGEST_FIELD_NUMBER: _builtins.int
+    email_digest: _builtins.bool
     @_builtins.property
     def muted_levels(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]: ...
     def __init__(
         self,
         *,
         muted_levels: _abc.Iterable[_builtins.str] | None = ...,
+        email_digest: _builtins.bool = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["muted_levels", b"muted_levels"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["email_digest", b"email_digest", "muted_levels", b"muted_levels"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -304,6 +310,48 @@ class ReadAllResult(_message.Message):
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
 Global___ReadAllResult: _TypeAlias = ReadAllResult  # noqa: Y015
+
+@_typing.final
+class ReadManyRequest(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NOTIFICATION_IDS_FIELD_NUMBER: _builtins.int
+    @_builtins.property
+    def notification_ids(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]: ...
+    def __init__(
+        self,
+        *,
+        notification_ids: _abc.Iterable[_builtins.str] | None = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["notification_ids", b"notification_ids"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ReadManyRequest: _TypeAlias = ReadManyRequest  # noqa: Y015
+
+@_typing.final
+class ReadManyResult(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    COUNT_FIELD_NUMBER: _builtins.int
+    UNREAD_FIELD_NUMBER: _builtins.int
+    count: _builtins.int
+    unread: _builtins.int
+    def __init__(
+        self,
+        *,
+        count: _builtins.int = ...,
+        unread: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["count", b"count", "unread", b"unread"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___ReadManyResult: _TypeAlias = ReadManyResult  # noqa: Y015
 
 @_typing.final
 class ReadRequest(_message.Message):
@@ -398,18 +446,23 @@ class SetPreferencesRequest(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
     MUTED_LEVELS_FIELD_NUMBER: _builtins.int
+    EMAIL_DIGEST_FIELD_NUMBER: _builtins.int
+    email_digest: _builtins.bool
     @_builtins.property
     def muted_levels(self) -> _containers.RepeatedScalarFieldContainer[_builtins.str]: ...
     def __init__(
         self,
         *,
         muted_levels: _abc.Iterable[_builtins.str] | None = ...,
+        email_digest: _builtins.bool | None = ...,
     ) -> None: ...
-    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    _HasFieldArgType: _TypeAlias = _typing.Literal["_email_digest", b"_email_digest", "email_digest", b"email_digest"]  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["muted_levels", b"muted_levels"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["_email_digest", b"_email_digest", "email_digest", b"email_digest", "muted_levels", b"muted_levels"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
-    def WhichOneof(self, oneof_group: _Never) -> None: ...
+    _WhichOneofReturnType__email_digest: _TypeAlias = _typing.Literal["email_digest"]  # noqa: Y015
+    _WhichOneofArgType__email_digest: _TypeAlias = _typing.Literal["_email_digest", b"_email_digest"]  # noqa: Y015
+    def WhichOneof(self, oneof_group: _WhichOneofArgType__email_digest) -> _WhichOneofReturnType__email_digest | None: ...
 
 Global___SetPreferencesRequest: _TypeAlias = SetPreferencesRequest  # noqa: Y015
 

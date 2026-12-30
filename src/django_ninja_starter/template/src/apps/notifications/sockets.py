@@ -372,6 +372,7 @@ class NotificationSocket:
         "unread",
         "read",
         "unread_one",
+        "read_many",
         "read_all",
         "dismiss",
         "restore",
@@ -577,6 +578,14 @@ class NotificationSocket:
         user = self._require_user()
         result = await sync_to_async(_one)(user, frame, "restore")
         await self._send_json({"type": "restore", **_result(result)})
+
+    async def _read_many(self, frame: dict[str, Any]) -> None:
+        user = self._require_user()
+        identifiers = frame.get("ids")
+        if not isinstance(identifiers, list):
+            raise SocketError(BAD_REQUEST, "`ids` has to be a list of notification ids.")
+        result = await sync_to_async(notification_service.mark_many_read)(user, identifiers)
+        await self._send_json({"type": "read_many", **result})
 
     async def _read_all(self, frame: dict[str, Any]) -> None:
         user = self._require_user()

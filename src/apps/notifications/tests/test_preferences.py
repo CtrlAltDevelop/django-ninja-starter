@@ -26,7 +26,7 @@ def test_a_muted_level_arrives_read_and_is_not_pushed(
     assert [call.args[0].subject for call in pushed.call_args_list] == ["loud", "other account"]
     assert notification_service.unread_count(alice) == 1
     assert notification_service.count(alice) == 2
-    assert notification_service.preferences(bob) == {"muted_levels": []}
+    assert notification_service.preferences(bob) == {"muted_levels": [], "email_digest": False}
 
 
 def test_an_unknown_level_is_refused(db: None) -> None:

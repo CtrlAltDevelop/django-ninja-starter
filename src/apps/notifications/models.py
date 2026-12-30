@@ -37,7 +37,7 @@ from typing import Any
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
-from django.db.models import OuterRef, Q, Subquery
+from django.db.models import Exists, OuterRef, Q, Subquery
 from django.utils import timezone
 
 
@@ -59,8 +59,11 @@ class Level(models.TextChoices):
 
 class NotificationQuerySet(models.QuerySet["Notification"]):
     def visible_to(self, user: Any) -> "NotificationQuerySet":
-        """Everything addressed to this account, plus everything addressed to everybody."""
-        return self.filter(Q(audience=Audience.GLOBAL) | Q(recipient=user))
+        """Everything addressed to this account or to everybody that has not expired."""
+        return self.filter(
+            Q(audience=Audience.GLOBAL) | Q(recipient=user),
+            Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now()),
+        )
 
     def with_state(self, user: Any) -> "NotificationQuerySet":
         """Annotate ``read_at`` and ``dismissed_at`` for this account.
@@ -136,6 +139,11 @@ class Notification(models.Model):
         help_text="Anything the sending code wants the client to have. Sent verbatim.",
     )
     created_at = models.DateTimeField(default=timezone.now, editable=False)
+    expires_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="From then on nobody is shown it. Empty means it never expires.",
+    )
 
     objects = NotificationQuerySet.as_manager()
 
@@ -238,6 +246,12 @@ class NotificationPreference(models.Model):
         related_name="notification_preference",
     )
     muted_levels = models.JSONField(default=list, blank=True)
+    email_digest = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Mail what is still unread when `manage.py notifications_digest` runs.",
+    )
+    digest_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
@@ -340,6 +354,15 @@ def mark_all_read(user: Any) -> int:
     return _apply_to_all(user, unread, read_at=timezone.now())
 
 
+def mark_many_read(user: Any, identifiers: Iterable[Any]) -> int:
+    """Read the chosen notifications. Returns how many that changed.
+
+    Ids of somebody else's, or of nothing, are left out rather than refused.
+    """
+    chosen = Notification.objects.for_user(user, include_dismissed=True).unread()
+    return _apply_to_all(user, chosen.filter(pk__in=identifiers), read_at=timezone.now())
+
+
 def dismiss_all(user: Any) -> int:
     """Empty this account's tray. Returns how many notifications it cleared."""
     outstanding = Notification.objects.for_user(user)
@@ -348,8 +371,17 @@ def dismiss_all(user: Any) -> int:
 
 
 def unread_count(user: Any) -> int:
-    """How many undismissed notifications this account has not read."""
-    return Notification.objects.for_user(user).unread().count()
+    """How many undismissed notifications this account has not read.
+
+    One anti-join rather than :meth:`~NotificationQuerySet.with_state`: that looks
+    the receipt up twice for every notification, and a badge needs neither date.
+    """
+    done = NotificationReceipt.objects.filter(
+        Q(read_at__isnull=False) | Q(dismissed_at__isnull=False),
+        notification=OuterRef("pk"),
+        user=user,
+    )
+    return Notification.objects.visible_to(user).filter(~Exists(done)).count()
 
 
 def prune(older_than: Any) -> int:

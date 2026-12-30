@@ -40,6 +40,7 @@ class NotificationControllerStub:
     List: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.ListRequest, _notifications_pb2.NotificationList]
     Read: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.ReadRequest, _notifications_pb2.ReadResult]
     ReadAll: _grpc.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.ReadAllResult]
+    ReadMany: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.ReadManyRequest, _notifications_pb2.ReadManyResult]
     Restore: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.RestoreRequest, _notifications_pb2.RestoreResult]
     SetPreferences: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.SetPreferencesRequest, _notifications_pb2.NotificationPreferences]
     Unread: _grpc.UnaryUnaryMultiCallable[_notifications_pb2.UnreadRequest, _notifications_pb2.UnreadResult]
@@ -56,6 +57,7 @@ class NotificationControllerAsyncStub(NotificationControllerStub):
     List: _aio.UnaryUnaryMultiCallable[_notifications_pb2.ListRequest, _notifications_pb2.NotificationList]  # type: ignore[assignment]
     Read: _aio.UnaryUnaryMultiCallable[_notifications_pb2.ReadRequest, _notifications_pb2.ReadResult]  # type: ignore[assignment]
     ReadAll: _aio.UnaryUnaryMultiCallable[_empty_pb2.Empty, _notifications_pb2.ReadAllResult]  # type: ignore[assignment]
+    ReadMany: _aio.UnaryUnaryMultiCallable[_notifications_pb2.ReadManyRequest, _notifications_pb2.ReadManyResult]  # type: ignore[assignment]
     Restore: _aio.UnaryUnaryMultiCallable[_notifications_pb2.RestoreRequest, _notifications_pb2.RestoreResult]  # type: ignore[assignment]
     SetPreferences: _aio.UnaryUnaryMultiCallable[_notifications_pb2.SetPreferencesRequest, _notifications_pb2.NotificationPreferences]  # type: ignore[assignment]
     Unread: _aio.UnaryUnaryMultiCallable[_notifications_pb2.UnreadRequest, _notifications_pb2.UnreadResult]  # type: ignore[assignment]
@@ -117,6 +119,13 @@ class NotificationControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _empty_pb2.Empty,
         context: _ServicerContext,
     ) -> _typing.Union[_notifications_pb2.ReadAllResult, _abc.Awaitable[_notifications_pb2.ReadAllResult]]: ...
+
+    @_abc_1.abstractmethod
+    def ReadMany(
+        self,
+        request: _notifications_pb2.ReadManyRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_notifications_pb2.ReadManyResult, _abc.Awaitable[_notifications_pb2.ReadManyResult]]: ...
 
     @_abc_1.abstractmethod
     def Restore(

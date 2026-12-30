@@ -13,6 +13,7 @@ service NotificationController {
     rpc List(ListRequest) returns (NotificationList) {}
     rpc Read(ReadRequest) returns (ReadResult) {}
     rpc ReadAll(google.protobuf.Empty) returns (ReadAllResult) {}
+    rpc ReadMany(ReadManyRequest) returns (ReadManyResult) {}
     rpc Restore(RestoreRequest) returns (RestoreResult) {}
     rpc SetPreferences(SetPreferencesRequest) returns (NotificationPreferences) {}
     rpc Unread(UnreadRequest) returns (UnreadResult) {}
@@ -69,6 +70,7 @@ message Notification {
     string created_at = 8;
     bool read = 9;
     bool dismissed = 10;
+    string expires_at = 11;
 }
 
 message NotificationList {
@@ -80,9 +82,19 @@ message NotificationList {
 
 message NotificationPreferences {
     repeated string muted_levels = 1;
+    bool email_digest = 2;
 }
 
 message ReadAllResult {
+    int32 count = 1;
+    int32 unread = 2;
+}
+
+message ReadManyRequest {
+    repeated string notification_ids = 1;
+}
+
+message ReadManyResult {
     int32 count = 1;
     int32 unread = 2;
 }
@@ -109,6 +121,7 @@ message RestoreResult {
 
 message SetPreferencesRequest {
     repeated string muted_levels = 1;
+    optional bool email_digest = 2;
 }
 
 message UnreadCountResult {

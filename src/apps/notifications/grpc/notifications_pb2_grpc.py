@@ -75,6 +75,11 @@ class NotificationControllerStub:
                 request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadAllResult.FromString,
                 _registered_method=True)
+        self.ReadMany = channel.unary_unary(
+                '/config.notifications.NotificationController/ReadMany',
+                request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyRequest.SerializeToString,
+                response_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyResult.FromString,
+                _registered_method=True)
         self.Restore = channel.unary_unary(
                 '/config.notifications.NotificationController/Restore',
                 request_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.RestoreRequest.SerializeToString,
@@ -148,6 +153,12 @@ class NotificationControllerServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ReadMany(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Restore(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -214,6 +225,11 @@ def add_NotificationControllerServicer_to_server(servicer, server):
                     servicer.ReadAll,
                     request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadAllResult.SerializeToString,
+            ),
+            'ReadMany': grpc.unary_unary_rpc_method_handler(
+                    servicer.ReadMany,
+                    request_deserializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyRequest.FromString,
+                    response_serializer=apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyResult.SerializeToString,
             ),
             'Restore': grpc.unary_unary_rpc_method_handler(
                     servicer.Restore,
@@ -452,6 +468,33 @@ class NotificationController:
             '/config.notifications.NotificationController/ReadAll',
             google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadAllResult.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ReadMany(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/config.notifications.NotificationController/ReadMany',
+            apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyRequest.SerializeToString,
+            apps_dot_notifications_dot_grpc_dot_notifications__pb2.ReadManyResult.FromString,
             options,
             channel_credentials,
             insecure,

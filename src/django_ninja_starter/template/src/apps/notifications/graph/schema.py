@@ -117,6 +117,11 @@ class Query:
     def muted_notification_levels(self, info: Info[Any, Any]) -> list[str]:
         return notification_service.preferences(_caller(info))["muted_levels"]
 
+    @strawberry.field(description="Whether unread notifications are mailed to you.")
+    @resolver
+    def notification_digest_enabled(self, info: Info[Any, Any]) -> bool:
+        return notification_service.preferences(_caller(info))["email_digest"]
+
 
 @strawberry.type
 class Mutation:
@@ -127,6 +132,18 @@ class Mutation:
     ) -> list[str]:
         result = notification_service.set_preferences(_caller(info), muted_levels)
         return result["muted_levels"]
+
+    @strawberry.mutation(description="Turn the mail about unread notifications on or off.")
+    @resolver
+    def set_notification_digest(self, info: Info[Any, Any], enabled: bool) -> bool:
+        result = notification_service.set_preferences(_caller(info), email_digest=enabled)
+        return result["email_digest"]
+
+    @strawberry.mutation(description="Mark a chosen set read. Ids you may not see are ignored.")
+    @resolver
+    def read_notifications(self, info: Info[Any, Any], notification_ids: list[str]) -> ReadAllType:
+        result = notification_service.mark_many_read(_caller(info), notification_ids)
+        return ReadAllType(count=result["count"], unread=result["unread"])
 
     @strawberry.mutation(description="Mark every notification read.")
     @resolver

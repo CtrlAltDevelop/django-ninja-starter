@@ -26,6 +26,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`apps.flags.variant`), `manage.py flags`, and an audit entry for every change.
 - Files: rename, search and type filter, usage against the quota, a `sha256` checksum,
   download-limited share links, and listing or revoking links one by one.
+- Notifications: mark a chosen set read, `expires_at`, and an opt-in email digest sent by
+  `manage.py notifications_digest`.
 
 ### Performance
 
