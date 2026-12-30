@@ -1,5 +1,6 @@
 """Feature flags over GraphQL. Fields are prefixed ``flag`` so the merge stays quiet."""
 
+from datetime import datetime
 from typing import Any
 
 import strawberry
@@ -37,6 +38,19 @@ def _run(call: Any, *args: Any, **kwargs: Any) -> Any:
 class EvaluatedFlagType:
     key: str
     enabled: bool
+    variant: str
+
+
+@strawberry.type
+class FlagVariantType:
+    name: str
+    weight: int
+
+
+@strawberry.input
+class FlagVariantInput:
+    name: str
+    weight: int
 
 
 @strawberry.type
@@ -51,6 +65,10 @@ class FlagType:
     description: str
     is_enabled: bool
     rollout_percentage: int | None
+    starts_at: str
+    ends_at: str
+    staff_preview: bool
+    variants: list[FlagVariantType]
     overrides: list[FlagOverrideType]
 
 
@@ -60,6 +78,10 @@ def _flag(row: dict[str, Any]) -> FlagType:
         description=row["description"],
         is_enabled=row["is_enabled"],
         rollout_percentage=row["rollout_percentage"],
+        starts_at=row["starts_at"],
+        ends_at=row["ends_at"],
+        staff_preview=row["staff_preview"],
+        variants=[FlagVariantType(name=n, weight=w) for n, w in sorted(row["variants"].items())],
         overrides=[FlagOverrideType(**override) for override in row["overrides"]],
     )
 
@@ -88,6 +110,10 @@ class Mutation:
         is_enabled: bool,
         rollout_percentage: int | None = None,
         description: str = "",
+        starts_at: datetime | None = None,
+        ends_at: datetime | None = None,
+        staff_preview: bool = False,
+        variants: list[FlagVariantInput] | None = None,
     ) -> FlagType:
         row = _run(
             services.save_flag,
@@ -96,6 +122,10 @@ class Mutation:
             is_enabled=is_enabled,
             rollout_percentage=rollout_percentage,
             description=description,
+            starts_at=starts_at,
+            ends_at=ends_at,
+            staff_preview=staff_preview,
+            variants={item.name: item.weight for item in variants or []},
         )
         return _flag(row)
 

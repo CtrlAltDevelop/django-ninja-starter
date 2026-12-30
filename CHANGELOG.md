@@ -22,6 +22,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   movements and club levels as webhook events.
 - API keys: address allowlist, hourly limit, editing a live key, and `manage.py apikeys_expiring`,
   which mails owners before a key expires.
+- Feature flags: start and end dates, staff preview, weighted variants for experiments
+  (`apps.flags.variant`), `manage.py flags`, and an audit entry for every change.
+
+### Performance
+
+- Listing feature flags takes two queries however many there are; it took two more per flag.
 
 ### Fixed
 
@@ -30,6 +36,8 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a date out of range. No wait is longer than a day.
 - A forwarded address with a port, or that is no address at all, no longer fails a sign-in on
   PostgreSQL.
+- Feature flags: a read during a save no longer keeps the old answer cached for five minutes, and
+  a key ending in a newline is refused.
 
 ## [2.4.2] - 2026-12-29
 

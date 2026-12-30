@@ -14,7 +14,7 @@ class FlagOverrideInline(TabularInline):
 
 @admin.register(Flag)
 class FlagAdmin(ModelAdmin):
-    list_display = ["key", "is_enabled", "rollout_percentage", "updated_at"]
-    list_filter = ["is_enabled"]
+    list_display = ["key", "is_enabled", "rollout_percentage", "starts_at", "ends_at", "updated_at"]
+    list_filter = ["is_enabled", "staff_preview"]
     search_fields = ["key", "description"]
     inlines = [FlagOverrideInline]
