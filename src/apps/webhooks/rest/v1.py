@@ -6,7 +6,13 @@ from django.http import HttpRequest
 from ninja import Router
 
 from apps.webhooks import services
-from apps.webhooks.rest.schemas import DeliveryOut, EndpointIn, EndpointOut, EndpointPatch
+from apps.webhooks.rest.schemas import (
+    BulkRedeliverOut,
+    DeliveryOut,
+    EndpointIn,
+    EndpointOut,
+    EndpointPatch,
+)
 
 try:  # pragma: no cover - exercised by whichever branch the project installs
     from infrastructure.auth.core.sessions import api_auth
@@ -45,8 +51,9 @@ def delete_endpoint(request: HttpRequest, endpoint_id: str) -> tuple[int, None]:
 @router.post(
     "/{endpoint_id}/rotate-secret", response=EndpointOut, summary="Replace the signing secret"
 )
-def rotate_secret(request: HttpRequest, endpoint_id: str) -> dict[str, Any]:
-    return services.rotate_secret(request.user, endpoint_id)
+def rotate_secret(request: HttpRequest, endpoint_id: str, grace_minutes: int = 0) -> dict[str, Any]:
+    """With `grace_minutes`, deliveries carry a signature from both secrets until it ends."""
+    return services.rotate_secret(request.user, endpoint_id, grace_minutes)
 
 
 @router.get(
@@ -55,9 +62,18 @@ def rotate_secret(request: HttpRequest, endpoint_id: str) -> dict[str, Any]:
     summary="Recent deliveries to an endpoint, with every attempt",
 )
 def list_deliveries(
-    request: HttpRequest, endpoint_id: str, limit: int = 50
+    request: HttpRequest, endpoint_id: str, limit: int = 50, status: str = "", event: str = ""
 ) -> list[dict[str, Any]]:
-    return services.list_deliveries(request.user, endpoint_id, limit)
+    return services.list_deliveries(request.user, endpoint_id, limit, status=status, event=event)
+
+
+@router.post(
+    "/{endpoint_id}/deliveries/redeliver-failed",
+    response={202: BulkRedeliverOut},
+    summary="Queue an endpoint's failed deliveries again",
+)
+def redeliver_failed(request: HttpRequest, endpoint_id: str) -> tuple[int, dict[str, int]]:
+    return 202, services.redeliver_failed(request.user, endpoint_id)
 
 
 @router.post("/{endpoint_id}/ping", response={202: DeliveryOut}, summary="Queue a test event")

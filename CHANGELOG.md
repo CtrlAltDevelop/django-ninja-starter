@@ -6,6 +6,21 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Webhooks: wildcard subscriptions (`shop.order.*`, `*`), `status` and `event` filters on
+  deliveries, requeueing all failed deliveries of an endpoint, and secret rotation with a grace
+  period in which deliveries carry both signatures.
+- Webhooks: `Retry-After` on a 429 or 503 is honoured, up to a day.
+- `DJANGO_WEBHOOKS_APP_EVENTS` (off by default) sends paid orders, published reviews, wallet
+  movements and club levels as webhook events.
+
+### Fixed
+
+- A rate-limit window ending between two cache calls no longer answers 500.
+- Webhooks: a `DJANGO_WEBHOOKS_MAX_ATTEMPTS` above about 33 no longer crashes the delivery run on
+  a date out of range. No wait is longer than a day.
+
 ## [2.4.2] - 2026-12-29
 
 - Type fix: `api_tags` accepts typed route tables, so `make check` passes with mypy 2.5, here and in the generated project.

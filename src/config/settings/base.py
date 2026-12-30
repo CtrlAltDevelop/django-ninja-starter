@@ -1017,6 +1017,8 @@ WEBHOOKS_TIMEOUT_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_TIMEOUT_SECONDS", "10"
 WEBHOOKS_MANUAL_SENDS_PER_HOUR = int(os.getenv("DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR", "60"))
 #: Consecutive failed tries after which an endpoint is switched off; 0 never does.
 WEBHOOKS_DISABLE_AFTER_FAILURES = int(os.getenv("DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES", "0"))
+# Queue the installed apps' own events (`shop.order.paid`, `wallet.entry.settled`, ...).
+WEBHOOKS_APP_EVENTS = os.getenv("DJANGO_WEBHOOKS_APP_EVENTS", "false").lower() == "true"
 
 APP_TRANSPORTS = {
     "apps.cms": CMS_TRANSPORTS,

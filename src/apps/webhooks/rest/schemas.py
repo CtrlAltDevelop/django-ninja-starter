@@ -26,6 +26,12 @@ class EndpointOut(Schema):
     consecutive_failures: int
     created_at: str
     secret: str
+    previous_secret_expires_at: str
+
+
+class BulkRedeliverOut(Schema):
+    queued: int
+    remaining: int
 
 
 class AttemptOut(Schema):

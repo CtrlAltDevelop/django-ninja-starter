@@ -17,7 +17,8 @@ import ssl
 import time
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from functools import partial
 from typing import Any
 from urllib.parse import urlsplit
@@ -31,12 +32,17 @@ from django.utils import timezone
 from apps.webhooks.models import Delivery, DeliveryAttempt, DeliveryStatus, Endpoint
 from infrastructure.common.errors import ApiError
 from infrastructure.common.responses import ResponseTitle
-from infrastructure.common.throttling import guard_rate
+from infrastructure.common.throttling import guard_rate, take_rate
 
 SIGNATURE_HEADER = "X-Webhook-Signature"
 EVENT_HEADER = "X-Webhook-Event"
 PING_EVENT = "ping"
-EVENT_PATTERN = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")
+#: An event type, a whole branch of them (`shop.order.*`) or everything (`*`).
+EVENT_PATTERN = re.compile(r"\*|[a-z0-9_]+(\.[a-z0-9_]+)*(\.\*)?")
+MAX_GRACE_MINUTES = 7 * 24 * 60
+#: The longest wait between two tries, whether we chose it or the receiver asked for it.
+MAX_WAIT = timedelta(days=1)
+MAX_BULK_REDELIVER = 100
 MAX_EVENTS = 50
 MAX_ERROR_LENGTH = 2000
 MAX_URL_LENGTH = 2000
@@ -92,6 +98,15 @@ def sign(secret: str, timestamp: int, body: bytes) -> str:
     return f"t={timestamp},v1={digest.hexdigest()}"
 
 
+def _signature(endpoint: Endpoint, timestamp: int, body: bytes) -> str:
+    """One ``v1`` per live secret: a receiver accepts the header if any of them matches."""
+    header = sign(endpoint.secret, timestamp, body)
+    until = endpoint.previous_secret_expires_at
+    if endpoint.previous_secret and until and until > timezone.now():
+        header += "," + sign(endpoint.previous_secret, timestamp, body).partition(",")[2]
+    return header
+
+
 def _not_found() -> ApiError:
     return ApiError("No such webhook endpoint.", status=404, title=ResponseTitle.NOT_FOUND)
 
@@ -115,6 +130,11 @@ def endpoint_data(endpoint: Endpoint, *, with_secret: bool = False) -> dict[str,
         "consecutive_failures": endpoint.consecutive_failures,
         "created_at": endpoint.created_at.isoformat(),
         "secret": endpoint.secret if with_secret else "",
+        "previous_secret_expires_at": (
+            endpoint.previous_secret_expires_at.isoformat()
+            if endpoint.previous_secret_expires_at
+            else ""
+        ),
     }
 
 
@@ -205,17 +225,41 @@ def delete_endpoint(user: Any, endpoint_id: str | UUID) -> None:
     _owned(user, endpoint_id).delete()
 
 
-def rotate_secret(user: Any, endpoint_id: str | UUID) -> dict[str, Any]:
-    endpoint = _owned(user, endpoint_id)
-    endpoint.secret = secrets.token_hex(32)
-    endpoint.save(update_fields=["secret"])
+def rotate_secret(user: Any, endpoint_id: str | UUID, grace_minutes: int = 0) -> dict[str, Any]:
+    """Replace the secret. For ``grace_minutes`` deliveries are signed with both."""
+    if not 0 <= grace_minutes <= MAX_GRACE_MINUTES:
+        raise ApiError(f"The grace period is between 0 and {MAX_GRACE_MINUTES} minutes.")
+    with transaction.atomic():
+        endpoint = Endpoint.objects.select_for_update().get(pk=_owned(user, endpoint_id).pk)
+        endpoint.previous_secret = endpoint.secret if grace_minutes else ""
+        endpoint.previous_secret_expires_at = (
+            timezone.now() + timedelta(minutes=grace_minutes) if grace_minutes else None
+        )
+        endpoint.secret = secrets.token_hex(32)
+        endpoint.save(update_fields=["secret", "previous_secret", "previous_secret_expires_at"])
     return endpoint_data(endpoint, with_secret=True)
 
 
-def list_deliveries(user: Any, endpoint_id: str | UUID, limit: int = 50) -> list[dict[str, Any]]:
-    endpoint = _owned(user, endpoint_id)
-    rows = endpoint.deliveries.prefetch_related("attempt_log")[: max(1, min(limit, 200))]
-    return [delivery_data(delivery) for delivery in rows]
+def list_deliveries(
+    user: Any, endpoint_id: str | UUID, limit: int = 50, *, status: str = "", event: str = ""
+) -> list[dict[str, Any]]:
+    """The newest deliveries, narrowed to one ``status`` or one ``event`` when given."""
+    if status and status not in DeliveryStatus.values:
+        raise ApiError(f"status is one of: {', '.join(DeliveryStatus.values)}.")
+    rows = _owned(user, endpoint_id).deliveries.prefetch_related("attempt_log")
+    if status:
+        rows = rows.filter(status=status)
+    if event:
+        rows = rows.filter(event=event)
+    return [delivery_data(delivery) for delivery in rows[: max(1, min(limit, 200))]]
+
+
+def subscribed(patterns: list[str], event: str) -> bool:
+    """Whether any of an endpoint's event types covers ``event``."""
+    return any(
+        pattern in ("*", event) or (pattern.endswith(".*") and event.startswith(pattern[:-1]))
+        for pattern in patterns
+    )
 
 
 def emit(user: Any, event: str, payload: dict[str, Any]) -> list[Delivery]:
@@ -227,7 +271,7 @@ def emit(user: Any, event: str, payload: dict[str, Any]) -> list[Delivery]:
             endpoint=endpoint, event=event, payload=payload, next_attempt_at=now
         )
         for endpoint in endpoints
-        if event in endpoint.events
+        if subscribed(endpoint.events, event)
     ]
 
 
@@ -276,6 +320,28 @@ def redeliver(user: Any, endpoint_id: str | UUID, delivery_id: str | UUID) -> di
     return delivery_data(delivery)
 
 
+def redeliver_failed(user: Any, endpoint_id: str | UUID) -> dict[str, int]:
+    """Queue this endpoint's failed deliveries again, oldest first.
+
+    At most ``MAX_BULK_REDELIVER`` a call and never more than is left of the
+    hourly cap; ``remaining`` says how many still wait for another call.
+    """
+    endpoint = _owned(user, endpoint_id)
+    _require_active(endpoint)
+    failed = endpoint.deliveries.filter(status=DeliveryStatus.FAILED)
+    wanted = min(failed.count(), MAX_BULK_REDELIVER)
+    if not wanted:
+        return {"queued": 0, "remaining": 0}
+    allowed = take_rate(
+        f"webhook-send:{user.pk}", settings.WEBHOOKS_MANUAL_SENDS_PER_HOUR, 3600, wanted
+    )
+    chosen = list(failed.order_by("created_at").values_list("pk", flat=True)[:allowed])
+    queued = failed.filter(pk__in=chosen).update(
+        status=DeliveryStatus.PENDING, next_attempt_at=timezone.now()
+    )
+    return {"queued": queued, "remaining": failed.count()}
+
+
 class _NoRedirects(urllib.request.HTTPRedirectHandler):
     """A redirect would be a second, unchecked target, so it is a failure instead."""
 
@@ -315,12 +381,28 @@ class _PinnedHandler(urllib.request.HTTPSHandler):
 _opener = urllib.request.build_opener(_NoRedirects, _PinnedHandler, urllib.request.ProxyHandler({}))
 
 
-def _send(endpoint: Endpoint, delivery: Delivery) -> tuple[int | None, str]:
-    """POST once. Returns the status code (None if none came back) and an error."""
+def _retry_after(headers: Any) -> timedelta:
+    """How long a busy receiver asked us to wait, in seconds or as an HTTP date."""
+    value = str((headers.get("Retry-After") if headers else "") or "").strip()
+    if value.isascii() and value.isdigit():
+        # Cut before `int`: a receiver chooses this string, and a long one is only "too long".
+        return min(timedelta(seconds=int(value[:9])), MAX_WAIT)
+    try:
+        when = parsedate_to_datetime(value)
+    except ValueError:
+        return timedelta(0)
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return max(timedelta(0), min(when - timezone.now(), MAX_WAIT))
+
+
+def _send(endpoint: Endpoint, delivery: Delivery) -> tuple[int | None, str, timedelta]:
+    """POST once: the status code (None if none came back), an error and a wait asked for."""
+    no_wait = timedelta(0)
     try:
         addresses = assert_public_target(endpoint.url)
     except UnsafeTarget as error:
-        return None, str(error)
+        return None, str(error), no_wait
     body = json.dumps(
         {"id": str(delivery.id), "event": delivery.event, "data": delivery.payload},
         default=str,
@@ -334,23 +416,26 @@ def _send(endpoint: Endpoint, delivery: Delivery) -> tuple[int | None, str]:
             "Content-Type": "application/json",
             "User-Agent": "django-ninja-starter-webhooks",
             EVENT_HEADER: delivery.event,
-            SIGNATURE_HEADER: sign(endpoint.secret, timestamp, body),
+            SIGNATURE_HEADER: _signature(endpoint, timestamp, body),
         },
     )
     request.pinned_addresses = addresses  # type: ignore[attr-defined]
     try:
         with _opener.open(request, timeout=settings.WEBHOOKS_TIMEOUT_SECONDS) as response:
-            return response.status, ""
+            return response.status, "", no_wait
     except urllib.error.HTTPError as error:
-        return error.code, f"HTTP {error.code}"
+        wait = _retry_after(error.headers) if error.code in (429, 503) else no_wait
+        return error.code, f"HTTP {error.code}", wait
     except (OSError, http.client.HTTPException, ValueError) as error:
         # A receiver that answers with something other than HTTP is a failed try too.
-        return None, f"{type(error).__name__}: {error}"
+        return None, f"{type(error).__name__}: {error}", no_wait
 
 
 def backoff(attempts: int) -> timedelta:
-    """Wait after the ``attempts``-th failure: base, 2x base, 4x base, ..."""
-    return timedelta(seconds=settings.WEBHOOKS_BACKOFF_SECONDS * 2 ** (attempts - 1))
+    """Wait after the ``attempts``-th failure: base, 2x base, 4x base, ... up to a day."""
+    # The exponent is capped too: past it the wait is a day whatever the base.
+    seconds = settings.WEBHOOKS_BACKOFF_SECONDS * 2 ** min(attempts - 1, 20)
+    return timedelta(seconds=min(seconds, MAX_WAIT.total_seconds()))
 
 
 def attempt(delivery: Delivery) -> Delivery:
@@ -359,17 +444,19 @@ def attempt(delivery: Delivery) -> Delivery:
     The request goes out with no transaction open; only the recording takes one.
     """
     started = time.monotonic()
-    status_code, error = _send(delivery.endpoint, delivery)
+    status_code, error, wait = _send(delivery.endpoint, delivery)
     duration_ms = int((time.monotonic() - started) * 1000)
     with transaction.atomic():
         # The endpoint may have been deleted while we were waiting on it.
         if not Delivery.objects.select_for_update().filter(pk=delivery.pk).exists():
             return delivery
-        _record(delivery, status_code, error, duration_ms)
+        _record(delivery, status_code, error, duration_ms, wait)
     return delivery
 
 
-def _record(delivery: Delivery, status_code: int | None, error: str, duration_ms: int) -> None:
+def _record(
+    delivery: Delivery, status_code: int | None, error: str, duration_ms: int, wait: timedelta
+) -> None:
     delivery.attempts += 1
     DeliveryAttempt.objects.create(
         delivery=delivery,
@@ -383,7 +470,7 @@ def _record(delivery: Delivery, status_code: int | None, error: str, duration_ms
     elif delivery.attempts >= settings.WEBHOOKS_MAX_ATTEMPTS:
         delivery.status, delivery.next_attempt_at = DeliveryStatus.FAILED, None
     else:
-        delivery.next_attempt_at = timezone.now() + backoff(delivery.attempts)
+        delivery.next_attempt_at = timezone.now() + max(backoff(delivery.attempts), wait)
     delivery.save(update_fields=["status", "attempts", "next_attempt_at"])
     _count_failures(delivery.endpoint_id, delivery.status == DeliveryStatus.SUCCEEDED)
 

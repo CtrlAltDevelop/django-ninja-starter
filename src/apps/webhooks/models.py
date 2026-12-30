@@ -18,6 +18,14 @@ class Endpoint(models.Model):
     secret = models.CharField(
         max_length=64, help_text="The HMAC-SHA256 key deliveries are signed with."
     )
+    previous_secret = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="The replaced key, which still signs until the grace period ends.",
+    )
+    previous_secret_expires_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     consecutive_failures = models.PositiveIntegerField(
         default=0, help_text="Failed tries since the last one that landed."

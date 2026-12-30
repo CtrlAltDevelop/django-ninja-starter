@@ -11,6 +11,7 @@ class WebhookEndpoint(serializers.Serializer[dict[str, object]]):
     consecutive_failures = serializers.IntegerField()
     created_at = serializers.CharField()
     secret = serializers.CharField()
+    previous_secret_expires_at = serializers.CharField()
 
 
 class WebhookAttempt(serializers.Serializer[dict[str, object]]):

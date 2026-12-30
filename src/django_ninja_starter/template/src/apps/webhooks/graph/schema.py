@@ -19,6 +19,13 @@ class WebhookEndpointType:
     consecutive_failures: int
     created_at: str
     secret: str
+    previous_secret_expires_at: str
+
+
+@strawberry.type
+class WebhookBulkRedeliverType:
+    queued: int
+    remaining: int
 
 
 @strawberry.type
@@ -64,9 +71,16 @@ class Query:
     @strawberry.field(description="Recent deliveries to one endpoint, with every attempt.")
     @resolver
     def webhook_deliveries(
-        self, info: Info[Any, Any], endpoint_id: str, limit: int = 50
+        self,
+        info: Info[Any, Any],
+        endpoint_id: str,
+        limit: int = 50,
+        status: str = "",
+        event: str = "",
     ) -> list[WebhookDeliveryType]:
-        rows = services.list_deliveries(_caller(info), endpoint_id, limit)
+        rows = services.list_deliveries(
+            _caller(info), endpoint_id, limit, status=status, event=event
+        )
         return [_delivery(row) for row in rows]
 
 
@@ -102,8 +116,17 @@ class Mutation:
 
     @strawberry.mutation(description="Replace an endpoint's signing secret.")
     @resolver
-    def rotate_webhook_secret(self, info: Info[Any, Any], endpoint_id: str) -> WebhookEndpointType:
-        return _endpoint(services.rotate_secret(_caller(info), endpoint_id))
+    def rotate_webhook_secret(
+        self, info: Info[Any, Any], endpoint_id: str, grace_minutes: int = 0
+    ) -> WebhookEndpointType:
+        return _endpoint(services.rotate_secret(_caller(info), endpoint_id, grace_minutes))
+
+    @strawberry.mutation(description="Queue an endpoint's failed deliveries again.")
+    @resolver
+    def redeliver_failed_webhooks(
+        self, info: Info[Any, Any], endpoint_id: str
+    ) -> WebhookBulkRedeliverType:
+        return WebhookBulkRedeliverType(**services.redeliver_failed(_caller(info), endpoint_id))
 
     @strawberry.mutation(description="Queue a test event for one endpoint.")
     @resolver

@@ -49,5 +49,18 @@ class WebhooksConfig(AppConfig):
                 purpose="pings and redeliveries one account may queue an hour; 0 is no cap",
                 minimum=0,
             ),
+            Requirement(
+                "WEBHOOKS_APP_EVENTS",
+                env="DJANGO_WEBHOOKS_APP_EVENTS",
+                purpose=(
+                    "whether paid orders, published reviews, wallet movements and club "
+                    "levels are sent as webhook events"
+                ),
+            ),
         ),
     )
+
+    def ready(self) -> None:
+        from apps.webhooks import bridge
+
+        bridge.connect()

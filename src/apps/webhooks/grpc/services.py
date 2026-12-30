@@ -94,7 +94,10 @@ class WebhookService(generics.GenericService):
         return _pb2().DeleteResult(deleted=True)
 
     @grpc_action(
-        request=[{"name": "endpoint_id", "type": "string"}],
+        request=[
+            {"name": "endpoint_id", "type": "string"},
+            {"name": "grace_minutes", "type": "int32"},
+        ],
         request_name="RotateSecretRequest",
         response=WebhookEndpoint,
         response_name="WebhookEndpoint",
@@ -102,12 +105,17 @@ class WebhookService(generics.GenericService):
     @action
     async def RotateSecret(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
-        return _endpoint(await sync_to_async(services.rotate_secret)(user, request.endpoint_id))
+        row = await sync_to_async(services.rotate_secret)(
+            user, request.endpoint_id, request.grace_minutes
+        )
+        return _endpoint(row)
 
     @grpc_action(
         request=[
             {"name": "endpoint_id", "type": "string"},
             {"name": "limit", "type": "int32"},
+            {"name": "status", "type": "string"},
+            {"name": "event", "type": "string"},
         ],
         request_name="ListDeliveriesRequest",
         response=[{"name": "deliveries", "cardinality": "repeated", "type": WebhookDelivery}],
@@ -117,7 +125,11 @@ class WebhookService(generics.GenericService):
     async def ListDeliveries(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
         rows = await sync_to_async(services.list_deliveries)(
-            user, request.endpoint_id, request.limit or 50
+            user,
+            request.endpoint_id,
+            request.limit or 50,
+            status=request.status,
+            event=request.event,
         )
         return _pb2().DeliveryList(deliveries=[_delivery(row) for row in rows])
 
@@ -148,6 +160,18 @@ class WebhookService(generics.GenericService):
             user, request.endpoint_id, request.delivery_id
         )
         return _delivery(row)
+
+    @grpc_action(
+        request=[{"name": "endpoint_id", "type": "string"}],
+        request_name="RedeliverFailedRequest",
+        response=[{"name": "queued", "type": "int32"}, {"name": "remaining", "type": "int32"}],
+        response_name="RedeliverFailedResult",
+    )
+    @action
+    async def RedeliverFailed(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        result = await sync_to_async(services.redeliver_failed)(user, request.endpoint_id)
+        return _pb2().RedeliverFailedResult(**result)
 
 
 GRPC_SERVICES = [WebhookService]

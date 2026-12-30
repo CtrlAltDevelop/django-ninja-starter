@@ -18,7 +18,7 @@ class EndpointAdmin(ModelAdmin):
     list_display = ("url", "owner", "is_active", "created_at")
     list_filter = ("is_active",)
     search_fields = ("url",)
-    exclude = ("secret",)
+    exclude = ("secret", "previous_secret")
 
 
 class AttemptInline(TabularInline):
