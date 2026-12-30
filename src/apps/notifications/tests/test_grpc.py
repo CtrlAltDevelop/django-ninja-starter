@@ -268,3 +268,15 @@ def test_emptying_the_tray_needs_a_credential(db: None, grpc_call: Callable[...,
         grpc_call(Stub, "DismissAll", Empty())
 
     assert refusal.value.code() is grpc.StatusCode.UNAUTHENTICATED
+
+
+def test_setting_the_digest_alone_keeps_the_mutes(
+    token: str, grpc_call: Callable[..., Any]
+) -> None:
+    def save(**fields: Any) -> Any:
+        request = notifications_pb2.SetPreferencesRequest(**fields)
+        return grpc_call(Stub, "SetPreferences", request, token=token)
+
+    save(muted_levels=["info"])
+    assert list(save(email_digest=True).muted_levels) == ["info"]
+    assert list(save().muted_levels) == []
