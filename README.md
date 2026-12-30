@@ -624,9 +624,10 @@ To publish a release:
 2. Run `make check`, `make test`, and `make package`.
 3. Configure a PyPI Trusted Publisher for `.github/workflows/release.yml` with the `pypi`
    GitHub environment and require approval on that environment.
-4. Create and publish a GitHub Release tagged `v<version>`, matching `__version__`. The
-   release workflow builds and uploads the wheel and source distribution without a
-   long-lived PyPI token.
+4. Merge to `main`, then create and publish a GitHub Release there tagged `v<version>`,
+   matching `__version__`. The release workflow uploads the wheel and source distribution
+   without a long-lived PyPI token, then updates the web page. A commit that is not on
+   `main` is refused, and a tag alone deploys nothing.
 
 ## Contributing and security
 
