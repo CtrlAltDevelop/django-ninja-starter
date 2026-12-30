@@ -940,6 +940,8 @@ def section_notifications(api: Api) -> None:
 
     note("`?unread=true` is the query a notification tray actually makes on open.")
     api.get("/api/v1/notifications?unread=true", show=False)
+    # What a screen showing a page of them sends: several at once, by id.
+    api.post("/api/v1/notifications/read", {"ids": [str(export.pk)]}, show=False)
 
     note(
         "`/count` takes the list's filters and answers with the number alone -- "
