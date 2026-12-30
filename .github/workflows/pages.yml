@@ -1,17 +1,11 @@
-# Publishes the landing page to GitHub Pages whenever it changes on main.
+# Publishes the landing page to GitHub Pages. release.yml starts it on main after a release:
+# the github-pages environment only accepts main, and a release runs on its tag.
 # The site is the same template `/` serves locally, rendered without Django
 # by scripts/build_landing_site.py.
 
 name: Pages
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - src/templates/landing/**
-      - src/static/vendor/**
-      - scripts/build_landing_site.py
-      - .github/workflows/pages.yml
   workflow_dispatch:
 
 concurrency:

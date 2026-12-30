@@ -31,6 +31,13 @@ class StoredFile(models.Model):
         max_length=120, help_text="What the content was sniffed to be, not what the client said."
     )
     size = models.PositiveBigIntegerField()
+    sha256 = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        db_default="",
+        help_text="Of the stored bytes, in hex. Empty for a file stored before it was kept.",
+    )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
@@ -48,6 +55,10 @@ class FileShare(models.Model):
     file = models.ForeignKey(StoredFile, on_delete=models.CASCADE, related_name="shares")
     token_hash = models.CharField(max_length=64, unique=True, editable=False)
     expires_at = models.DateTimeField()
+    max_downloads = models.PositiveIntegerField(
+        default=0, db_default=0, help_text="The link ends after this many. 0 is no limit."
+    )
+    downloads = models.PositiveIntegerField(default=0, db_default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

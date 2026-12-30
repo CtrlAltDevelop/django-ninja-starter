@@ -192,7 +192,7 @@ def test_graphql_round_trip(alice: Any, client: Any) -> None:
     assert present(key)[0] is None
 
 
-def test_grpc_round_trip(transactional_db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
+def test_grpc_round_trip(db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
     from google.protobuf.empty_pb2 import Empty
 
     from apps.apikeys.grpc import apikeys_pb2, apikeys_pb2_grpc

@@ -19,8 +19,8 @@ def test_me_is_every_flag_evaluated_for_the_caller(alice: Any) -> None:
 
     assert response.status_code == 200, response.content
     assert response.json()["data"] == [
-        {"key": "beta", "enabled": True},
-        {"key": "live", "enabled": True},
+        {"key": "beta", "enabled": True, "variant": ""},
+        {"key": "live", "enabled": True, "variant": ""},
     ]
 
 
@@ -59,7 +59,7 @@ def test_staff_manage_flags_end_to_end(operator: Any, alice: Any) -> None:
     )
     assert pinned.json()["data"]["overrides"] == [{"user_id": str(alice.pk), "is_enabled": True}]
     assert client.get(f"{BASE}/me", **bearer(alice)).json()["data"] == [
-        {"key": "beta", "enabled": True}
+        {"key": "beta", "enabled": True, "variant": ""}
     ]
 
     assert [row["key"] for row in client.get(f"{BASE}/", **auth).json()["data"]] == ["beta"]

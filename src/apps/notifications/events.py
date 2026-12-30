@@ -19,6 +19,7 @@ laptop too.
 """
 
 from collections.abc import Iterable
+from datetime import datetime
 from typing import Any
 
 from django.db import transaction
@@ -57,6 +58,7 @@ def payload(
         "created_at": notification.created_at.isoformat(),
         "read": read,
         "dismissed": dismissed,
+        "expires_at": notification.expires_at.isoformat() if notification.expires_at else None,
     }
 
 
@@ -133,6 +135,7 @@ def notify_user(
     level: str = "",
     link: str = "",
     data: dict[str, Any] | None = None,
+    expires_at: datetime | None = None,
 ) -> Notification:
     """Tell one account something. The socket delivery is the signal's job."""
     return Notification.objects.create(
@@ -143,6 +146,7 @@ def notify_user(
         level=level or Level.INFO,
         link=link,
         data=data or {},
+        expires_at=expires_at,
     )
 
 
@@ -154,6 +158,7 @@ def notify_users(
     level: str = "",
     link: str = "",
     data: dict[str, Any] | None = None,
+    expires_at: datetime | None = None,
 ) -> list[Notification]:
     """Tell several accounts the same thing, one notification each.
 
@@ -173,7 +178,17 @@ def notify_users(
         if user.pk in seen:
             continue
         seen.add(user.pk)
-        created.append(notify_user(user, subject, body=body, level=level, link=link, data=data))
+        created.append(
+            notify_user(
+                user,
+                subject,
+                body=body,
+                level=level,
+                link=link,
+                data=data,
+                expires_at=expires_at,
+            )
+        )
     return created
 
 
@@ -184,6 +199,7 @@ def notify_everyone(
     level: str = "",
     link: str = "",
     data: dict[str, Any] | None = None,
+    expires_at: datetime | None = None,
 ) -> Notification:
     """Tell everybody something, including whoever connects anonymously."""
     return Notification.objects.create(
@@ -194,4 +210,5 @@ def notify_everyone(
         level=level or Level.INFO,
         link=link,
         data=data or {},
+        expires_at=expires_at,
     )

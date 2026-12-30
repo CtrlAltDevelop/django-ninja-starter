@@ -8,6 +8,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Model
 
 from apps.audit.models import AuditEntry
+from infrastructure.common.client_ip import trusted_ip
 from infrastructure.common.errors import ApiError
 from infrastructure.common.responses import ResponseTitle
 
@@ -16,9 +17,8 @@ MAX_PAGE = 200
 
 
 def request_ip(request: Any) -> str | None:
-    """The peer address. Forwarded headers are client-supplied, so not trusted here."""
-    meta = getattr(request, "META", None) or {}
-    return meta.get("REMOTE_ADDR") or None
+    """The peer address, or the one our own proxies vouch for. Never a client's claim."""
+    return trusted_ip(request) if getattr(request, "META", None) else None
 
 
 def record(

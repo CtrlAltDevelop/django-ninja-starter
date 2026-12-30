@@ -22,41 +22,54 @@ _runtime_version.ValidateProtobufRuntimeVersion(
 _sym_db = _symbol_database.Default()
 
 
+from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x61pps/files/grpc/files.proto\x12\x0c\x63onfig.files\" \n\rDeleteRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"+\n\x0c\x44\x65leteResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07\x64\x65leted\x18\x02 \x01(\x08\"\"\n\x0f\x44ownloadRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"F\n\x0b\x46ileContent\x12&\n\x04\x66ile\x18\x01 \x01(\x0b\x32\x18.config.files.StoredFile\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\"a\n\x08\x46ileList\x12\'\n\x05\x66iles\x18\x01 \x03(\x0b\x32\x18.config.files.StoredFile\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\".\n\tFileShare\x12\r\n\x05token\x18\x01 \x01(\t\x12\x12\n\nexpires_at\x18\x02 \x01(\t\"\x1d\n\nGetRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\",\n\x0bListRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x0e\n\x06offset\x18\x02 \x01(\x05\"&\n\x13RevokeSharesRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\" \n\rRevokedShares\x12\x0f\n\x07revoked\x18\x01 \x01(\x05\";\n\x0cShareRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\x12\x1a\n\x12\x65xpires_in_minutes\x18\x02 \x01(\x05\"p\n\nStoredFile\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08owner_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x14\n\x0c\x63ontent_type\x18\x04 \x01(\t\x12\x0c\n\x04size\x18\x05 \x01(\x05\x12\x12\n\ncreated_at\x18\x06 \x01(\t\".\n\rUploadRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\x32\xec\x03\n\x0e\x46ileController\x12\x43\n\x06\x44\x65lete\x12\x1b.config.files.DeleteRequest\x1a\x1a.config.files.DeleteResult\"\x00\x12\x46\n\x08\x44ownload\x12\x1d.config.files.DownloadRequest\x1a\x19.config.files.FileContent\"\x00\x12;\n\x03Get\x12\x18.config.files.GetRequest\x1a\x18.config.files.StoredFile\"\x00\x12;\n\x04List\x12\x19.config.files.ListRequest\x1a\x16.config.files.FileList\"\x00\x12P\n\x0cRevokeShares\x12!.config.files.RevokeSharesRequest\x1a\x1b.config.files.RevokedShares\"\x00\x12>\n\x05Share\x12\x1a.config.files.ShareRequest\x1a\x17.config.files.FileShare\"\x00\x12\x41\n\x06Upload\x12\x1b.config.files.UploadRequest\x1a\x18.config.files.StoredFile\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x1b\x61pps/files/grpc/files.proto\x12\x0c\x63onfig.files\x1a\x1bgoogle/protobuf/empty.proto\" \n\rDeleteRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"+\n\x0c\x44\x65leteResult\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07\x64\x65leted\x18\x02 \x01(\x08\"\"\n\x0f\x44ownloadRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"F\n\x0b\x46ileContent\x12&\n\x04\x66ile\x18\x01 \x01(\x0b\x32\x18.config.files.StoredFile\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\"a\n\x08\x46ileList\x12\'\n\x05\x66iles\x18\x01 \x03(\x0b\x32\x18.config.files.StoredFile\x12\r\n\x05total\x18\x02 \x01(\x05\x12\r\n\x05limit\x18\x03 \x01(\x05\x12\x0e\n\x06offset\x18\x04 \x01(\x05\":\n\tFileShare\x12\r\n\x05token\x18\x01 \x01(\t\x12\x12\n\nexpires_at\x18\x02 \x01(\t\x12\n\n\x02id\x18\x03 \x01(\t\">\n\tFileUsage\x12\r\n\x05\x66iles\x18\x01 \x01(\x05\x12\r\n\x05\x62ytes\x18\x02 \x01(\x03\x12\x13\n\x0bquota_bytes\x18\x03 \x01(\x03\"\x1d\n\nGetRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\"R\n\x0bListRequest\x12\r\n\x05limit\x18\x01 \x01(\x05\x12\x0e\n\x06offset\x18\x02 \x01(\x05\x12\x0e\n\x06search\x18\x03 \x01(\t\x12\x14\n\x0c\x63ontent_type\x18\x04 \x01(\t\"$\n\x11ListSharesRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\".\n\rRenameRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\x12\x0c\n\x04name\x18\x02 \x01(\t\"7\n\x12RevokeShareRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\x12\x10\n\x08share_id\x18\x02 \x01(\t\"&\n\x13RevokeSharesRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\" \n\rRevokedShares\x12\x0f\n\x07revoked\x18\x01 \x01(\x05\"i\n\tShareLink\x12\n\n\x02id\x18\x01 \x01(\t\x12\x12\n\nexpires_at\x18\x02 \x01(\t\x12\x12\n\ncreated_at\x18\x03 \x01(\t\x12\x15\n\rmax_downloads\x18\x04 \x01(\x05\x12\x11\n\tdownloads\x18\x05 \x01(\x05\"4\n\tShareList\x12\'\n\x06shares\x18\x01 \x03(\x0b\x32\x17.config.files.ShareLink\"R\n\x0cShareRequest\x12\x0f\n\x07\x66ile_id\x18\x01 \x01(\t\x12\x1a\n\x12\x65xpires_in_minutes\x18\x02 \x01(\x05\x12\x15\n\rmax_downloads\x18\x03 \x01(\x05\"\x80\x01\n\nStoredFile\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08owner_id\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x14\n\x0c\x63ontent_type\x18\x04 \x01(\t\x12\x0c\n\x04size\x18\x05 \x01(\x05\x12\x12\n\ncreated_at\x18\x06 \x01(\t\x12\x0e\n\x06sha256\x18\x07 \x01(\t\".\n\rUploadRequest\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0f\n\x07\x63ontent\x18\x02 \x01(\x0c\x32\x85\x06\n\x0e\x46ileController\x12\x43\n\x06\x44\x65lete\x12\x1b.config.files.DeleteRequest\x1a\x1a.config.files.DeleteResult\"\x00\x12\x46\n\x08\x44ownload\x12\x1d.config.files.DownloadRequest\x1a\x19.config.files.FileContent\"\x00\x12;\n\x03Get\x12\x18.config.files.GetRequest\x1a\x18.config.files.StoredFile\"\x00\x12;\n\x04List\x12\x19.config.files.ListRequest\x1a\x16.config.files.FileList\"\x00\x12H\n\nListShares\x12\x1f.config.files.ListSharesRequest\x1a\x17.config.files.ShareList\"\x00\x12\x41\n\x06Rename\x12\x1b.config.files.RenameRequest\x1a\x18.config.files.StoredFile\"\x00\x12N\n\x0bRevokeShare\x12 .config.files.RevokeShareRequest\x1a\x1b.config.files.RevokedShares\"\x00\x12P\n\x0cRevokeShares\x12!.config.files.RevokeSharesRequest\x1a\x1b.config.files.RevokedShares\"\x00\x12>\n\x05Share\x12\x1a.config.files.ShareRequest\x1a\x17.config.files.FileShare\"\x00\x12\x41\n\x06Upload\x12\x1b.config.files.UploadRequest\x1a\x18.config.files.StoredFile\"\x00\x12:\n\x05Usage\x12\x16.google.protobuf.Empty\x1a\x17.config.files.FileUsage\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'apps.files.grpc.files_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
-  _globals['_DELETEREQUEST']._serialized_start=45
-  _globals['_DELETEREQUEST']._serialized_end=77
-  _globals['_DELETERESULT']._serialized_start=79
-  _globals['_DELETERESULT']._serialized_end=122
-  _globals['_DOWNLOADREQUEST']._serialized_start=124
-  _globals['_DOWNLOADREQUEST']._serialized_end=158
-  _globals['_FILECONTENT']._serialized_start=160
-  _globals['_FILECONTENT']._serialized_end=230
-  _globals['_FILELIST']._serialized_start=232
-  _globals['_FILELIST']._serialized_end=329
-  _globals['_FILESHARE']._serialized_start=331
-  _globals['_FILESHARE']._serialized_end=377
-  _globals['_GETREQUEST']._serialized_start=379
-  _globals['_GETREQUEST']._serialized_end=408
-  _globals['_LISTREQUEST']._serialized_start=410
-  _globals['_LISTREQUEST']._serialized_end=454
-  _globals['_REVOKESHARESREQUEST']._serialized_start=456
-  _globals['_REVOKESHARESREQUEST']._serialized_end=494
-  _globals['_REVOKEDSHARES']._serialized_start=496
-  _globals['_REVOKEDSHARES']._serialized_end=528
-  _globals['_SHAREREQUEST']._serialized_start=530
-  _globals['_SHAREREQUEST']._serialized_end=589
-  _globals['_STOREDFILE']._serialized_start=591
-  _globals['_STOREDFILE']._serialized_end=703
-  _globals['_UPLOADREQUEST']._serialized_start=705
-  _globals['_UPLOADREQUEST']._serialized_end=751
-  _globals['_FILECONTROLLER']._serialized_start=754
-  _globals['_FILECONTROLLER']._serialized_end=1246
+  _globals['_DELETEREQUEST']._serialized_start=74
+  _globals['_DELETEREQUEST']._serialized_end=106
+  _globals['_DELETERESULT']._serialized_start=108
+  _globals['_DELETERESULT']._serialized_end=151
+  _globals['_DOWNLOADREQUEST']._serialized_start=153
+  _globals['_DOWNLOADREQUEST']._serialized_end=187
+  _globals['_FILECONTENT']._serialized_start=189
+  _globals['_FILECONTENT']._serialized_end=259
+  _globals['_FILELIST']._serialized_start=261
+  _globals['_FILELIST']._serialized_end=358
+  _globals['_FILESHARE']._serialized_start=360
+  _globals['_FILESHARE']._serialized_end=418
+  _globals['_FILEUSAGE']._serialized_start=420
+  _globals['_FILEUSAGE']._serialized_end=482
+  _globals['_GETREQUEST']._serialized_start=484
+  _globals['_GETREQUEST']._serialized_end=513
+  _globals['_LISTREQUEST']._serialized_start=515
+  _globals['_LISTREQUEST']._serialized_end=597
+  _globals['_LISTSHARESREQUEST']._serialized_start=599
+  _globals['_LISTSHARESREQUEST']._serialized_end=635
+  _globals['_RENAMEREQUEST']._serialized_start=637
+  _globals['_RENAMEREQUEST']._serialized_end=683
+  _globals['_REVOKESHAREREQUEST']._serialized_start=685
+  _globals['_REVOKESHAREREQUEST']._serialized_end=740
+  _globals['_REVOKESHARESREQUEST']._serialized_start=742
+  _globals['_REVOKESHARESREQUEST']._serialized_end=780
+  _globals['_REVOKEDSHARES']._serialized_start=782
+  _globals['_REVOKEDSHARES']._serialized_end=814
+  _globals['_SHARELINK']._serialized_start=816
+  _globals['_SHARELINK']._serialized_end=921
+  _globals['_SHARELIST']._serialized_start=923
+  _globals['_SHARELIST']._serialized_end=975
+  _globals['_SHAREREQUEST']._serialized_start=977
+  _globals['_SHAREREQUEST']._serialized_end=1059
+  _globals['_STOREDFILE']._serialized_start=1062
+  _globals['_STOREDFILE']._serialized_end=1190
+  _globals['_UPLOADREQUEST']._serialized_start=1192
+  _globals['_UPLOADREQUEST']._serialized_end=1238
+  _globals['_FILECONTROLLER']._serialized_start=1241
+  _globals['_FILECONTROLLER']._serialized_end=2014
 # @@protoc_insertion_point(module_scope)

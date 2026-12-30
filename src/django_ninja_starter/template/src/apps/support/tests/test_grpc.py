@@ -1,8 +1,5 @@
 """Support over gRPC.
 
-``transactional_db`` throughout: the server answers on its own connection and
-cannot see rows still sitting in a test's open transaction.
-
 The refusals are the interesting half. A service that speaks four protocols has
 four chances to disagree with itself about who may do what, so these assert the
 status codes as carefully as they assert the answers -- ``NOT_FOUND`` for
@@ -21,7 +18,7 @@ from google.protobuf.empty_pb2 import Empty
 from apps.support.grpc import support_pb2, support_pb2_grpc
 from apps.support.models import Ticket, post_message
 
-pytestmark = pytest.mark.django_db(transaction=True)
+pytestmark = pytest.mark.django_db
 
 Stub = support_pb2_grpc.SupportControllerStub
 

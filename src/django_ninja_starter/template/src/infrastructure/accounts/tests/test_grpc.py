@@ -19,7 +19,7 @@ PASSWORD = "corr3ct-horse-battery"
 
 
 @pytest.fixture
-def token(transactional_db: None) -> str:
+def token(db: None) -> str:
     response = Client().post(
         "/api/v1/auth/password/signup",
         {"identifier": "zoe", "password": PASSWORD, "email": "zoe@example.com"},
@@ -38,9 +38,7 @@ def test_me_describes_the_signed_in_account(token: str, grpc_call: Callable[...,
     assert reply.is_staff is False
 
 
-def test_me_refuses_a_call_carrying_no_credential(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_me_refuses_a_call_carrying_no_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     """A refusal becomes a status code, and keeps the `title` in its detail."""
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(Stub, "Me", Empty())

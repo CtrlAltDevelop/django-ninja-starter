@@ -5,10 +5,6 @@ field on any request that could name somebody else's wallet. That is the propert
 worth checking here, alongside the encoding decision that money travels as a
 string — because a `double` would make 96.16 into something that is nearly 96.16,
 and a ledger of nearly amounts holds nearly the right balance.
-
-``transactional_db`` throughout: the server answers on its own connection, and
-rows sitting in the test's open transaction are not there yet as far as it is
-concerned.
 """
 
 from collections.abc import Callable
@@ -28,7 +24,7 @@ Stub = wallet_pb2_grpc.WalletControllerStub
 
 
 @pytest.fixture
-def paying(transactional_db: None, alice: Any, card: PaymentMethod) -> Any:
+def paying(db: None, alice: Any, card: PaymentMethod) -> Any:
     """Alice and a card method, on a connection the server can also see."""
     return alice
 
@@ -74,7 +70,7 @@ def test_a_deposit_carries_its_charges_back(paying: Any, grpc_call: Callable[...
 
 
 def test_the_methods_call_publishes_the_chains(
-    transactional_db: None, alice: Any, crypto: PaymentMethod, grpc_call: Callable[..., Any]
+    db: None, alice: Any, crypto: PaymentMethod, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(Stub, "Methods", wallet_pb2.MethodsRequest(), token=access_token(alice))
 
@@ -84,7 +80,7 @@ def test_the_methods_call_publishes_the_chains(
 
 
 def test_the_service_publishes_no_settle_call_at_all(
-    transactional_db: None, alice: Any, counter: PaymentMethod
+    db: None, alice: Any, counter: PaymentMethod
 ) -> None:
     """Three transports, one contract -- including what it leaves out.
 
@@ -99,7 +95,7 @@ def test_the_service_publishes_no_settle_call_at_all(
 
 
 def test_an_unsigned_call_is_refused(
-    transactional_db: None, cash: PaymentMethod, grpc_call: Callable[..., Any]
+    db: None, cash: PaymentMethod, grpc_call: Callable[..., Any]
 ) -> None:
     """There is no public wallet, so there is no anonymous read of one."""
     with pytest.raises(grpc.RpcError):
@@ -107,7 +103,7 @@ def test_an_unsigned_call_is_refused(
 
 
 def test_one_account_cannot_read_another_entry(
-    transactional_db: None,
+    db: None,
     alice: Any,
     bob: Any,
     cash: PaymentMethod,

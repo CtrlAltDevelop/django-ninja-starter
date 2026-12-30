@@ -118,7 +118,7 @@ def test_graphql_lists_for_staff(logged: list[AuditEntry], staff: Any) -> None:
 
 
 def test_grpc_lists_for_staff_and_refuses_others(
-    transactional_db: None, alice: Any, staff: Any, grpc_call: Callable[..., Any]
+    db: None, alice: Any, staff: Any, grpc_call: Callable[..., Any]
 ) -> None:
     record(alice, "update", staff, {"x": [1, 2]})
     stub = audit_pb2_grpc.AuditControllerStub

@@ -1,4 +1,4 @@
-"""``transactional_db`` throughout: the server answers on its own connection."""
+"""Feature flags over gRPC."""
 
 from collections.abc import Callable
 from typing import Any
@@ -14,15 +14,13 @@ from apps.flags.tests.conftest import access_token
 Stub = flags_pb2_grpc.FlagControllerStub
 
 
-def test_my_flags(transactional_db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
+def test_my_flags(db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
     Flag.objects.create(key="live", is_enabled=True)
     reply = grpc_call(Stub, "MyFlags", Empty(), token=access_token(alice))
     assert [(row.key, row.enabled) for row in reply.flags] == [("live", True)]
 
 
-def test_members_cannot_save(
-    transactional_db: None, alice: Any, grpc_call: Callable[..., Any]
-) -> None:
+def test_members_cannot_save(db: None, alice: Any, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.RpcError) as refused:
         grpc_call(
             Stub,
@@ -34,7 +32,7 @@ def test_members_cannot_save(
 
 
 def test_staff_round_trip(
-    transactional_db: None, operator: Any, alice: Any, grpc_call: Callable[..., Any]
+    db: None, operator: Any, alice: Any, grpc_call: Callable[..., Any]
 ) -> None:
     token = access_token(operator)
     saved = grpc_call(

@@ -62,17 +62,20 @@ class EvaluatedFlag(_message.Message):
 
     KEY_FIELD_NUMBER: _builtins.int
     ENABLED_FIELD_NUMBER: _builtins.int
+    VARIANT_FIELD_NUMBER: _builtins.int
     key: _builtins.str
     enabled: _builtins.bool
+    variant: _builtins.str
     def __init__(
         self,
         *,
         key: _builtins.str = ...,
         enabled: _builtins.bool = ...,
+        variant: _builtins.str = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["enabled", b"enabled", "key", b"key"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["enabled", b"enabled", "key", b"key", "variant", b"variant"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -107,12 +110,21 @@ class Flag(_message.Message):
     IS_ENABLED_FIELD_NUMBER: _builtins.int
     ROLLOUT_PERCENTAGE_FIELD_NUMBER: _builtins.int
     OVERRIDES_FIELD_NUMBER: _builtins.int
+    STARTS_AT_FIELD_NUMBER: _builtins.int
+    ENDS_AT_FIELD_NUMBER: _builtins.int
+    STAFF_PREVIEW_FIELD_NUMBER: _builtins.int
+    VARIANTS_FIELD_NUMBER: _builtins.int
     key: _builtins.str
     description: _builtins.str
     is_enabled: _builtins.bool
     rollout_percentage: _builtins.int
+    starts_at: _builtins.str
+    ends_at: _builtins.str
+    staff_preview: _builtins.bool
     @_builtins.property
     def overrides(self) -> _containers.RepeatedCompositeFieldContainer[Global___FlagOverride]: ...
+    @_builtins.property
+    def variants(self) -> _containers.RepeatedCompositeFieldContainer[Global___FlagVariant]: ...
     def __init__(
         self,
         *,
@@ -121,10 +133,14 @@ class Flag(_message.Message):
         is_enabled: _builtins.bool = ...,
         rollout_percentage: _builtins.int = ...,
         overrides: _abc.Iterable[Global___FlagOverride] | None = ...,
+        starts_at: _builtins.str = ...,
+        ends_at: _builtins.str = ...,
+        staff_preview: _builtins.bool = ...,
+        variants: _abc.Iterable[Global___FlagVariant] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["description", b"description", "is_enabled", b"is_enabled", "key", b"key", "overrides", b"overrides", "rollout_percentage", b"rollout_percentage"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["description", b"description", "ends_at", b"ends_at", "is_enabled", b"is_enabled", "key", b"key", "overrides", b"overrides", "rollout_percentage", b"rollout_percentage", "staff_preview", b"staff_preview", "starts_at", b"starts_at", "variants", b"variants"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 
@@ -193,6 +209,28 @@ class FlagResult(_message.Message):
 Global___FlagResult: _TypeAlias = FlagResult  # noqa: Y015
 
 @_typing.final
+class FlagVariant(_message.Message):
+    DESCRIPTOR: _descriptor.Descriptor
+
+    NAME_FIELD_NUMBER: _builtins.int
+    WEIGHT_FIELD_NUMBER: _builtins.int
+    name: _builtins.str
+    weight: _builtins.int
+    def __init__(
+        self,
+        *,
+        name: _builtins.str = ...,
+        weight: _builtins.int = ...,
+    ) -> None: ...
+    _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
+    def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["name", b"name", "weight", b"weight"]  # noqa: Y015
+    def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
+    def WhichOneof(self, oneof_group: _Never) -> None: ...
+
+Global___FlagVariant: _TypeAlias = FlagVariant  # noqa: Y015
+
+@_typing.final
 class OverrideResult(_message.Message):
     DESCRIPTOR: _descriptor.Descriptor
 
@@ -220,10 +258,19 @@ class SaveFlagRequest(_message.Message):
     DESCRIPTION_FIELD_NUMBER: _builtins.int
     IS_ENABLED_FIELD_NUMBER: _builtins.int
     ROLLOUT_PERCENTAGE_FIELD_NUMBER: _builtins.int
+    STARTS_AT_FIELD_NUMBER: _builtins.int
+    ENDS_AT_FIELD_NUMBER: _builtins.int
+    STAFF_PREVIEW_FIELD_NUMBER: _builtins.int
+    VARIANTS_FIELD_NUMBER: _builtins.int
     key: _builtins.str
     description: _builtins.str
     is_enabled: _builtins.bool
     rollout_percentage: _builtins.int
+    starts_at: _builtins.str
+    ends_at: _builtins.str
+    staff_preview: _builtins.bool
+    @_builtins.property
+    def variants(self) -> _containers.RepeatedCompositeFieldContainer[Global___FlagVariant]: ...
     def __init__(
         self,
         *,
@@ -231,10 +278,14 @@ class SaveFlagRequest(_message.Message):
         description: _builtins.str = ...,
         is_enabled: _builtins.bool = ...,
         rollout_percentage: _builtins.int = ...,
+        starts_at: _builtins.str = ...,
+        ends_at: _builtins.str = ...,
+        staff_preview: _builtins.bool = ...,
+        variants: _abc.Iterable[Global___FlagVariant] | None = ...,
     ) -> None: ...
     _HasFieldArgType: _TypeAlias = _Never  # noqa: Y015
     def HasField(self, field_name: _HasFieldArgType) -> _builtins.bool: ...
-    _ClearFieldArgType: _TypeAlias = _typing.Literal["description", b"description", "is_enabled", b"is_enabled", "key", b"key", "rollout_percentage", b"rollout_percentage"]  # noqa: Y015
+    _ClearFieldArgType: _TypeAlias = _typing.Literal["description", b"description", "ends_at", b"ends_at", "is_enabled", b"is_enabled", "key", b"key", "rollout_percentage", b"rollout_percentage", "staff_preview", b"staff_preview", "starts_at", b"starts_at", "variants", b"variants"]  # noqa: Y015
     def ClearField(self, field_name: _ClearFieldArgType) -> None: ...
     def WhichOneof(self, oneof_group: _Never) -> None: ...
 

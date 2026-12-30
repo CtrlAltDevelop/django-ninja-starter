@@ -485,8 +485,8 @@ socket does everything the endpoints below do**, so a client holding one open
 needs no HTTP client beside it.
 
 Open to anyone: `ping`, `authenticate`, `whoami`, `deauthenticate`. Needing an
-account: `list`, `get`, `count`, `unread`, `read`, `unread_one`, `read_all`,
-`dismiss`, `restore`, `dismiss_all` -- each answered with a frame of the same
+account: `list`, `get`, `count`, `unread`, `read`, `unread_one`, `read_many`,
+`read_all`, `dismiss`, `restore`, `dismiss_all` -- each answered with a frame of the same
 name, plus `ready`, `authenticated`, `deauthenticated`, `notification`, `state`,
 `pong` and `error`. **Errors are frames, not closes** -- a mistyped id costs one
 message, not the connection -- and their `title` is the same vocabulary the
@@ -1017,6 +1017,8 @@ WEBHOOKS_TIMEOUT_SECONDS = int(os.getenv("DJANGO_WEBHOOKS_TIMEOUT_SECONDS", "10"
 WEBHOOKS_MANUAL_SENDS_PER_HOUR = int(os.getenv("DJANGO_WEBHOOKS_MANUAL_SENDS_PER_HOUR", "60"))
 #: Consecutive failed tries after which an endpoint is switched off; 0 never does.
 WEBHOOKS_DISABLE_AFTER_FAILURES = int(os.getenv("DJANGO_WEBHOOKS_DISABLE_AFTER_FAILURES", "0"))
+# Queue the installed apps' own events (`shop.order.paid`, `wallet.entry.settled`, ...).
+WEBHOOKS_APP_EVENTS = os.getenv("DJANGO_WEBHOOKS_APP_EVENTS", "false").lower() == "true"
 
 APP_TRANSPORTS = {
     "apps.cms": CMS_TRANSPORTS,
@@ -1062,6 +1064,13 @@ API_THROTTLE_ANON = os.getenv("DJANGO_API_THROTTLE_ANON", "120/min")
 API_THROTTLE_AUTH = os.getenv("DJANGO_API_THROTTLE_AUTH", "600/min")
 API_THROTTLE_LOGIN = os.getenv("DJANGO_API_THROTTLE_LOGIN", "60/min")
 API_THROTTLE_UPLOAD = os.getenv("DJANGO_API_THROTTLE_UPLOAD", "60/hour")
+# How many proxies of ours sit in front and append to `X-Forwarded-For`. Unset keeps
+# the header as the client sent it, for throttles and for sign-in records; a number
+# reads the address that many entries from the right, which a client cannot choose.
+_PROXY_COUNT = os.getenv("DJANGO_TRUSTED_PROXY_COUNT", "")
+TRUSTED_PROXY_COUNT = int(_PROXY_COUNT) if _PROXY_COUNT else None
+# What Django Ninja's own throttles read.
+NINJA_NUM_PROXIES = TRUSTED_PROXY_COUNT
 
 GRAPHQL_ENABLED = os.getenv("DJANGO_GRAPHQL_ENABLED", "true").lower() == "true"
 # The in-browser query editor. Handy in development, and an unauthenticated

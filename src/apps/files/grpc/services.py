@@ -13,7 +13,7 @@ from django_socio_grpc import generics
 from django_socio_grpc.decorators import grpc_action
 
 from apps.files import services
-from apps.files.grpc.serializers import StoredFile
+from apps.files.grpc.serializers import ShareLink, StoredFile
 from infrastructure.common.errors import ApiError
 from infrastructure.common.grpc.errors import action, require_caller
 from infrastructure.common.identity import grpc_caller
@@ -37,6 +37,8 @@ async def _found(method: Any, *args: Any) -> Any:
         return await sync_to_async(method)(*args)
     except services.FileNotFound as error:
         raise ApiError("No such file.", status=404, title=ResponseTitle.NOT_FOUND) from error
+    except ValidationError as refused:
+        raise ApiError("; ".join(refused.messages), status=400) from refused
 
 
 def _store(user: Any, name: str, content: bytes) -> dict[str, Any]:
@@ -50,7 +52,12 @@ class FileService(generics.GenericService):
     """The same calls the REST router publishes under `/files`."""
 
     @grpc_action(
-        request=[{"name": "limit", "type": "int32"}, {"name": "offset", "type": "int32"}],
+        request=[
+            {"name": "limit", "type": "int32"},
+            {"name": "offset", "type": "int32"},
+            {"name": "search", "type": "string"},
+            {"name": "content_type", "type": "string"},
+        ],
         request_name="ListRequest",
         response=[
             {"name": "files", "cardinality": "repeated", "type": StoredFile},
@@ -64,7 +71,11 @@ class FileService(generics.GenericService):
     async def List(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
         page = await sync_to_async(services.list_files)(
-            user, limit=request.limit or services.DEFAULT_PAGE, offset=request.offset
+            user,
+            limit=request.limit or services.DEFAULT_PAGE,
+            offset=request.offset,
+            search=request.search,
+            content_type=request.content_type,
         )
         return _pb2().FileList(
             files=[_message(row) for row in page["files"]],
@@ -108,24 +119,79 @@ class FileService(generics.GenericService):
         return _pb2().FileContent(file=_message(meta), content=content)
 
     @grpc_action(
-        request=[*FILE_ID, {"name": "expires_in_minutes", "type": "int32"}],
+        request=[
+            *FILE_ID,
+            {"name": "expires_in_minutes", "type": "int32"},
+            {"name": "max_downloads", "type": "int32"},
+        ],
         request_name="ShareRequest",
-        response=[{"name": "token", "type": "string"}, {"name": "expires_at", "type": "string"}],
+        response=[
+            {"name": "token", "type": "string"},
+            {"name": "expires_at", "type": "string"},
+            {"name": "id", "type": "string"},
+        ],
         response_name="FileShare",
     )
     @action
     async def Share(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
-        try:
-            made = await _found(
-                services.create_share,
-                user,
-                request.file_id,
-                request.expires_in_minutes or services.DEFAULT_SHARE_MINUTES,
-            )
-        except ValidationError as refused:
-            raise ApiError("; ".join(refused.messages), status=400) from refused
-        return _pb2().FileShare(**made)
+        made = await _found(
+            services.create_share,
+            user,
+            request.file_id,
+            request.expires_in_minutes or services.DEFAULT_SHARE_MINUTES,
+            request.max_downloads,
+        )
+        return _pb2().FileShare(token=made["token"], expires_at=made["expires_at"], id=made["id"])
+
+    @grpc_action(
+        request=FILE_ID,
+        request_name="ListSharesRequest",
+        response=[{"name": "shares", "cardinality": "repeated", "type": ShareLink}],
+        response_name="ShareList",
+    )
+    @action
+    async def ListShares(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        rows = await _found(services.list_shares, user, request.file_id)
+        return _pb2().ShareList(shares=[_pb2().ShareLink(**row) for row in rows])
+
+    @grpc_action(
+        request=[*FILE_ID, {"name": "share_id", "type": "string"}],
+        request_name="RevokeShareRequest",
+        response=[{"name": "revoked", "type": "int32"}],
+        response_name="RevokedShares",
+    )
+    @action
+    async def RevokeShare(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        await _found(services.revoke_share, user, request.file_id, request.share_id)
+        return _pb2().RevokedShares(revoked=1)
+
+    @grpc_action(
+        request=[],
+        response=[
+            {"name": "files", "type": "int32"},
+            {"name": "bytes", "type": "int64"},
+            {"name": "quota_bytes", "type": "int64"},
+        ],
+        response_name="FileUsage",
+    )
+    @action
+    async def Usage(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        return _pb2().FileUsage(**await sync_to_async(services.usage)(user))
+
+    @grpc_action(
+        request=[*FILE_ID, {"name": "name", "type": "string"}],
+        request_name="RenameRequest",
+        response=StoredFile,
+        response_name="StoredFile",
+    )
+    @action
+    async def Rename(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        return _message(await _found(services.rename, user, request.file_id, request.name))
 
     @grpc_action(
         request=FILE_ID,

@@ -23,6 +23,7 @@ message DeleteFlagResult {
 message EvaluatedFlag {
     string key = 1;
     bool enabled = 2;
+    string variant = 3;
 }
 
 message EvaluatedFlagList {
@@ -35,6 +36,10 @@ message Flag {
     bool is_enabled = 3;
     int32 rollout_percentage = 4;
     repeated FlagOverride overrides = 5;
+    string starts_at = 6;
+    string ends_at = 7;
+    bool staff_preview = 8;
+    repeated FlagVariant variants = 9;
 }
 
 message FlagList {
@@ -50,6 +55,11 @@ message FlagResult {
     Flag flag = 1;
 }
 
+message FlagVariant {
+    string name = 1;
+    int32 weight = 2;
+}
+
 message OverrideResult {
     Flag flag = 1;
 }
@@ -59,6 +69,10 @@ message SaveFlagRequest {
     string description = 2;
     bool is_enabled = 3;
     int32 rollout_percentage = 4;
+    string starts_at = 5;
+    string ends_at = 6;
+    bool staff_preview = 7;
+    repeated FlagVariant variants = 8;
 }
 
 message SetOverrideRequest {

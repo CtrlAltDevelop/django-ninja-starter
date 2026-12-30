@@ -74,7 +74,7 @@ def test_graphql_round_trip(alice: Any) -> None:
 
 
 @pytest.fixture
-def carol(transactional_db: None) -> Any:
+def carol(db: None) -> Any:
     return get_user_model().objects.create_user(username="carol", email="carol@example.test")
 
 

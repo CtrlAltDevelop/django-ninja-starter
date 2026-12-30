@@ -19,6 +19,14 @@ not name it never imports the package. It lives in `src/apps/files`.
   the uploader's name is kept on the row and used only as the download filename.
 - **Access**: the owner and staff may list, read, download and delete. Anybody
   else gets 404, the same as a missing id. Downloads are always attachments.
+- **Finding**: `GET /files` takes `search` (part of the name) and `content_type`, exact or a
+  family such as `image/`. `GET /files/usage` answers how many files and bytes the account holds
+  and its quota.
+- **Renaming**: `PATCH /files/{id}` by the owner; the extension must still fit the content.
+- **Checksum**: `sha256` of the stored bytes is kept with the row, so a client can check a
+  download or skip sending the same file again. Files stored by an older release have none.
+- **Share links** can be limited with `max_downloads` as well as time. The owner lists the live
+  ones and revokes them one by one or all together.
 - Uploads share the `upload` rate-limit scope (`DJANGO_API_THROTTLE_UPLOAD`).
 
 ## Routes
@@ -29,16 +37,21 @@ not name it never imports the package. It lives in `src/apps/files`.
 | `GET` | `/api/v1/files` | Bearer | List files this account may see |
 | `POST` | `/api/v1/files` | Bearer | Upload a file |
 | `GET` | `/api/v1/files/shared` | None | Download a file through a share link |
+| `GET` | `/api/v1/files/usage` | Bearer | How much this account stores |
 | `DELETE` | `/api/v1/files/{file_id}` | Bearer | Delete one file |
 | `GET` | `/api/v1/files/{file_id}` | Bearer | Read one file's metadata |
+| `PATCH` | `/api/v1/files/{file_id}` | Bearer | Rename a file |
 | `GET` | `/api/v1/files/{file_id}/download` | Bearer | Download one file's bytes |
 | `DELETE` | `/api/v1/files/{file_id}/shares` | Bearer | Revoke a file's share links |
+| `GET` | `/api/v1/files/{file_id}/shares` | Bearer | List a file's live share links |
 | `POST` | `/api/v1/files/{file_id}/shares` | Bearer | Create an expiring share link |
+| `DELETE` | `/api/v1/files/{file_id}/shares/{share_id}` | Bearer | Revoke one share link |
 <!-- /generated:routes -->
 
 GraphQL: `files`, `file`, `fileContent` (base64), `uploadFile(name, contentBase64)`,
-`deleteFile`. gRPC: `FileController` with `List`, `Get`, `Upload`, `Download`,
-`Delete`, the bytes as a protobuf `bytes` field.
+`deleteFile`, `renameFile`, `fileUsage`, `fileShares`, `revokeFileShare`. gRPC: `FileController`
+with `List`, `Get`, `Upload`, `Download`, `Delete`, `Rename`, `Usage`, `Share`, `ListShares`,
+`RevokeShare`, `RevokeShares`, the bytes as a protobuf `bytes` field.
 
 ## Models
 
@@ -53,6 +66,8 @@ One expiring link to a file. The token itself is never stored.
 | `file` | ForeignKey | → `files.StoredFile` |
 | `token_hash` | Char | unique, not editable |
 | `expires_at` | DateTime |  |
+| `max_downloads` | PositiveInteger |  |
+| `downloads` | PositiveInteger |  |
 | `created_at` | DateTime | not editable |
 
 #### `StoredFile`
@@ -65,6 +80,7 @@ One expiring link to a file. The token itself is never stored.
 | `storage_key` | Char | unique, not editable |
 | `content_type` | Char |  |
 | `size` | PositiveBigInteger |  |
+| `sha256` | Char |  |
 | `created_at` | DateTime | not editable |
 <!-- /generated:models -->
 
@@ -73,7 +89,7 @@ One expiring link to a file. The token itself is never stored.
 <!-- generated:admin -->
 | Model | Editable | Actions | Columns |
 | --- | --- | --- | --- |
-| `FileShare` | Yes | — | `file`, `expires_at`, `created_at` |
+| `FileShare` | Yes | — | `file`, `expires_at`, `downloads`, `max_downloads`, `created_at` |
 | `StoredFile` | Yes | — | `name`, `owner`, `content_type`, `size`, `created_at` |
 <!-- /generated:admin -->
 

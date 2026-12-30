@@ -21,7 +21,8 @@ guide.
 | `GET` | `/api/v1/notifications/count` | Bearer | Count what matches a filter |
 | `POST` | `/api/v1/notifications/dismiss-all` | Bearer | Empty the tray |
 | `GET` | `/api/v1/notifications/preferences` | Bearer | What you have muted |
-| `PUT` | `/api/v1/notifications/preferences` | Bearer | Choose which levels to mute |
+| `PUT` | `/api/v1/notifications/preferences` | Bearer | Mute levels, or ask for a digest |
+| `POST` | `/api/v1/notifications/read` | Bearer | Mark a chosen set read |
 | `POST` | `/api/v1/notifications/read-all` | Bearer | Mark everything read |
 | `GET` | `/api/v1/notifications/unread-count` | Bearer | Count what is still unread |
 | `GET` | `/api/v1/notifications/{notification_id}` | Bearer | Read one notification |
@@ -106,6 +107,8 @@ read notification read is not an error.
 **Everything at once:**
 
 ```bash
+curl -X POST -H "$AUTH" "$API/read" -H 'Content-Type: application/json' \
+     -d '{"ids": ["09fa89ef-…", "1c2d…"]}'   # the ones just shown, at most 200
 curl -X POST -H "$AUTH" "$API/read-all"      # {"data": {"count": 12, "unread": 0}}
 curl -X POST -H "$AUTH" "$API/dismiss-all"   # empty the tray, marking it all read
 ```
@@ -225,6 +228,7 @@ arrives, and answers once one has:
 | `{"command": "unread"}` | `unread` | The badge number |
 | `{"command": "read", "id": "…"}` | `read` | |
 | `{"command": "unread_one", "id": "…"}` | `unread_one` | Undo a read. Named apart from `unread`, which is the badge |
+| `{"command": "read_many", "ids": ["…"]}` | `read_many` | At most 200; ids this account may not see are ignored |
 | `{"command": "read_all"}` | `read_all` | |
 | `{"command": "dismiss", "id": "…"}` | `dismiss` | Out of this account's tray, and marked read on the way |
 | `{"command": "restore", "id": "…"}` | `restore` | Back into the tray; read state left alone |
@@ -253,7 +257,7 @@ Every frame is a JSON object with a `type`.
 | `count` | After `count` | `count` |
 | `unread` | After `unread` | `count` |
 | `read` / `unread_one` / `dismiss` / `restore` | After the command of that name | `id`, `unread`, `changed` |
-| `read_all` / `dismiss_all` | After the command of that name | `count`, `unread` |
+| `read_many` / `read_all` / `dismiss_all` | After the command of that name | `count`, `unread` |
 | `state` | Something was read or dismissed on **another** connection of this account | `action`, `ids`, `unread` |
 | `pong` | After `ping` | — |
 | `error` | Any refusal | `title`, `description` |
@@ -416,6 +420,7 @@ One thing worth telling somebody about.
 | `link` | Char |  |
 | `data` | JSON |  |
 | `created_at` | DateTime | not editable |
+| `expires_at` | DateTime | nullable |
 
 #### `NotificationPreference`
 
@@ -426,6 +431,8 @@ What one account would rather not be interrupted by.
 | `id` | BigAuto | primary key |
 | `user` | OneToOne | unique, → `accounts.User` |
 | `muted_levels` | JSON |  |
+| `email_digest` | Boolean |  |
+| `digest_sent_at` | DateTime | not editable, nullable |
 | `updated_at` | DateTime | not editable |
 
 #### `NotificationReceipt`
@@ -456,7 +463,7 @@ broadcasts being the case every caller forgets.
 | Model | Editable | Actions | Columns |
 | --- | --- | --- | --- |
 | `Notification` | Yes | — | `subject`, `audience_label`, `recipient`, `level_badge`, `read_by`, `created_at` |
-| `NotificationPreference` | No — read-only | — | `user`, `muted_levels`, `updated_at` |
+| `NotificationPreference` | No — read-only | — | `user`, `muted_levels`, `email_digest`, `updated_at` |
 | `NotificationReceipt` | No — read-only | — | `notification`, `user`, `read_at`, `dismissed_at` |
 <!-- /generated:admin -->
 
@@ -530,6 +537,10 @@ notify_everyone(subject="Maintenance at 22:00 UTC", level="warning")
 notify_users(team, subject="Deploy finished", level="success")
 ```
 
+Pass `expires_at` for something that stops mattering, such as a sale or a maintenance notice:
+from then on it is in nobody's list, count or catch-up. The row itself leaves with
+`notifications_prune`.
+
 `notify_users` is one row per recipient, not one shared row, because read state
 is per account and a shared row would have to invent a roster of who it was for.
 It loops rather than using `bulk_create` — `bulk_create` skips `post_save`, so
@@ -597,3 +608,8 @@ endpoint holds the rest of the history.
 
 `GET`/`PUT /notifications/preferences` holds `muted_levels`. A personal notification at a muted
 level is kept but arrives already read and is not pushed. Broadcasts are unaffected.
+
+`email_digest` (off by default) asks for a mail about what is still unread. Schedule
+`manage.py notifications_digest`, daily for example; it mails each notification at most once, and
+broadcasts never. A field left out of the `PUT` stays as it is. gRPC's `SetPreferences` always
+replaces `muted_levels`, because protobuf cannot tell an empty list from a missing one.

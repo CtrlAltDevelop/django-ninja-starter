@@ -44,6 +44,12 @@ READ_RESULT_FIELDS = [
 ]
 
 
+PREFERENCE_FIELDS = [
+    {"name": "muted_levels", "cardinality": "repeated", "type": "string"},
+    {"name": "email_digest", "type": "bool"},
+]
+
+
 def _pb2() -> Any:
     from apps.notifications.grpc import notifications_pb2
 
@@ -63,6 +69,7 @@ def _notification(row: dict[str, Any]) -> Any:
         created_at=row["created_at"],
         read=row["read"],
         dismissed=row["dismissed"],
+        expires_at=row["expires_at"] or "",
     )
 
 
@@ -175,6 +182,23 @@ class NotificationService(generics.GenericService):
         return _pb2().DismissAllResult(count=result["count"], unread=result["unread"])
 
     @grpc_action(
+        request=[{"name": "notification_ids", "cardinality": "repeated", "type": "string"}],
+        request_name="ReadManyRequest",
+        response=[
+            {"name": "count", "type": "int32"},
+            {"name": "unread", "type": "int32"},
+        ],
+        response_name="ReadManyResult",
+    )
+    @action
+    async def ReadMany(self, request: Any, context: Any) -> Any:
+        user = require_caller(await grpc_caller(context))
+        result = await sync_to_async(notification_service.mark_many_read)(
+            user, list(request.notification_ids)
+        )
+        return _pb2().ReadManyResult(**result)
+
+    @grpc_action(
         request=[{"name": "notification_id", "type": "string"}],
         request_name="ReadRequest",
         response=READ_RESULT_FIELDS,
@@ -222,7 +246,7 @@ class NotificationService(generics.GenericService):
 
     @grpc_action(
         request=[],
-        response=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        response=PREFERENCE_FIELDS,
         response_name="NotificationPreferences",
     )
     @action
@@ -232,16 +256,21 @@ class NotificationService(generics.GenericService):
         return _pb2().NotificationPreferences(**row)
 
     @grpc_action(
-        request=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        request=[
+            {"name": "muted_levels", "cardinality": "repeated", "type": "string"},
+            {"name": "email_digest", "cardinality": "optional", "type": "bool"},
+        ],
         request_name="SetPreferencesRequest",
-        response=[{"name": "muted_levels", "cardinality": "repeated", "type": "string"}],
+        response=PREFERENCE_FIELDS,
         response_name="NotificationPreferences",
     )
     @action
     async def SetPreferences(self, request: Any, context: Any) -> Any:
         user = require_caller(await grpc_caller(context))
         row = await sync_to_async(notification_service.set_preferences)(
-            user, list(request.muted_levels)
+            user,
+            list(request.muted_levels),
+            request.email_digest if request.HasField("email_digest") else None,
         )
         return _pb2().NotificationPreferences(**row)
 

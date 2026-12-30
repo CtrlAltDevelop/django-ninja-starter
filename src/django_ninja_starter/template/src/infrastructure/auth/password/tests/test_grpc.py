@@ -1,8 +1,7 @@
 """Password authentication over gRPC.
 
 Driven through a real asyncio server, so what is exercised is the generated stub
-and the registered servicer. `transactional_db` throughout: the server answers on
-its own connection and cannot see rows still sitting in a test's transaction.
+and the registered servicer.
 """
 
 from collections.abc import Callable
@@ -19,7 +18,7 @@ PASSWORD = "corr3ct-horse-battery"
 
 
 @pytest.fixture
-def token(transactional_db: None, grpc_call: Callable[..., Any]) -> str:
+def token(db: None, grpc_call: Callable[..., Any]) -> str:
     reply = grpc_call(
         Stub,
         "Signup",
@@ -58,9 +57,7 @@ def test_a_wrong_password_is_unauthenticated_here(
     assert "INVALID_CREDENTIALS" in refusal.value.details()
 
 
-def test_changing_a_password_needs_a_credential(
-    transactional_db: None, grpc_call: Callable[..., Any]
-) -> None:
+def test_changing_a_password_needs_a_credential(db: None, grpc_call: Callable[..., Any]) -> None:
     with pytest.raises(grpc.aio.AioRpcError) as refusal:
         grpc_call(
             Stub,
@@ -72,7 +69,7 @@ def test_changing_a_password_needs_a_credential(
 
 
 def test_forgot_answers_the_same_for_an_address_with_no_account(
-    transactional_db: None, grpc_call: Callable[..., Any]
+    db: None, grpc_call: Callable[..., Any]
 ) -> None:
     reply = grpc_call(Stub, "Forgot", auth_password_pb2.ForgotRequest(email="nobody@example.com"))
 

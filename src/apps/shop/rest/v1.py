@@ -39,7 +39,7 @@ from django.http import HttpRequest
 from ninja import Query, Router
 from ninja.errors import HttpError
 
-from apps.shop import aftersales
+from apps.shop import aftersales, reports
 from apps.shop.attributes import parse_filters
 from apps.shop.rest.schemas import (
     AddressIn,
@@ -60,12 +60,14 @@ from apps.shop.rest.schemas import (
     LikeOut,
     ListingOut,
     ListingSummaryOut,
+    LowStockOut,
     MyReviewPageOut,
     OrderOut,
     OrderPageOut,
     ProductOut,
     ProductPageOut,
     ProductSummaryOut,
+    ReorderOut,
     ReturnDecisionIn,
     ReturnIn,
     ReturnOut,
@@ -536,8 +538,12 @@ def checkout(request: HttpRequest, payload: CheckoutIn) -> dict:
 
 
 @router.get("/orders", response=OrderPageOut, auth=api_auth, summary="List your orders")
-def list_orders(request: HttpRequest, limit: int | None = None, offset: int = 0) -> dict:
-    return shop_service.orders(request.user, limit=limit, offset=offset)
+def list_orders(
+    request: HttpRequest, limit: int | None = None, offset: int = 0, status: str = ""
+) -> dict:
+    """`?status=pending` for the ones to pay, `?status=shipped` for the ones on their way."""
+    with _answers():
+        return shop_service.orders(request.user, limit=limit, offset=offset, status=status)
 
 
 @router.get("/orders/{number}", response=OrderOut, auth=api_auth, summary="Read one of your orders")
@@ -581,6 +587,26 @@ def pay_order(request: HttpRequest, number: str) -> dict:
 def cancel_order(request: HttpRequest, number: str) -> dict:
     with _answers():
         return _order_out(shop_service.cancel_order(request.user, number))
+
+
+@router.post(
+    "/orders/{number}/reorder",
+    response=ReorderOut,
+    auth=api_auth,
+    summary="Put an earlier order back in your basket",
+)
+def reorder(request: HttpRequest, number: str) -> dict:
+    """At today's prices. What can no longer be sold is listed in `skipped` with the reason."""
+    with _answers():
+        return shop_service.reorder(request.user, number)
+
+
+@router.get(
+    "/stock/low", response=list[LowStockOut], auth=api_auth, summary="What is running out (staff)"
+)
+def low_stock(request: HttpRequest) -> list[dict[str, Any]]:
+    with _answers():
+        return reports.low_stock(request.user)
 
 
 @router.get(

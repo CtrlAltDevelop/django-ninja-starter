@@ -6,6 +6,64 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-30
+
+**Upgrading.** Run `manage.py migrate`: apikeys, files, flags, notifications, shop and webhooks each add a migration.
+
+### Security
+
+- `DJANGO_TRUSTED_PROXY_COUNT`: the client address is read from the entry your own proxies vouch
+  for. Set it in production (0 for no proxy); unset, a caller can still choose the address that is
+  throttled and recorded, as before.
+
+### Added
+
+- Webhooks: wildcard subscriptions (`shop.order.*`, `*`), `status` and `event` filters on
+  deliveries, requeueing all failed deliveries of an endpoint, and secret rotation with a grace
+  period in which deliveries carry both signatures.
+- Webhooks: `Retry-After` on a 429 or 503 is honoured, up to a day.
+- `DJANGO_WEBHOOKS_APP_EVENTS` (off by default) sends paid orders, published reviews, wallet
+  movements and club levels as webhook events.
+- API keys: address allowlist, hourly limit, editing a live key, and `manage.py apikeys_expiring`,
+  which mails owners before a key expires.
+- Feature flags: start and end dates, staff preview, weighted variants for experiments
+  (`apps.flags.variant`), `manage.py flags`, and an audit entry for every change.
+- Files: rename, search and type filter, usage against the quota, a `sha256` checksum,
+  download-limited share links, and listing or revoking links one by one.
+- Notifications: mark a chosen set read, `expires_at`, and an opt-in email digest sent by
+  `manage.py notifications_digest`.
+- Shop: coupon limit per customer, reordering, orders by status, review breakdown and rating
+  filter, a low-stock list for staff, `manage.py shop_cancel_unpaid` and `manage.py
+  shop_sales_report`.
+
+### Performance
+
+- The test suite is faster: gRPC tests run inside the test's own transaction, the generator's
+  tests run each project's suite once, and a generated project's `make test` runs in parallel
+  (`pytest-xdist`).
+- `manage.py authdocs` builds the API schema once, not once per page.
+- Listing feature flags takes two queries however many there are; it took two more per flag.
+- The on-sale list loads the page it shows instead of the whole catalogue with its images, tags
+  and offers.
+
+### Fixed
+
+- A rate-limit window ending between two cache calls no longer answers 500.
+- Webhooks: a `DJANGO_WEBHOOKS_MAX_ATTEMPTS` above about 33 no longer crashes the delivery run on
+  a date out of range. No wait is longer than a day.
+- A forwarded address with a port, or that is no address at all, no longer fails a sign-in on
+  PostgreSQL.
+- Feature flags: a read during a save no longer keeps the old answer cached for five minutes, and
+  a key ending in a newline is refused.
+- Files: a row whose bytes are gone from storage answers 404 rather than 500, and control
+  characters are dropped from a file name.
+- Shop: cancelling, settling or refunding an order could deadlock with a checkout for the same
+  products; stock is now always locked in one order.
+- Shop: collections and related products showed the shop's own price where the product page and
+  the basket charged a cheaper seller's.
+- Shop: one address the mail server refuses no longer stops every later stock alert, and a mail
+  failure no longer undoes a return decision.
+
 ## [2.4.2] - 2026-12-29
 
 - Type fix: `api_tags` accepts typed route tables, so `make check` passes with mypy 2.5, here and in the generated project.

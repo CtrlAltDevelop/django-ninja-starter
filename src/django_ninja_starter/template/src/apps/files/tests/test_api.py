@@ -25,7 +25,7 @@ def _upload(client: Client, user: Any, name: str = "shot.png", content: bytes = 
         ("delete", f"{LIST}/00000000-0000-0000-0000-000000000000"),
     ],
 )
-def test_every_endpoint_needs_a_credential(method: str, path: str, transactional_db: None) -> None:
+def test_every_endpoint_needs_a_credential(method: str, path: str, db: None) -> None:
     assert getattr(Client(), method)(path).status_code == 401
 
 

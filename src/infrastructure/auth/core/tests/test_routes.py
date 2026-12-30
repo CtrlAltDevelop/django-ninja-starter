@@ -5,6 +5,8 @@ is exactly what is intended. A router silently dropped from ``AUTH_METHOD_ROUTER
 would otherwise turn every test for it into a vacuous 404.
 """
 
+from functools import cache
+
 import pytest
 from django.conf import settings
 from django.test import Client
@@ -70,6 +72,7 @@ ALL_ROUTES = (
 )
 
 
+@cache  # Building the schema is the slow part, and it is the same every time.
 def _registered() -> set[tuple[str, str]]:
     schema = apis["v1"].get_openapi_schema()
     return {

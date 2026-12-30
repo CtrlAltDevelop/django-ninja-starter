@@ -296,6 +296,11 @@ class CollectionOut(Schema):
     products: list[ProductSummaryOut] = []
 
 
+class RatingCountOut(Schema):
+    rating: int
+    count: int
+
+
 class ReviewPageOut(Schema):
     items: list[ReviewOut] = []
     total: int = 0
@@ -303,6 +308,7 @@ class ReviewPageOut(Schema):
     offset: int
     rating_average: Decimal = Decimal("0")
     rating_count: int = 0
+    breakdown: list[RatingCountOut] = []
 
 
 class MyReviewPageOut(Schema):
@@ -516,6 +522,27 @@ class OrderPageOut(Schema):
     total: int = 0
     limit: int
     offset: int
+
+
+class SkippedOut(Schema):
+    """One line of an old order the shop would not put back in the basket."""
+
+    name: str
+    reason: str
+
+
+class ReorderOut(Schema):
+    cart: CartOut
+    skipped: list[SkippedOut] = []
+
+
+class LowStockOut(Schema):
+    product: str
+    name: str
+    sku: str
+    seller: str
+    stock: int
+    threshold: int
 
 
 class InvoiceOut(Schema):

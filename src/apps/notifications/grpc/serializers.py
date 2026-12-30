@@ -21,3 +21,4 @@ class Notification(serializers.Serializer[dict[str, object]]):
     created_at = serializers.CharField()
     read = serializers.BooleanField()
     dismissed = serializers.BooleanField()
+    expires_at = serializers.CharField(help_text="Empty when it never expires.")

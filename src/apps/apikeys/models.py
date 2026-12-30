@@ -15,7 +15,17 @@ class ApiKey(models.Model):
     prefix = models.CharField(max_length=12, help_text="The start of the key, to tell keys apart.")
     key_hash = models.CharField(max_length=64, unique=True, editable=False)
     scopes = models.JSONField(default=list)
+    allowed_ips = models.JSONField(
+        default=list,
+        db_default=[],
+        blank=True,
+        help_text="Addresses and CIDR ranges the key works from. Empty means anywhere.",
+    )
+    requests_per_hour = models.PositiveIntegerField(
+        default=0, db_default=0, help_text="Uses allowed in an hour. 0 is no limit."
+    )
     expires_at = models.DateTimeField()
+    expiry_warned_at = models.DateTimeField(null=True, blank=True, editable=False)
     revoked_at = models.DateTimeField(null=True, blank=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

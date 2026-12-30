@@ -11,9 +11,10 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from ninja import Schema
+from ninja import Field, Schema
 
 from apps.notifications.models import Audience, Level
+from apps.notifications.services import MAX_PAGE
 
 
 class NotificationOut(Schema):
@@ -29,6 +30,7 @@ class NotificationOut(Schema):
     created_at: datetime
     read: bool
     dismissed: bool
+    expires_at: datetime | None = None
 
 
 class NotificationPage(Schema):
@@ -64,9 +66,17 @@ class ReadAllOut(Schema):
     unread: int
 
 
+class ReadManyIn(Schema):
+    ids: list[UUID] = Field(max_length=MAX_PAGE)
+
+
 class PreferencesIn(Schema):
-    muted_levels: list[str]
+    """What is left out, or null, stays as it is."""
+
+    muted_levels: list[str] | None = None
+    email_digest: bool | None = None
 
 
 class PreferencesOut(Schema):
     muted_levels: list[str]
+    email_digest: bool

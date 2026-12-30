@@ -6,6 +6,12 @@ from rest_framework import serializers
 class EvaluatedFlag(serializers.Serializer[dict[str, object]]):
     key = serializers.CharField()
     enabled = serializers.BooleanField()
+    variant = serializers.CharField()
+
+
+class FlagVariant(serializers.Serializer[dict[str, object]]):
+    name = serializers.CharField()
+    weight = serializers.IntegerField()
 
 
 class FlagOverride(serializers.Serializer[dict[str, object]]):
@@ -21,3 +27,7 @@ class Flag(serializers.Serializer[dict[str, object]]):
     is_enabled = serializers.BooleanField()
     rollout_percentage = serializers.IntegerField()
     overrides = FlagOverride(many=True)
+    starts_at = serializers.CharField()
+    ends_at = serializers.CharField()
+    staff_preview = serializers.BooleanField()
+    variants = FlagVariant(many=True)

@@ -3,10 +3,6 @@
 The catalogue calls are public, because reading a published catalogue needs no
 credential. The basket calls read the caller out of ``authorization`` metadata,
 so there is no field on any request that could name somebody else's basket.
-
-``transactional_db`` throughout: the server answers on its own connection, and
-rows sitting in the test's open transaction are not there yet as far as it is
-concerned.
 """
 
 import json
@@ -26,7 +22,7 @@ Stub = shop_pb2_grpc.ShopControllerStub
 
 
 @pytest.fixture
-def stocked(transactional_db: None, laptop: Product) -> Product:
+def stocked(db: None, laptop: Product) -> Product:
     """The shared `laptop` fixture, on a connection the server can also see."""
     return laptop
 
@@ -43,7 +39,7 @@ class TestCatalogue:
         assert reply.categories[1].parent == "electronics"
 
     def test_a_draft_is_not_listed(
-        self, transactional_db: None, laptop: Product, draft: Product, grpc_call: Callable[..., Any]
+        self, db: None, laptop: Product, draft: Product, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Products", shop_pb2.ProductsRequest())
 
@@ -67,7 +63,7 @@ class TestCatalogue:
 
     def test_a_limit_is_honoured(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         grpc_call: Callable[..., Any],
@@ -87,7 +83,7 @@ class TestCatalogue:
         assert reply.product.price.is_discounted is False
 
     def test_a_discount_is_named_on_the_wire(
-        self, transactional_db: None, laptop: Product, sale: Discount, grpc_call: Callable[..., Any]
+        self, db: None, laptop: Product, sale: Discount, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Product", shop_pb2.ProductRequest(slug="featherbook-14"))
 
@@ -106,23 +102,21 @@ class TestCatalogue:
         assert reply.product.price.discount_name == ""
 
     def test_a_draft_is_not_found(
-        self, transactional_db: None, draft: Product, grpc_call: Callable[..., Any]
+        self, db: None, draft: Product, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "Product", shop_pb2.ProductRequest(slug="unannounced"))
 
         assert refusal.value.code() is grpc.StatusCode.NOT_FOUND
 
-    def test_the_named_lists_are_published(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
-    ) -> None:
+    def test_the_named_lists_are_published(self, db: None, grpc_call: Callable[..., Any]) -> None:
         reply = grpc_call(Stub, "Listings", Empty())
 
         assert "bestsellers" in [row.key for row in reply.listings]
 
     def test_one_list_comes_back(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         grpc_call: Callable[..., Any],
@@ -132,9 +126,7 @@ class TestCatalogue:
         assert reply.name == "Best sellers"
         assert [row.id for row in reply.page.items] == ["featherbook-14", "plain-tee"]
 
-    def test_an_unknown_list_is_not_found(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
-    ) -> None:
+    def test_an_unknown_list_is_not_found(self, db: None, grpc_call: Callable[..., Any]) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "Listing", shop_pb2.ListingRequest(key="sideways"))
 
@@ -143,7 +135,7 @@ class TestCatalogue:
 
 class TestTheBasket:
     def test_reading_it_without_a_credential_is_refused(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
+        self, db: None, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "GetCart", Empty())
@@ -207,7 +199,7 @@ class TestTheBasket:
         assert refusal.value.code() is grpc.StatusCode.INVALID_ARGUMENT
 
     def test_an_unknown_product_is_not_found(
-        self, transactional_db: None, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(
@@ -220,7 +212,7 @@ class TestTheBasket:
         assert refusal.value.code() is grpc.StatusCode.NOT_FOUND
 
     def test_a_variant_line_carries_its_label(
-        self, transactional_db: None, tshirt: Product, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, tshirt: Product, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         medium = tshirt.variants.get(sku="TEE-M")
 
@@ -237,7 +229,7 @@ class TestTheBasket:
 class TestSellersOverGrpc:
     def test_the_sellers_are_listed(
         self,
-        transactional_db: None,
+        db: None,
         acme_store: Seller,
         resellers: Seller,
         grpc_call: Callable[..., Any],
@@ -248,7 +240,7 @@ class TestSellersOverGrpc:
 
     def test_one_seller_says_how_much_they_carry(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         undercut: ProductOffer,
         grpc_call: Callable[..., Any],
@@ -258,9 +250,7 @@ class TestSellersOverGrpc:
         assert reply.seller.name == "Bargain Bin"
         assert reply.seller.product_count == 1
 
-    def test_an_unknown_seller_is_not_found(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
-    ) -> None:
+    def test_an_unknown_seller_is_not_found(self, db: None, grpc_call: Callable[..., Any]) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "Seller", shop_pb2.SellerRequest(slug="nonesuch"))
 
@@ -268,7 +258,7 @@ class TestSellersOverGrpc:
 
     def test_a_product_names_the_seller_it_is_listed_by(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         acme_store: Seller,
         grpc_call: Callable[..., Any],
@@ -291,7 +281,7 @@ class TestSellersOverGrpc:
 
     def test_a_basket_line_names_its_seller(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         undercut: ProductOffer,
         alice: Any,
@@ -309,7 +299,7 @@ class TestSellersOverGrpc:
 
     def test_a_shopper_can_name_a_seller(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         undercut: ProductOffer,
         acme_store: Seller,
@@ -332,7 +322,7 @@ class TestSellersOverGrpc:
 
 class TestOrdersOverGrpc:
     @pytest.fixture
-    def placed(self, transactional_db: None, alice: Any, laptop: Product) -> Any:
+    def placed(self, db: None, alice: Any, laptop: Product) -> Any:
         from apps.shop.models import Address, ShippingMethod
         from apps.shop.services import shop_service
 
@@ -349,9 +339,7 @@ class TestOrdersOverGrpc:
         shop_service.add_to_cart(alice, "featherbook-14")
         return shop_service.checkout(alice, address_id=address.pk, shipping_method_id=shipping.pk)
 
-    def test_the_list_needs_a_credential(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
-    ) -> None:
+    def test_the_list_needs_a_credential(self, db: None, grpc_call: Callable[..., Any]) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "Orders", shop_pb2.OrdersRequest())
 
@@ -456,7 +444,7 @@ class TestTheProductPageOverGrpc:
         assert [row.code for row in reply.product.variant_attributes] == ["colour"]
 
     def test_a_variants_options_travel_as_json(
-        self, transactional_db: None, tshirt: Product, grpc_call: Callable[..., Any]
+        self, db: None, tshirt: Product, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Product", shop_pb2.ProductRequest(slug="plain-tee"))
 
@@ -467,7 +455,7 @@ class TestTheProductPageOverGrpc:
 
     def test_a_variant_carries_its_sellers_and_both_totals(
         self,
-        transactional_db: None,
+        db: None,
         tshirt: Product,
         resellers: Seller,
         grpc_call: Callable[..., Any],
@@ -489,7 +477,7 @@ class TestTheProductPageOverGrpc:
         assert [row.seller.slug for row in large.sellers] == ["bargain-bin"]
 
     def test_a_variant_axis_says_which_values_are_left(
-        self, transactional_db: None, tshirt: Product, grpc_call: Callable[..., Any]
+        self, db: None, tshirt: Product, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Product", shop_pb2.ProductRequest(slug="plain-tee"))
 
@@ -515,7 +503,7 @@ class TestTheProductPageOverGrpc:
 
     def test_a_seller_who_offers_it_is_counted(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         undercut: ProductOffer,
         grpc_call: Callable[..., Any],
@@ -555,7 +543,7 @@ class TestTheProductPageOverGrpc:
 
     def test_related_products_come_from_the_same_category(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         grpc_call: Callable[..., Any],
@@ -580,7 +568,7 @@ class TestTheProductPageOverGrpc:
         assert [row.id for row in reply.products] == [sibling.slug]
 
     def test_a_limit_bounds_the_related_row(
-        self, transactional_db: None, laptop: Product, grpc_call: Callable[..., Any]
+        self, db: None, laptop: Product, grpc_call: Callable[..., Any]
     ) -> None:
         for index in range(3):
             Product.objects.create(
@@ -654,7 +642,7 @@ class TestBrowsingOverGrpc:
         assert reply.brands[0].website == "https://acme.example.test"
 
     def test_a_collection_keeps_the_order_somebody_arranged(
-        self, transactional_db: None, staff_picks: Any, grpc_call: Callable[..., Any]
+        self, db: None, staff_picks: Any, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Collection", shop_pb2.CollectionRequest(slug="staff-picks"))
 
@@ -662,7 +650,7 @@ class TestBrowsingOverGrpc:
         assert [row.id for row in reply.collection.products] == ["featherbook-14"]
 
     def test_the_collection_list_leaves_the_products_out(
-        self, transactional_db: None, staff_picks: Any, grpc_call: Callable[..., Any]
+        self, db: None, staff_picks: Any, grpc_call: Callable[..., Any]
     ) -> None:
         """Twelve collections on a page must not mean twelve pages of products."""
         reply = grpc_call(Stub, "Collections", Empty())
@@ -700,7 +688,7 @@ class TestTheCatalogueFiltersOverGrpc:
 
     def test_money_bounds_travel_as_strings(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         grpc_call: Callable[..., Any],
@@ -713,7 +701,7 @@ class TestTheCatalogueFiltersOverGrpc:
 
     def test_an_empty_bound_is_no_bound_rather_than_zero(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         grpc_call: Callable[..., Any],
@@ -762,7 +750,7 @@ class TestTheCatalogueFiltersOverGrpc:
 
     def test_on_sale_keeps_only_what_a_campaign_reaches(
         self,
-        transactional_db: None,
+        db: None,
         laptop: Product,
         tshirt: Product,
         sale: Discount,
@@ -967,9 +955,7 @@ class TestChangingTheBasketOverGrpc:
     """Adding was the only basket mutation this door had. These are the rest."""
 
     @pytest.fixture
-    def filled(
-        self, transactional_db: None, laptop: Product, alice: Any, grpc_call: Callable[..., Any]
-    ) -> Any:
+    def filled(self, db: None, laptop: Product, alice: Any, grpc_call: Callable[..., Any]) -> Any:
         reply = grpc_call(
             Stub,
             "AddToCart",
@@ -1053,9 +1039,7 @@ class TestChangingTheBasketOverGrpc:
         assert reply.cart.item_count == 0
         assert list(reply.cart.items) == []
 
-    def test_emptying_it_needs_a_credential(
-        self, transactional_db: None, grpc_call: Callable[..., Any]
-    ) -> None:
+    def test_emptying_it_needs_a_credential(self, db: None, grpc_call: Callable[..., Any]) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(Stub, "ClearCart", Empty())
 
@@ -1064,7 +1048,7 @@ class TestChangingTheBasketOverGrpc:
 
 class TestTheAddressBookOverGrpc:
     def test_one_address_can_be_read_on_its_own(
-        self, transactional_db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(
             Stub,
@@ -1077,7 +1061,7 @@ class TestTheAddressBookOverGrpc:
         assert reply.address.is_default is True
 
     def test_somebody_elses_address_does_not_exist(
-        self, transactional_db: None, address: Any, bob: Any, grpc_call: Callable[..., Any]
+        self, db: None, address: Any, bob: Any, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(
@@ -1090,7 +1074,7 @@ class TestTheAddressBookOverGrpc:
         assert refusal.value.code() is grpc.StatusCode.NOT_FOUND
 
     def test_an_edit_leaves_out_what_was_not_sent(
-        self, transactional_db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         """Protobuf has no unset scalar, so an empty field means "not sent" --
         which is the reading the service already commits to."""
@@ -1106,7 +1090,7 @@ class TestTheAddressBookOverGrpc:
         assert reply.address.full_name == "Alice Example"
 
     def test_an_edit_does_not_disturb_the_default(
-        self, transactional_db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, address: Any, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         """`is_default` is deliberately not on the request: a bool that cannot be
         told from unset would unset it on every unrelated edit."""
@@ -1120,7 +1104,7 @@ class TestTheAddressBookOverGrpc:
         assert reply.address.is_default is True
 
     def test_editing_somebody_elses_is_not_found(
-        self, transactional_db: None, address: Any, bob: Any, grpc_call: Callable[..., Any]
+        self, db: None, address: Any, bob: Any, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.aio.AioRpcError) as refusal:
             grpc_call(

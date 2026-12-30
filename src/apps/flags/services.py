@@ -7,13 +7,18 @@ or deleted, so evaluation costs one cache read in the steady state.
 
 import hashlib
 import re
+from datetime import datetime
+from functools import partial
 from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
+from apps.audit.services import record
 from apps.flags.errors import FlagError, FlagNotFound, StaffOnly
 from apps.flags.models import Flag, FlagOverride
 
@@ -30,8 +35,18 @@ def _cache_key(key: str) -> str:
 
 
 def forget(key: str) -> None:
-    """Drop one flag's cached definition."""
+    """Drop one flag's cached definition, now and again once this transaction commits.
+
+    Until then other workers still read the old row, and would cache it again.
+    """
     cache.delete(_cache_key(key))
+    if transaction.get_connection().in_atomic_block:
+        transaction.on_commit(partial(cache.delete, _cache_key(key)), robust=True)
+
+
+def _point(seed: str, size: int) -> int:
+    """A stable number in ``0..size-1`` for one seed."""
+    return int.from_bytes(hashlib.sha256(seed.encode()).digest()[:8], "big") % size
 
 
 def bucket(key: str, user_id: Any) -> int:
@@ -40,8 +55,7 @@ def bucket(key: str, user_id: Any) -> int:
     Hashed with the key so each flag admits a different slice of accounts, and
     raising a percentage only ever adds accounts to the ones already admitted.
     """
-    digest = hashlib.sha256(f"{key}:{user_id}".encode()).digest()
-    return int.from_bytes(digest[:8], "big") % 100
+    return _point(f"{key}:{user_id}", 100)
 
 
 def _build(flag: Flag | None) -> dict[str, Any]:
@@ -50,6 +64,10 @@ def _build(flag: Flag | None) -> dict[str, Any]:
     return {
         "is_enabled": flag.is_enabled,
         "rollout_percentage": flag.rollout_percentage,
+        "starts_at": flag.starts_at,
+        "ends_at": flag.ends_at,
+        "staff_preview": flag.staff_preview,
+        "variants": flag.variants,
         "overrides": {row.user_id: row.is_enabled for row in flag.overrides.all()},
     }
 
@@ -68,13 +86,26 @@ def _definition(key: str) -> dict[str, Any]:
     return dict(definition)
 
 
+def _user_id(user: Any) -> Any:
+    return getattr(user, "pk", None) if getattr(user, "is_authenticated", False) else None
+
+
+def _in_window(definition: dict[str, Any]) -> bool:
+    # `.get`: an entry cached by the release before this one has no dates.
+    starts_at, ends_at = definition.get("starts_at"), definition.get("ends_at")
+    now = timezone.now()
+    return not ((starts_at and now < starts_at) or (ends_at and now >= ends_at))
+
+
 def _evaluate(key: str, definition: dict[str, Any], user: Any) -> bool:
     if not definition:
         return False
-    user_id = getattr(user, "pk", None) if getattr(user, "is_authenticated", False) else None
+    user_id = _user_id(user)
     if user_id is not None and user_id in definition["overrides"]:
         return bool(definition["overrides"][user_id])
-    if not definition["is_enabled"]:
+    if user_id is not None and definition.get("staff_preview") and getattr(user, "is_staff", False):
+        return True
+    if not definition["is_enabled"] or not _in_window(definition):
         return False
     rollout = definition["rollout_percentage"]
     if rollout is None or rollout >= 100:
@@ -82,6 +113,29 @@ def _evaluate(key: str, definition: dict[str, Any], user: Any) -> bool:
     if user_id is None:
         return False
     return bucket(key, user_id) < rollout
+
+
+def _variant(key: str, definition: dict[str, Any], user: Any) -> str:
+    """Which group ``user`` falls in, or ``""`` when the flag is off or has none."""
+    variants, user_id = definition.get("variants"), _user_id(user)
+    if not variants or user_id is None or not _evaluate(key, definition, user):
+        return ""
+    # Seeded apart from the rollout, or a partial rollout would only ever fill
+    # the first groups. Sorted, because a JSON column does not keep an order.
+    point = _point(f"{key}:variant:{user_id}", sum(variants.values()))
+    for name in sorted(variants):
+        point -= variants[name]
+        if point < 0:
+            return str(name)
+    return ""
+
+
+def variant(key: str, user: Any = None) -> str:
+    """The experiment group of ``user`` under ``key``: stable, and ``""`` for nobody's.
+
+    Anonymous callers have no id to group by, so they are never in one.
+    """
+    return _variant(key, _definition(key), user)
 
 
 def is_enabled(key: str, user: Any = None) -> bool:
@@ -105,7 +159,12 @@ def evaluate_all(user: Any) -> list[dict[str, Any]]:
         definitions.update(loaded)
         cache.set_many({_cache_key(k): v for k, v in loaded.items()}, CACHE_SECONDS)
     return [
-        {"key": key, "enabled": _evaluate(key, definitions.get(key, MISSING), user)} for key in keys
+        {
+            "key": key,
+            "enabled": _evaluate(key, definitions.get(key, MISSING), user),
+            "variant": _variant(key, definitions.get(key, MISSING), user),
+        }
+        for key in keys
     ]
 
 
@@ -120,11 +179,14 @@ def _row(flag: Flag) -> dict[str, Any]:
         "description": flag.description,
         "is_enabled": flag.is_enabled,
         "rollout_percentage": flag.rollout_percentage,
+        "starts_at": flag.starts_at.isoformat() if flag.starts_at else "",
+        "ends_at": flag.ends_at.isoformat() if flag.ends_at else "",
+        "staff_preview": flag.staff_preview,
+        "variants": flag.variants,
+        # Sorted here: ordering in the query would throw the prefetched rows away.
         "overrides": [
-            {"user_id": str(user_id), "is_enabled": enabled}
-            for user_id, enabled in flag.overrides.order_by("user_id").values_list(
-                "user_id", "is_enabled"
-            )
+            {"user_id": str(row.user_id), "is_enabled": row.is_enabled}
+            for row in sorted(flag.overrides.all(), key=lambda row: str(row.user_id))
         ],
     }
 
@@ -149,29 +211,75 @@ def save_flag(
     is_enabled: bool,
     rollout_percentage: int | None = None,
     description: str = "",
+    starts_at: datetime | str | None = None,
+    ends_at: datetime | str | None = None,
+    staff_preview: bool = False,
+    variants: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Create or replace one flag."""
     _require_staff(actor)
-    if not KEY_PATTERN.match(key):
+    if not KEY_PATTERN.fullmatch(key):
         raise FlagError("A key is 1-100 letters, digits, hyphens or underscores.")
     if rollout_percentage is not None and not 0 <= rollout_percentage <= 100:
         raise FlagError("rollout_percentage must be between 0 and 100.")
-    flag, _ = Flag.objects.update_or_create(
-        key=key,
-        defaults={
-            "is_enabled": is_enabled,
-            "rollout_percentage": rollout_percentage,
-            "description": description,
-        },
-    )
-    return _row(flag)
+    fields = {
+        "is_enabled": is_enabled,
+        "rollout_percentage": rollout_percentage,
+        "description": description,
+        "starts_at": _moment(starts_at),
+        "ends_at": _moment(ends_at),
+        "staff_preview": staff_preview,
+        "variants": variants or {},
+    }
+    return _row(change_flag(actor, key, fields, create=True))
+
+
+def _moment(value: datetime | str | None) -> datetime | None:
+    """A date in whichever form a transport carries it; one with no zone is in ours."""
+    if not value:
+        return None
+    try:
+        when = parse_datetime(value) if isinstance(value, str) else value
+    except ValueError:
+        when = None
+    if when is None:
+        raise FlagError("Dates are ISO 8601, for example 2027-01-31T09:00:00Z.")
+    return timezone.make_aware(when) if timezone.is_naive(when) else when
+
+
+def change_flag(actor: Any, key: str, fields: dict[str, Any], *, create: bool = False) -> Flag:
+    """Write ``fields`` to one flag and record who changed what. ``actor`` may be ``None``."""
+    with transaction.atomic():
+        # Two saves of a new key at once: `get_or_create` gives both the same row.
+        created = Flag.objects.get_or_create(key=key)[1] if create else False
+        flag = Flag.objects.select_for_update().filter(key=key).first()
+        if flag is None:
+            raise FlagNotFound(f"No flag {key!r}.")
+        changes = {
+            name: [str(getattr(flag, name)), str(value)]
+            for name, value in fields.items()
+            if created or getattr(flag, name) != value
+        }
+        for name, value in fields.items():
+            setattr(flag, name, value)
+        try:
+            flag.full_clean()
+        except ValidationError as error:
+            raise FlagError(" ".join(error.messages)) from None
+        flag.save()
+        if changes:
+            record(actor, "flag.saved", flag, {"key": key, **changes})
+    return flag
 
 
 def delete_flag(actor: Any, key: str) -> None:
     _require_staff(actor)
-    deleted, _ = Flag.objects.filter(key=key).delete()
-    if not deleted:
-        raise FlagNotFound(f"No flag {key!r}.")
+    with transaction.atomic():
+        flag = Flag.objects.select_for_update().filter(key=key).first()
+        if flag is None:
+            raise FlagNotFound(f"No flag {key!r}.")
+        record(actor, "flag.deleted", flag, {"key": key})
+        flag.delete()
 
 
 def set_override(actor: Any, key: str, user_id: Any, enabled: bool | None) -> dict[str, Any]:
@@ -193,4 +301,10 @@ def set_override(actor: Any, key: str, user_id: Any, enabled: bool | None) -> di
             FlagOverride.objects.update_or_create(
                 flag=flag, user=target, defaults={"is_enabled": enabled}
             )
+        record(
+            actor,
+            "flag.override",
+            flag,
+            {"key": key, "user_id": str(target.pk), "enabled": enabled},
+        )
     return _row(flag)

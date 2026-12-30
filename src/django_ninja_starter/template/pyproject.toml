@@ -68,6 +68,7 @@ dev = [
   "pytest>=9.2.0",
   "pytest-cov>=7.1.0",
   "pytest-django>=4.14.0",
+  "pytest-xdist>=3.8",
   "ruff>=0.17.7",
 ]
 
@@ -79,6 +80,8 @@ DJANGO_SETTINGS_MODULE = "config.settings.test"
 pythonpath = ["src"]
 testpaths = ["src"]
 addopts = "--strict-markers --strict-config"
+# django-socio-grpc trips this thousands of times a run; collecting them costs time.
+filterwarnings = ["ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning"]
 
 [tool.ruff]
 target-version = "py312"
@@ -124,6 +127,8 @@ module = ["unfold.*"]
 follow_imports = "skip"
 
 [tool.coverage.run]
+# Far cheaper than the C tracer. Below 3.14 coverage warns and falls back by itself.
+core = "sysmon"
 branch = true
 source = ["src"]
 omit = [

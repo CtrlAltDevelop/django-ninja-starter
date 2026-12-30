@@ -14,7 +14,7 @@ from django_socio_grpc.decorators import grpc_action
 
 from apps.flags import services
 from apps.flags.errors import FlagError
-from apps.flags.grpc.serializers import EvaluatedFlag, Flag
+from apps.flags.grpc.serializers import EvaluatedFlag, Flag, FlagVariant
 from infrastructure.common.errors import ApiError
 from infrastructure.common.grpc.errors import action, require_caller
 from infrastructure.common.identity import grpc_caller
@@ -53,6 +53,10 @@ def _flag(row: dict[str, Any]) -> Any:
         is_enabled=row["is_enabled"],
         rollout_percentage=NO_ROLLOUT if rollout is None else rollout,
         overrides=[pb2.FlagOverride(**override) for override in row["overrides"]],
+        starts_at=row["starts_at"],
+        ends_at=row["ends_at"],
+        staff_preview=row["staff_preview"],
+        variants=[pb2.FlagVariant(name=n, weight=w) for n, w in sorted(row["variants"].items())],
     )
 
 
@@ -85,6 +89,10 @@ class FlagService(generics.GenericService):
             {"name": "description", "type": "string"},
             {"name": "is_enabled", "type": "bool"},
             {"name": "rollout_percentage", "type": "int32"},
+            {"name": "starts_at", "type": "string"},
+            {"name": "ends_at", "type": "string"},
+            {"name": "staff_preview", "type": "bool"},
+            {"name": "variants", "cardinality": "repeated", "type": FlagVariant},
         ],
         request_name="SaveFlagRequest",
         response=[{"name": "flag", "type": Flag}],
@@ -101,6 +109,10 @@ class FlagService(generics.GenericService):
             is_enabled=request.is_enabled,
             rollout_percentage=None if rollout == NO_ROLLOUT else rollout,
             description=request.description,
+            starts_at=request.starts_at,
+            ends_at=request.ends_at,
+            staff_preview=request.staff_preview,
+            variants={item.name: item.weight for item in request.variants},
         )
         return _pb2().FlagResult(flag=_flag(row))
 

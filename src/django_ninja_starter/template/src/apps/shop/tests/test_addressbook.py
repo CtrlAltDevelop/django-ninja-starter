@@ -373,14 +373,14 @@ class TestOverGraphql:
 
 class TestOverGrpc:
     def test_the_address_book_reads_back(
-        self, transactional_db: None, alice: Any, address: Address, grpc_call: Callable[..., Any]
+        self, db: None, alice: Any, address: Address, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "Addresses", Empty(), token=access_token(alice))
 
         assert [row.city for row in reply.addresses] == ["Bristol"]
 
     def test_it_needs_a_credential(
-        self, transactional_db: None, address: Address, grpc_call: Callable[..., Any]
+        self, db: None, address: Address, grpc_call: Callable[..., Any]
     ) -> None:
         with pytest.raises(grpc.RpcError) as refused:
             grpc_call(Stub, "Addresses", Empty())
@@ -388,7 +388,7 @@ class TestOverGrpc:
         assert refused.value.code() == grpc.StatusCode.UNAUTHENTICATED
 
     def test_an_address_is_saved_defaulted_and_forgotten(
-        self, transactional_db: None, alice: Any, grpc_call: Callable[..., Any]
+        self, db: None, alice: Any, grpc_call: Callable[..., Any]
     ) -> None:
         token = access_token(alice)
         saved = grpc_call(
@@ -417,7 +417,7 @@ class TestOverGrpc:
         assert gone.deleted
 
     def test_the_delivery_options_are_public(
-        self, transactional_db: None, shipping: ShippingMethod, grpc_call: Callable[..., Any]
+        self, db: None, shipping: ShippingMethod, grpc_call: Callable[..., Any]
     ) -> None:
         reply = grpc_call(Stub, "ShippingMethods", Empty())
 
@@ -425,7 +425,7 @@ class TestOverGrpc:
 
     def test_a_coupon_is_previewed(
         self,
-        transactional_db: None,
+        db: None,
         alice: Any,
         coupon: Coupon,
         laptop: Product,

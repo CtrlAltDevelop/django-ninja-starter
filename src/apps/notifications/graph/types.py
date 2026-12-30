@@ -27,6 +27,7 @@ class NotificationType:
     created_at: str
     read: bool
     dismissed: bool
+    expires_at: str | None
 
 
 @strawberry.type
@@ -68,4 +69,5 @@ def notification_type(notification: dict[str, Any]) -> NotificationType:
         created_at=notification["created_at"],
         read=notification["read"],
         dismissed=notification["dismissed"],
+        expires_at=notification["expires_at"],
     )

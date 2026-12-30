@@ -1,4 +1,4 @@
-# Runs the tests on a pull request into main.
+# Runs the tests on pull requests into main only, and nothing else does.
 # The job lives once in CtrlAltDevelop/ci-workflows (python-test.yml).
 
 name: CI

@@ -12,17 +12,23 @@ they are the tests that notice when the package ships something the docs
 promise and the template no longer has.
 """
 
+import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
+
+from django_ninja_starter.cli import FEATURES
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "examples"))
 
 import build  # noqa: E402
 
-pytestmark = pytest.mark.slow
+# One worker for the lot, or every worker builds a project of its own.
+pytestmark = [pytest.mark.slow, pytest.mark.xdist_group("example")]
 
 REPORTED_KEYS = (
     "methods",
@@ -44,7 +50,12 @@ REPORTED_KEYS = (
 @pytest.fixture(scope="module")
 def example_project(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One built project for the whole module: building it is the slow part."""
-    return build.build(tmp_path_factory.mktemp("example") / "example-api")
+    destination = tmp_path_factory.mktemp("example") / "example-api"
+    destination.mkdir()
+    (destination / "left-over.txt").write_text("from an earlier build")
+    project = build.build(destination, rebuild=True)
+    assert project == destination.resolve()
+    return project
 
 
 def _run(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
@@ -120,81 +131,34 @@ def test_the_example_project_has_no_unmade_migrations(example_project: Path) -> 
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_the_example_project_passes_its_own_suite(example_project: Path) -> None:
-    """Including the notes tests, which only ever run here."""
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-def test_the_notes_feature_app_is_covered_by_that_suite(example_project: Path) -> None:
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/notes")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
+#: The apps whose tests have to have run in there: the notes app exists nowhere
+#: else, and the rest come from the template, so a suite that stopped collecting
+#: one of them would mean the generator had stopped shipping it.
+SUITES = (*sorted(FEATURES), "notes")
 
 
-def test_the_cms_ships_with_the_generated_project(example_project: Path) -> None:
-    """It comes from the template rather than from `startapi`, so nothing else proves it."""
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/cms")
+def test_the_example_project_passes_its_own_suite(example_project: Path, tmp_path: Path) -> None:
+    """One run of everything, then a look at which apps it was made of.
 
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
-
-
-def test_the_notifications_app_ships_with_the_generated_project(example_project: Path) -> None:
-    """The socket half of it runs nowhere else: `runserver` is WSGI and cannot serve it."""
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/notifications")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
-
-
-def test_the_shop_ships_with_the_generated_project(example_project: Path) -> None:
-    """The largest app the template carries, and the one with money in it."""
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/shop")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
-
-
-def test_the_wallet_ships_with_the_generated_project(example_project: Path) -> None:
-    """The wallet's own suite, run inside the project the generator wrote.
-
-    The same reason the shop's is: a feature app that passes here and not there
-    is an app the template copied incompletely, and nothing else would notice.
+    The report says what each app contributed, which is what running the suite
+    again app by app would say, at the price of one run rather than of eight.
     """
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/wallet")
+    report = tmp_path / "report.xml"
+
+    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", f"--junitxml={report}")
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
+    passed = Counter(
+        case.get("classname", "").removeprefix("src.").split(".")[1]
+        for case in ElementTree.parse(report).iter("testcase")
+        if case.find("skipped") is None and ".apps." in f".{case.get('classname', '')}"
+    )
+    assert [app for app in SUITES if not passed[app]] == []
 
 
-def test_the_club_ships_with_the_generated_project(example_project: Path) -> None:
-    """The club's own suite, run inside the project the generator wrote.
-
-    The one app whose tests reach into two others -- the shop's and the wallet's
-    announcements -- so it is also the one that notices when a template copy of
-    either stops sending them.
-    """
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/club")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
-
-
-def test_the_support_app_ships_with_the_generated_project(example_project: Path) -> None:
-    """The socket half of it runs nowhere else, same as the notifications app's."""
-    result = _run(example_project, "-m", "pytest", "-q", "--no-cov", "src/apps/support")
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    assert "no tests ran" not in result.stdout
-
-
-def test_the_walkthrough_visits_every_app(example_project: Path) -> None:
-    """The tour asserts its own status codes, so a zero exit is the assertion."""
-    import re
-
+@pytest.fixture(scope="module")
+def tour(example_project: Path) -> str:
+    """What the walkthrough printed. It asserts its own status codes as it goes."""
     result = subprocess.run(
         [sys.executable, str(build.EXAMPLES / "walkthrough.py"), "--project", str(example_project)],
         check=False,
@@ -204,32 +168,37 @@ def test_the_walkthrough_visits_every_app(example_project: Path) -> None:
     )
 
     assert result.returncode == 0, result.stdout + result.stderr
-    assert "Every installed app answered." in result.stdout
-    assert "/api/v2/notes/" in result.stdout, "the feature app's second version was not toured"
-    assert "/api/v1/cms/pages/home" in result.stdout, "the content app was not toured"
-    assert "/api/v1/notifications" in result.stdout, "the notifications API was not toured"
-    assert "/ws/notifications" in result.stdout, "the notification socket was not toured"
-    assert "/api/v1/shop/checkout" in result.stdout, "the shop was not toured"
-    assert "/api/v1/support" in result.stdout, "the support desk was not toured"
-    assert "/ws/support" in result.stdout, "the support socket was not toured"
-    assert "/api/v1/wallet/deposits" in result.stdout, "the wallet was not toured"
+    return result.stdout
+
+
+def test_the_walkthrough_visits_every_app(tour: str) -> None:
+    """The tour asserts its own status codes, so a zero exit is the assertion."""
+    assert "Every installed app answered." in tour
+    assert "/api/v2/notes/" in tour, "the feature app's second version was not toured"
+    assert "/api/v1/cms/pages/home" in tour, "the content app was not toured"
+    assert "/api/v1/notifications" in tour, "the notifications API was not toured"
+    assert "/ws/notifications" in tour, "the notification socket was not toured"
+    assert "/api/v1/shop/checkout" in tour, "the shop was not toured"
+    assert "/api/v1/support" in tour, "the support desk was not toured"
+    assert "/ws/support" in tour, "the support socket was not toured"
+    assert "/api/v1/wallet/deposits" in tour, "the wallet was not toured"
     # The wallet section compares itself against the app's routers, as the
     # support one does, and prints the totals it found.
-    wallet = re.search(r"toured (\d+) of (\d+) wallet endpoints", result.stdout)
+    wallet = re.search(r"toured (\d+) of (\d+) wallet endpoints", tour)
     assert wallet is not None, "the wallet section printed no coverage line"
-    assert wallet.group(1) == wallet.group(2), result.stdout
-    assert "manage.py wallet_archive" in result.stdout, "the archive job was not run"
-    assert "/api/v1/club/join" in result.stdout, "the club was not toured"
-    club = re.search(r"toured (\d+) of (\d+) club endpoints", result.stdout)
+    assert wallet.group(1) == wallet.group(2), tour
+    assert "manage.py wallet_archive" in tour, "the archive job was not run"
+    assert "/api/v1/club/join" in tour, "the club was not toured"
+    club = re.search(r"toured (\d+) of (\d+) club endpoints", tour)
     assert club is not None, "the club section printed no coverage line"
-    assert club.group(1) == club.group(2), result.stdout
-    flags = re.search(r"toured (\d+) of (\d+) flags endpoints", result.stdout)
+    assert club.group(1) == club.group(2), tour
+    flags = re.search(r"toured (\d+) of (\d+) flags endpoints", tour)
     assert flags is not None, "the flags section printed no coverage line"
-    assert flags.group(1) == flags.group(2), result.stdout
-    assert "admin pages opened" in result.stdout, "the admin was not toured"
+    assert flags.group(1) == flags.group(2), tour
+    assert "admin pages opened" in tour, "the admin was not toured"
 
 
-def test_the_walkthrough_tours_the_whole_support_surface(example_project: Path) -> None:
+def test_the_walkthrough_tours_the_whole_support_surface(tour: str) -> None:
     """The support tour checks itself against the app's registries and says so.
 
     Asserted on the printed totals rather than on a list of routes, for the
@@ -237,65 +206,45 @@ def test_the_walkthrough_tours_the_whole_support_surface(example_project: Path) 
     itself against the router and the socket's command tuple, so naming them
     again here would be a third list to keep in step.
     """
-    import re
-
-    result = subprocess.run(
-        [sys.executable, str(build.EXAMPLES / "walkthrough.py"), "--project", str(example_project)],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=build.pristine_environment(),
-    )
-
-    assert result.returncode == 0, result.stdout + result.stderr
     toured = re.search(
         r"toured (\d+) of (\d+) support endpoints and (\d+) of (\d+) socket commands",
-        result.stdout,
+        tour,
     )
     assert toured is not None, "the support section printed no coverage line"
     endpoints, all_endpoints, commands, all_commands = (int(part) for part in toured.groups())
-    assert endpoints == all_endpoints, result.stdout
-    assert commands == all_commands, result.stdout
+    assert endpoints == all_endpoints, tour
+    assert commands == all_commands, tour
     # A surface this small would mean the tour is checking itself against an
     # app that has stopped registering most of itself.
-    assert all_endpoints > 20 and all_commands > 25, result.stdout
+    assert all_endpoints > 20 and all_commands > 25, tour
 
 
-def test_the_walkthrough_opens_every_registered_admin(example_project: Path) -> None:
+def test_the_walkthrough_opens_every_registered_admin(tour: str) -> None:
     """The API is half the project; a broken changelist has to fail the tour too.
 
     Asserted on the count rather than on a list of screens: the tour walks
     Django's own registry, so naming the screens here would be a second list to
     keep in step with the first.
     """
-    import re
-
-    result = subprocess.run(
-        [sys.executable, str(build.EXAMPLES / "walkthrough.py"), "--project", str(example_project)],
-        check=False,
-        capture_output=True,
-        text=True,
-        env=build.pristine_environment(),
-    )
-
-    assert result.returncode == 0, result.stdout + result.stderr
-    opened = re.search(r"(\d+) admin pages opened", result.stdout)
+    opened = re.search(r"(\d+) admin pages opened", tour)
     assert opened is not None, "the admin section printed no count"
     # One index, plus a changelist per registered model, plus the handful of
     # screens the tour opens on their own. Well over thirty with every app on;
     # a number this side of it means an app stopped registering its admin.
-    assert int(opened.group(1)) > 30, result.stdout
-    assert "/admin/cms/page/" in result.stdout, "the CMS content screen was not opened"
-    assert "/admin/shop/order/" in result.stdout, "the shop admin was not opened"
-    assert "/admin/notifications/notification/add/" in result.stdout
+    assert int(opened.group(1)) > 30, tour
+    assert "/admin/cms/page/" in tour, "the CMS content screen was not opened"
+    assert "/admin/shop/order/" in tour, "the shop admin was not opened"
+    assert "/admin/notifications/notification/add/" in tour
 
 
-def test_building_twice_into_the_same_place_is_refused(tmp_path: Path) -> None:
+def test_building_twice_into_the_same_place_is_refused(example_project: Path) -> None:
     """Half-overwriting somebody's project is worse than making them say --rebuild."""
-    destination = tmp_path / "example-api"
-    build.build(destination)
-
     with pytest.raises(FileExistsError):
-        build.build(destination)
+        build.build(example_project)
 
-    assert build.build(destination, rebuild=True) == destination.resolve()
+    assert (example_project / "manage.py").is_file()
+
+
+def test_a_rebuild_starts_from_an_empty_directory(example_project: Path) -> None:
+    """The fixture built over a directory with something in it, which is gone."""
+    assert not (example_project / "left-over.txt").exists()

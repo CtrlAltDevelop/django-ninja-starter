@@ -25,7 +25,7 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n!apps/webhooks/grpc/webhooks.proto\x12\x0f\x63onfig.webhooks\x1a\x1bgoogle/protobuf/empty.proto\",\n\rCreateRequest\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\x0e\n\x06\x65vents\x18\x02 \x03(\t\"$\n\rDeleteRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\"\x1f\n\x0c\x44\x65leteResult\x12\x0f\n\x07\x64\x65leted\x18\x01 \x01(\x08\"D\n\x0c\x44\x65liveryList\x12\x34\n\ndeliveries\x18\x01 \x03(\x0b\x32 .config.webhooks.WebhookDelivery\"C\n\x0c\x45ndpointList\x12\x33\n\tendpoints\x18\x01 \x03(\x0b\x32 .config.webhooks.WebhookEndpoint\";\n\x15ListDeliveriesRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\x05\"\"\n\x0bPingRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\"<\n\x10RedeliverRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\x13\n\x0b\x64\x65livery_id\x18\x02 \x01(\t\"*\n\x13RotateSecretRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\"g\n\rUpdateRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\x0b\n\x03url\x18\x02 \x01(\t\x12\x0e\n\x06\x65vents\x18\x03 \x03(\t\x12\x16\n\tis_active\x18\x04 \x01(\x08H\x00\x88\x01\x01\x42\x0c\n\n_is_active\"m\n\x0eWebhookAttempt\x12\x0e\n\x06number\x18\x01 \x01(\x05\x12\x13\n\x0bstatus_code\x18\x02 \x01(\x05\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x13\n\x0b\x64uration_ms\x18\x04 \x01(\x05\x12\x12\n\ncreated_at\x18\x05 \x01(\t\"u\n\x16WebhookAttemptResponse\x12\x0e\n\x06number\x18\x01 \x01(\x05\x12\x13\n\x0bstatus_code\x18\x02 \x01(\x05\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x13\n\x0b\x64uration_ms\x18\x04 \x01(\x05\x12\x12\n\ncreated_at\x18\x05 \x01(\t\"\xb9\x01\n\x0fWebhookDelivery\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05\x65vent\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x10\n\x08\x61ttempts\x18\x04 \x01(\x05\x12\x17\n\x0fnext_attempt_at\x18\x05 \x01(\t\x12\x12\n\ncreated_at\x18\x06 \x01(\t\x12<\n\x0b\x61ttempt_log\x18\x07 \x03(\x0b\x32\'.config.webhooks.WebhookAttemptResponse\"\x8f\x01\n\x0fWebhookEndpoint\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0b\n\x03url\x18\x02 \x01(\t\x12\x0e\n\x06\x65vents\x18\x03 \x03(\t\x12\x11\n\tis_active\x18\x04 \x01(\x08\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x0e\n\x06secret\x18\x06 \x01(\t\x12\x1c\n\x14\x63onsecutive_failures\x18\x07 \x01(\x05\x32\x8e\x05\n\x11WebhookController\x12L\n\x06\x43reate\x12\x1e.config.webhooks.CreateRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x12I\n\x06\x44\x65lete\x12\x1e.config.webhooks.DeleteRequest\x1a\x1d.config.webhooks.DeleteResult\"\x00\x12?\n\x04List\x12\x16.google.protobuf.Empty\x1a\x1d.config.webhooks.EndpointList\"\x00\x12Y\n\x0eListDeliveries\x12&.config.webhooks.ListDeliveriesRequest\x1a\x1d.config.webhooks.DeliveryList\"\x00\x12H\n\x04Ping\x12\x1c.config.webhooks.PingRequest\x1a .config.webhooks.WebhookDelivery\"\x00\x12R\n\tRedeliver\x12!.config.webhooks.RedeliverRequest\x1a .config.webhooks.WebhookDelivery\"\x00\x12X\n\x0cRotateSecret\x12$.config.webhooks.RotateSecretRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x12L\n\x06Update\x12\x1e.config.webhooks.UpdateRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n!apps/webhooks/grpc/webhooks.proto\x12\x0f\x63onfig.webhooks\x1a\x1bgoogle/protobuf/empty.proto\",\n\rCreateRequest\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\x0e\n\x06\x65vents\x18\x02 \x03(\t\"$\n\rDeleteRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\"\x1f\n\x0c\x44\x65leteResult\x12\x0f\n\x07\x64\x65leted\x18\x01 \x01(\x08\"D\n\x0c\x44\x65liveryList\x12\x34\n\ndeliveries\x18\x01 \x03(\x0b\x32 .config.webhooks.WebhookDelivery\"C\n\x0c\x45ndpointList\x12\x33\n\tendpoints\x18\x01 \x03(\x0b\x32 .config.webhooks.WebhookEndpoint\"Z\n\x15ListDeliveriesRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\r\n\x05limit\x18\x02 \x01(\x05\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\r\n\x05\x65vent\x18\x04 \x01(\t\"\"\n\x0bPingRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\"-\n\x16RedeliverFailedRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\":\n\x15RedeliverFailedResult\x12\x0e\n\x06queued\x18\x01 \x01(\x05\x12\x11\n\tremaining\x18\x02 \x01(\x05\"<\n\x10RedeliverRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\x13\n\x0b\x64\x65livery_id\x18\x02 \x01(\t\"A\n\x13RotateSecretRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\x15\n\rgrace_minutes\x18\x02 \x01(\x05\"g\n\rUpdateRequest\x12\x13\n\x0b\x65ndpoint_id\x18\x01 \x01(\t\x12\x0b\n\x03url\x18\x02 \x01(\t\x12\x0e\n\x06\x65vents\x18\x03 \x03(\t\x12\x16\n\tis_active\x18\x04 \x01(\x08H\x00\x88\x01\x01\x42\x0c\n\n_is_active\"m\n\x0eWebhookAttempt\x12\x0e\n\x06number\x18\x01 \x01(\x05\x12\x13\n\x0bstatus_code\x18\x02 \x01(\x05\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x13\n\x0b\x64uration_ms\x18\x04 \x01(\x05\x12\x12\n\ncreated_at\x18\x05 \x01(\t\"u\n\x16WebhookAttemptResponse\x12\x0e\n\x06number\x18\x01 \x01(\x05\x12\x13\n\x0bstatus_code\x18\x02 \x01(\x05\x12\r\n\x05\x65rror\x18\x03 \x01(\t\x12\x13\n\x0b\x64uration_ms\x18\x04 \x01(\x05\x12\x12\n\ncreated_at\x18\x05 \x01(\t\"\xb9\x01\n\x0fWebhookDelivery\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05\x65vent\x18\x02 \x01(\t\x12\x0e\n\x06status\x18\x03 \x01(\t\x12\x10\n\x08\x61ttempts\x18\x04 \x01(\x05\x12\x17\n\x0fnext_attempt_at\x18\x05 \x01(\t\x12\x12\n\ncreated_at\x18\x06 \x01(\t\x12<\n\x0b\x61ttempt_log\x18\x07 \x03(\x0b\x32\'.config.webhooks.WebhookAttemptResponse\"\xb3\x01\n\x0fWebhookEndpoint\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0b\n\x03url\x18\x02 \x01(\t\x12\x0e\n\x06\x65vents\x18\x03 \x03(\t\x12\x11\n\tis_active\x18\x04 \x01(\x08\x12\x12\n\ncreated_at\x18\x05 \x01(\t\x12\x0e\n\x06secret\x18\x06 \x01(\t\x12\x1c\n\x14\x63onsecutive_failures\x18\x07 \x01(\x05\x12\"\n\x1aprevious_secret_expires_at\x18\x08 \x01(\t2\xf4\x05\n\x11WebhookController\x12L\n\x06\x43reate\x12\x1e.config.webhooks.CreateRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x12I\n\x06\x44\x65lete\x12\x1e.config.webhooks.DeleteRequest\x1a\x1d.config.webhooks.DeleteResult\"\x00\x12?\n\x04List\x12\x16.google.protobuf.Empty\x1a\x1d.config.webhooks.EndpointList\"\x00\x12Y\n\x0eListDeliveries\x12&.config.webhooks.ListDeliveriesRequest\x1a\x1d.config.webhooks.DeliveryList\"\x00\x12H\n\x04Ping\x12\x1c.config.webhooks.PingRequest\x1a .config.webhooks.WebhookDelivery\"\x00\x12R\n\tRedeliver\x12!.config.webhooks.RedeliverRequest\x1a .config.webhooks.WebhookDelivery\"\x00\x12\x64\n\x0fRedeliverFailed\x12\'.config.webhooks.RedeliverFailedRequest\x1a&.config.webhooks.RedeliverFailedResult\"\x00\x12X\n\x0cRotateSecret\x12$.config.webhooks.RotateSecretRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x12L\n\x06Update\x12\x1e.config.webhooks.UpdateRequest\x1a .config.webhooks.WebhookEndpoint\"\x00\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -43,23 +43,27 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_ENDPOINTLIST']._serialized_start=270
   _globals['_ENDPOINTLIST']._serialized_end=337
   _globals['_LISTDELIVERIESREQUEST']._serialized_start=339
-  _globals['_LISTDELIVERIESREQUEST']._serialized_end=398
-  _globals['_PINGREQUEST']._serialized_start=400
-  _globals['_PINGREQUEST']._serialized_end=434
-  _globals['_REDELIVERREQUEST']._serialized_start=436
-  _globals['_REDELIVERREQUEST']._serialized_end=496
-  _globals['_ROTATESECRETREQUEST']._serialized_start=498
-  _globals['_ROTATESECRETREQUEST']._serialized_end=540
-  _globals['_UPDATEREQUEST']._serialized_start=542
-  _globals['_UPDATEREQUEST']._serialized_end=645
-  _globals['_WEBHOOKATTEMPT']._serialized_start=647
-  _globals['_WEBHOOKATTEMPT']._serialized_end=756
-  _globals['_WEBHOOKATTEMPTRESPONSE']._serialized_start=758
-  _globals['_WEBHOOKATTEMPTRESPONSE']._serialized_end=875
-  _globals['_WEBHOOKDELIVERY']._serialized_start=878
-  _globals['_WEBHOOKDELIVERY']._serialized_end=1063
-  _globals['_WEBHOOKENDPOINT']._serialized_start=1066
-  _globals['_WEBHOOKENDPOINT']._serialized_end=1209
-  _globals['_WEBHOOKCONTROLLER']._serialized_start=1212
-  _globals['_WEBHOOKCONTROLLER']._serialized_end=1866
+  _globals['_LISTDELIVERIESREQUEST']._serialized_end=429
+  _globals['_PINGREQUEST']._serialized_start=431
+  _globals['_PINGREQUEST']._serialized_end=465
+  _globals['_REDELIVERFAILEDREQUEST']._serialized_start=467
+  _globals['_REDELIVERFAILEDREQUEST']._serialized_end=512
+  _globals['_REDELIVERFAILEDRESULT']._serialized_start=514
+  _globals['_REDELIVERFAILEDRESULT']._serialized_end=572
+  _globals['_REDELIVERREQUEST']._serialized_start=574
+  _globals['_REDELIVERREQUEST']._serialized_end=634
+  _globals['_ROTATESECRETREQUEST']._serialized_start=636
+  _globals['_ROTATESECRETREQUEST']._serialized_end=701
+  _globals['_UPDATEREQUEST']._serialized_start=703
+  _globals['_UPDATEREQUEST']._serialized_end=806
+  _globals['_WEBHOOKATTEMPT']._serialized_start=808
+  _globals['_WEBHOOKATTEMPT']._serialized_end=917
+  _globals['_WEBHOOKATTEMPTRESPONSE']._serialized_start=919
+  _globals['_WEBHOOKATTEMPTRESPONSE']._serialized_end=1036
+  _globals['_WEBHOOKDELIVERY']._serialized_start=1039
+  _globals['_WEBHOOKDELIVERY']._serialized_end=1224
+  _globals['_WEBHOOKENDPOINT']._serialized_start=1227
+  _globals['_WEBHOOKENDPOINT']._serialized_end=1406
+  _globals['_WEBHOOKCONTROLLER']._serialized_start=1409
+  _globals['_WEBHOOKCONTROLLER']._serialized_end=2165
 # @@protoc_insertion_point(module_scope)

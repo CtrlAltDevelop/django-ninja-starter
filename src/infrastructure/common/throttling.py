@@ -151,11 +151,28 @@ def guard_rate(key: str, limit: int, seconds: int) -> None:
 
     For a cap that has to hold on every transport, where a throttle is REST only.
     """
+    take_rate(key, limit, seconds)
+
+
+def take_rate(key: str, limit: int, seconds: int, wanted: int = 1) -> int:
+    """How many of ``wanted`` uses fit under the limit; refuses when none does."""
     if limit <= 0:
-        return
-    cache.add(f"rate:{key}", 0, seconds)
-    if cache.incr(f"rate:{key}") > limit:
+        return wanted
+    used = _count(f"rate:{key}", wanted, seconds)
+    allowed = wanted - max(0, used - limit)
+    if allowed <= 0:
         raise ApiError("Too many requests. Try again later.", status=429)
+    return allowed
+
+
+def _count(key: str, amount: int, seconds: int) -> int:
+    cache.add(key, 0, seconds)
+    try:
+        return int(cache.incr(key, amount))
+    except ValueError:
+        # The window ended between the two calls, so this use opens the next one.
+        cache.set(key, amount, seconds)
+        return amount
 
 
 def upload_throttles() -> list[BaseThrottle]:

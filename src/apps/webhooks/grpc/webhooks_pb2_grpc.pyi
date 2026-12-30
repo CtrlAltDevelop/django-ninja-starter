@@ -38,6 +38,7 @@ class WebhookControllerStub:
     ListDeliveries: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.ListDeliveriesRequest, _webhooks_pb2.DeliveryList]
     Ping: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.PingRequest, _webhooks_pb2.WebhookDelivery]
     Redeliver: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverRequest, _webhooks_pb2.WebhookDelivery]
+    RedeliverFailed: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverFailedRequest, _webhooks_pb2.RedeliverFailedResult]
     RotateSecret: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.RotateSecretRequest, _webhooks_pb2.WebhookEndpoint]
     Update: _grpc.UnaryUnaryMultiCallable[_webhooks_pb2.UpdateRequest, _webhooks_pb2.WebhookEndpoint]
 
@@ -50,6 +51,7 @@ class WebhookControllerAsyncStub(WebhookControllerStub):
     ListDeliveries: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.ListDeliveriesRequest, _webhooks_pb2.DeliveryList]  # type: ignore[assignment]
     Ping: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.PingRequest, _webhooks_pb2.WebhookDelivery]  # type: ignore[assignment]
     Redeliver: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverRequest, _webhooks_pb2.WebhookDelivery]  # type: ignore[assignment]
+    RedeliverFailed: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.RedeliverFailedRequest, _webhooks_pb2.RedeliverFailedResult]  # type: ignore[assignment]
     RotateSecret: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.RotateSecretRequest, _webhooks_pb2.WebhookEndpoint]  # type: ignore[assignment]
     Update: _aio.UnaryUnaryMultiCallable[_webhooks_pb2.UpdateRequest, _webhooks_pb2.WebhookEndpoint]  # type: ignore[assignment]
 
@@ -95,6 +97,13 @@ class WebhookControllerServicer(metaclass=_abc_1.ABCMeta):
         request: _webhooks_pb2.RedeliverRequest,
         context: _ServicerContext,
     ) -> _typing.Union[_webhooks_pb2.WebhookDelivery, _abc.Awaitable[_webhooks_pb2.WebhookDelivery]]: ...
+
+    @_abc_1.abstractmethod
+    def RedeliverFailed(
+        self,
+        request: _webhooks_pb2.RedeliverFailedRequest,
+        context: _ServicerContext,
+    ) -> _typing.Union[_webhooks_pb2.RedeliverFailedResult, _abc.Awaitable[_webhooks_pb2.RedeliverFailedResult]]: ...
 
     @_abc_1.abstractmethod
     def RotateSecret(

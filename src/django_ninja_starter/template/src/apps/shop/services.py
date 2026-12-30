@@ -24,6 +24,8 @@ at their own edge, rather than this file being written twice.
 """
 
 import json
+from collections.abc import Iterable
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -396,23 +398,30 @@ class ShopService:
         Whether a product is discounted depends on campaign rows and on the
         clock, and expressing that as SQL would mean teaching the database how
         this app resolves overlapping campaigns. So the live catalogue is walked
-        once, in id order, and the page is taken from what is left. That is a
-        full scan, and it is the honest cost of not storing a sale price that
-        goes stale -- a shop whose catalogue outgrows it wants a materialised
-        "on sale" flag maintained by a job, and this is the one method to change.
+        once, reading only the three columns the question needs, and the rows
+        themselves are loaded for the page alone. That is still a scan, and it
+        is the honest cost of not storing a sale price that goes stale -- a shop
+        whose catalogue outgrows it wants a materialised "on sale" flag
+        maintained by a job, and this is the one method to change.
         """
         discounts = running_discounts()
         size, start = options.bounded_page(limit, offset)
         if not discounts:
             return {"items": [], "total": 0, "limit": size, "offset": start}
         branches = reach(discounts)
-        every = list(matches)
+        # The sort columns stay out of `only`: `distinct()` adds what it orders by.
+        every = list(
+            matches.select_related(None).prefetch_related(None).only("pk", "price", "category_id")
+        )
         reached = discounted_ids(every, discounts)
-        on_sale = [product for product in every if product.pk in reached]
+        on_sale = [product.pk for product in every if product.pk in reached]
+        wanted = on_sale[start : start + size]
+        rows = {product.pk: product for product in listed_products().filter(pk__in=wanted)}
         return {
             "items": [
-                product_summary(product, buy_box(product, None, discounts, branches)[1])
-                for product in on_sale[start : start + size]
+                product_summary(rows[key], buy_box(rows[key], None, discounts, branches)[1])
+                for key in wanted
+                if key in rows
             ],
             "total": len(on_sale),
             "limit": size,
@@ -526,7 +535,7 @@ class ShopService:
         return collection_payload(
             collection,
             [
-                product_summary(product, price_of(product, None, discounts, branches))
+                product_summary(product, buy_box(product, None, discounts, branches)[1])
                 for product in products
             ],
         )
@@ -557,7 +566,7 @@ class ShopService:
         discounts = running_discounts()
         branches = reach(discounts)
         return [
-            product_summary(sibling, price_of(sibling, None, discounts, branches))
+            product_summary(sibling, buy_box(sibling, None, discounts, branches)[1])
             for sibling in siblings
         ]
 
@@ -565,16 +574,41 @@ class ShopService:
     # Reviews. Read by everybody, written by the account that owns one.
     # ------------------------------------------------------------------
 
-    def reviews(self, slug: str, *, limit: int | None = None, offset: int = 0) -> dict[str, Any]:
-        """The published reviews of one product, newest first, with the total."""
+    def reviews(
+        self,
+        slug: str,
+        *,
+        limit: int | None = None,
+        offset: int = 0,
+        rating: int | None = None,
+    ) -> dict[str, Any]:
+        """The published reviews of one product, newest first, with the total.
+
+        ``rating`` narrows the page to one number of stars. ``breakdown`` always
+        counts all of them, since it is what a shopper picks that number from.
+        """
+        if rating is not None and not 1 <= rating <= 5:
+            raise ShopRefused("A rating is between 1 and 5.")
         product = self._product_row(slug)
         published = (
             Review.objects.filter(product=product)
             .published()
             .select_related("user__profile", "product")
         )
+        counted = dict(
+            Review.objects.filter(product=product)
+            .published()
+            .order_by()
+            .values_list("rating")
+            .annotate(total=Count("pk"))
+        )
+        if rating is not None:
+            published = published.filter(rating=rating)
         size, start = options.bounded_page(limit, offset)
         return {
+            "breakdown": [
+                {"rating": stars, "count": counted.get(stars, 0)} for stars in range(5, 0, -1)
+            ],
             "items": [review_payload(review) for review in published[start : start + size]],
             "total": published.count(),
             "limit": size,
@@ -872,7 +906,7 @@ class ShopService:
         coupon = Coupon.objects.filter(code__iexact=typed).first()
         if coupon is None:
             return coupon_preview_payload(typed.upper(), Decimal("0.00"), "No such code.", subtotal)
-        refusal = coupon.refusal_for(subtotal)
+        refusal = coupon.refusal_for(subtotal, user)
         saving = Decimal("0.00") if refusal else coupon.saving(subtotal)
         return coupon_preview_payload(coupon.code, saving, refusal, subtotal)
 
@@ -920,25 +954,7 @@ class ShopService:
             # table and in primary-key order. Locking them line by line follows
             # the order the basket was filled, so two shoppers holding the same
             # two products in opposite orders would each wait on the other.
-            products = {
-                row.pk: row
-                for row in Product.objects.select_for_update()
-                .filter(pk__in={line.product_id for line in lines})
-                .order_by("pk")
-            }
-            variants = {
-                row.pk: row
-                for row in ProductVariant.objects.select_for_update()
-                .filter(pk__in={line.variant_id for line in lines if line.variant_id})
-                .order_by("pk")
-            }
-            offers = {
-                row.pk: row
-                for row in ProductOffer.objects.select_for_update()
-                .select_related("seller")
-                .filter(pk__in={line.offer_id for line in lines if line.offer_id})
-                .order_by("pk")
-            }
+            products, variants, offers = self._lock_shelves(lines)
             discounts, branches = running_discounts(), None
             rows: list[tuple[CartItem, Any, Any]] = []
             subtotal = Decimal("0.00")
@@ -963,7 +979,7 @@ class ShopService:
                 if coupon_code
                 else None
             )
-            if coupon_code and (coupon is None or not coupon.valid_for(subtotal)):
+            if coupon_code and (coupon is None or not coupon.valid_for(subtotal, user)):
                 raise ShopRefused("This coupon is not available for this cart.")
             coupon_discount = coupon.saving(subtotal) if coupon else Decimal("0.00")
             shipping_total = shipping.cost_for(subtotal - coupon_discount)
@@ -1024,10 +1040,15 @@ class ShopService:
             cart.items.all().delete()
         return order
 
-    def orders(self, user: Any, *, limit: int | None = None, offset: int = 0) -> dict[str, Any]:
-        """This account's orders, newest first."""
+    def orders(
+        self, user: Any, *, limit: int | None = None, offset: int = 0, status: str = ""
+    ) -> dict[str, Any]:
+        """This account's orders, newest first, or only the ones in one ``status``."""
+        if status and status not in OrderStatus.values:
+            raise ShopRefused(f"status is one of: {', '.join(OrderStatus.values)}.")
+        mine = Order.objects.filter(user=user)
         matches = (
-            Order.objects.filter(user=user)
+            (mine.filter(status=status) if status else mine)
             .select_related("coupon", "shipping_method", "invoice")
             .prefetch_related("items__product", "payments")
             .order_by("-created_at")
@@ -1077,7 +1098,9 @@ class ShopService:
                 # Marking it paid without taking the money would hand the goods
                 # over for free; a wallet order is paid by the wallet, only.
                 raise ShopRefused("This order is paid from the customer's wallet, not by hand.")
-            for reservation in locked.reservations.filter(released_at__isnull=True):
+            held = list(locked.reservations.filter(released_at__isnull=True))
+            self._lock_shelves(held)
+            for reservation in held:
                 Product.objects.filter(pk=reservation.product_id).update(
                     sales_count=F("sales_count") + reservation.quantity
                 )
@@ -1229,24 +1252,58 @@ class ShopService:
                 raise ShopNotFound("No such order.")
             if order.status != OrderStatus.PENDING:
                 raise ShopRefused("Only an unpaid order can be cancelled here.")
-            self._release_stock(order)
-            self._refund_payments(order)
-            self._return_coupon(order)
-            order.status = OrderStatus.CANCELLED
-            order.save(update_fields=["status", "updated_at"])
-            OrderEvent.objects.create(
-                order=order,
-                status=OrderStatus.CANCELLED,
-                note="Cancelled by the shopper.",
-                actor=user,
-            )
-            record(
-                user,
-                "cancel",
-                order,
-                {"status": [str(OrderStatus.PENDING), str(OrderStatus.CANCELLED)]},
-            )
+            self._cancel(order, actor=user, note="Cancelled by the shopper.")
         return order
+
+    def _cancel(self, order: Order, *, actor: Any, note: str) -> None:
+        """Cancel one unpaid order. Its row has to be locked already."""
+        self._refund_payments(order)
+        self._release_stock(order)
+        self._return_coupon(order)
+        order.status = OrderStatus.CANCELLED
+        order.save(update_fields=["status", "updated_at"])
+        OrderEvent.objects.create(order=order, status=OrderStatus.CANCELLED, note=note, actor=actor)
+        change = {"status": [str(OrderStatus.PENDING), str(OrderStatus.CANCELLED)]}
+        record(actor, "cancel", order, change)
+
+    def cancel_if_unpaid(self, order_id: Any, *, before: datetime) -> Order | None:
+        """Cancel an order placed before then and still not paid, or do nothing.
+
+        Asked again under the lock: it may have been paid since it was listed.
+        """
+        with transaction.atomic():
+            order = (
+                Order.objects.select_for_update(of=("self",))
+                .select_related("user")
+                .filter(pk=order_id, status=OrderStatus.PENDING, created_at__lt=before)
+                .first()
+            )
+            if order is not None:
+                self._cancel(order, actor=None, note="Cancelled: it was not paid in time.")
+        return order
+
+    def reorder(self, user: Any, number: str) -> dict[str, Any]:
+        """Put what an earlier order bought back in the basket, at today's prices.
+
+        What the shop can no longer sell is left out and named with the reason,
+        rather than refusing the rest.
+        """
+        order = self._order_row(user, number)
+        skipped: list[dict[str, str]] = []
+        for item in order.items.all():
+            try:
+                if item.product is None:
+                    raise ShopNotFound("No longer sold.")
+                self.add_to_cart(
+                    user,
+                    item.product.slug,
+                    variant_id=item.variant_id,
+                    offer_id=item.offer_id,
+                    quantity=item.quantity,
+                )
+            except (ShopNotFound, ShopRefused) as refusal:
+                skipped.append({"name": item.product_name, "reason": str(refusal)})
+        return {"cart": self.cart(user), "skipped": skipped}
 
     def advance_order(
         self,
@@ -1291,6 +1348,12 @@ class ShopService:
                 # Settling is more than a status: it turns reservations into
                 # sales and closes the payment attempt. One implementation.
                 return self.settle_order(locked, actor=actor)
+            if wanted in RESTOCKING_STATUSES:
+                # A cancelled order's pending attempt is closed too, or somebody
+                # could still settle a payment for an order that no longer exists.
+                # Before the shelves: paying locks the wallet and then the stock,
+                # and doing it the other way round here could deadlock with that.
+                self._refund_payments(locked)
             if wanted == OrderStatus.REFUNDED:
                 # Before the release, because both read the same reservations
                 # and releasing one closes it.
@@ -1300,10 +1363,6 @@ class ShopService:
             changed = ["status", "updated_at"]
             if wanted == OrderStatus.CANCELLED:
                 self._return_coupon(locked)
-            if wanted in RESTOCKING_STATUSES:
-                # A cancelled order's pending attempt is closed too, or somebody
-                # could still settle a payment for an order that no longer exists.
-                self._refund_payments(locked)
             if wanted == OrderStatus.SHIPPED:
                 locked.shipped_at = timezone.now()
                 locked.carrier = carrier or locked.carrier
@@ -1362,6 +1421,33 @@ class ShopService:
     # The small shared pieces.
     # ------------------------------------------------------------------
 
+    def _lock_shelves(
+        self, lines: Iterable[Any]
+    ) -> tuple[dict[Any, Product], dict[Any, ProductVariant], dict[Any, ProductOffer]]:
+        """Lock every row these lines or reservations touch, in the one order everybody uses.
+
+        One query per table, by primary key. Anything that moves stock or sales
+        for more than one line goes through here first, or two of them holding
+        the same two products in opposite orders wait on each other for ever.
+        """
+        rows = list(lines)
+        products = Product.objects.select_for_update().filter(
+            pk__in={row.product_id for row in rows}
+        )
+        variants = ProductVariant.objects.select_for_update().filter(
+            pk__in={row.variant_id for row in rows if row.variant_id}
+        )
+        offers = (
+            ProductOffer.objects.select_for_update()
+            .select_related("seller")
+            .filter(pk__in={row.offer_id for row in rows if row.offer_id})
+        )
+        return (
+            {row.pk: row for row in products.order_by("pk")},
+            {row.pk: row for row in variants.order_by("pk")},
+            {row.pk: row for row in offers.order_by("pk")},
+        )
+
     def _release_stock(self, order: Order) -> None:
         """Put back everything this order took off the shelf, exactly once.
 
@@ -1369,11 +1455,13 @@ class ShopService:
         once" true: a cancellation, a refund and a retry of either all ask the
         same question, and only the reservations still open answer it.
         """
-        for reservation in (
+        held = list(
             InventoryReservation.objects.select_for_update(of=("self",))
             .select_related("product", "variant", "offer")
             .filter(order=order, released_at__isnull=True)
-        ):
+        )
+        self._lock_shelves(held)
+        for reservation in held:
             self._move_stock(
                 reservation.product,
                 reservation.variant,
@@ -1393,7 +1481,9 @@ class ShopService:
         """
         if str(order.status) == OrderStatus.PENDING:
             return
-        for reservation in order.reservations.filter(released_at__isnull=True):
+        held = list(order.reservations.filter(released_at__isnull=True))
+        self._lock_shelves(held)
+        for reservation in held:
             Product.objects.filter(pk=reservation.product_id).update(
                 sales_count=Greatest(F("sales_count") - reservation.quantity, Value(0))
             )

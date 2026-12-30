@@ -320,6 +320,11 @@ class ProductPage(serializers.Serializer[dict[str, object]]):
     offset = serializers.IntegerField()
 
 
+class RatingCount(serializers.Serializer[dict[str, object]]):
+    rating = serializers.IntegerField()
+    count = serializers.IntegerField()
+
+
 class ReviewPage(serializers.Serializer[dict[str, object]]):
     items = Review(many=True)
     total = serializers.IntegerField()
@@ -327,6 +332,7 @@ class ReviewPage(serializers.Serializer[dict[str, object]]):
     offset = serializers.IntegerField()
     rating_average = serializers.CharField(required=False)
     rating_count = serializers.IntegerField(required=False)
+    breakdown = RatingCount(many=True)
 
 
 class Cart(serializers.Serializer[dict[str, object]]):
@@ -484,3 +490,17 @@ class Return(serializers.Serializer[dict[str, object]]):
     staff_note = serializers.CharField()
     created_at = serializers.CharField()
     decided_at = serializers.CharField()
+
+
+class SkippedLine(serializers.Serializer[dict[str, object]]):
+    name = serializers.CharField()
+    reason = serializers.CharField()
+
+
+class LowStockRow(serializers.Serializer[dict[str, object]]):
+    product = serializers.CharField()
+    name = serializers.CharField()
+    sku = serializers.CharField()
+    seller = serializers.CharField()
+    stock = serializers.IntegerField()
+    threshold = serializers.IntegerField()

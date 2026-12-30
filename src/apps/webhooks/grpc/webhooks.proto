@@ -11,6 +11,7 @@ service WebhookController {
     rpc ListDeliveries(ListDeliveriesRequest) returns (DeliveryList) {}
     rpc Ping(PingRequest) returns (WebhookDelivery) {}
     rpc Redeliver(RedeliverRequest) returns (WebhookDelivery) {}
+    rpc RedeliverFailed(RedeliverFailedRequest) returns (RedeliverFailedResult) {}
     rpc RotateSecret(RotateSecretRequest) returns (WebhookEndpoint) {}
     rpc Update(UpdateRequest) returns (WebhookEndpoint) {}
 }
@@ -39,10 +40,21 @@ message EndpointList {
 message ListDeliveriesRequest {
     string endpoint_id = 1;
     int32 limit = 2;
+    string status = 3;
+    string event = 4;
 }
 
 message PingRequest {
     string endpoint_id = 1;
+}
+
+message RedeliverFailedRequest {
+    string endpoint_id = 1;
+}
+
+message RedeliverFailedResult {
+    int32 queued = 1;
+    int32 remaining = 2;
 }
 
 message RedeliverRequest {
@@ -52,6 +64,7 @@ message RedeliverRequest {
 
 message RotateSecretRequest {
     string endpoint_id = 1;
+    int32 grace_minutes = 2;
 }
 
 message UpdateRequest {
@@ -95,5 +108,6 @@ message WebhookEndpoint {
     string created_at = 5;
     string secret = 6;
     int32 consecutive_failures = 7;
+    string previous_secret_expires_at = 8;
 }
 

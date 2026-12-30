@@ -24,6 +24,7 @@ from apps.notifications.rest.schemas import (
     PreferencesIn,
     PreferencesOut,
     ReadAllOut,
+    ReadManyIn,
     ReadOut,
     UnreadCountOut,
 )
@@ -126,6 +127,12 @@ def read_everything(request: HttpRequest) -> dict[str, int]:
     return notification_service.mark_all_read(request.user)
 
 
+@router.post("/read", response=ReadAllOut, summary="Mark a chosen set read")
+def read_many(request: HttpRequest, payload: ReadManyIn) -> dict[str, int]:
+    """For a client that marks what it has just shown. Ids it may not see are ignored."""
+    return notification_service.mark_many_read(request.user, payload.ids)
+
+
 @router.post("/dismiss-all", response=ReadAllOut, summary="Empty the tray")
 def dismiss_everything(request: HttpRequest) -> dict[str, int]:
     """Clear every notification out of this account's tray, marking them read.
@@ -137,13 +144,15 @@ def dismiss_everything(request: HttpRequest) -> dict[str, int]:
 
 
 @router.get("/preferences", response=PreferencesOut, summary="What you have muted")
-def read_preferences(request: HttpRequest) -> dict[str, list[str]]:
+def read_preferences(request: HttpRequest) -> dict[str, Any]:
     return notification_service.preferences(request.user)
 
 
-@router.put("/preferences", response=PreferencesOut, summary="Choose which levels to mute")
-def write_preferences(request: HttpRequest, payload: PreferencesIn) -> dict[str, list[str]]:
-    return notification_service.set_preferences(request.user, payload.muted_levels)
+@router.put("/preferences", response=PreferencesOut, summary="Mute levels, or ask for a digest")
+def write_preferences(request: HttpRequest, payload: PreferencesIn) -> dict[str, Any]:
+    return notification_service.set_preferences(
+        request.user, payload.muted_levels, payload.email_digest
+    )
 
 
 @router.get("/{notification_id}", response=NotificationOut, summary="Read one notification")

@@ -22,6 +22,7 @@ notification to anybody would need an authorisation model this app does not have
 and most projects do not want.
 """
 
+from collections.abc import Iterable
 from typing import Any
 from uuid import UUID
 
@@ -34,6 +35,7 @@ from apps.notifications.models import (
     dismiss,
     dismiss_all,
     mark_all_read,
+    mark_many_read,
     mark_read,
     mark_unread,
     restore,
@@ -46,7 +48,7 @@ MAX_PAGE = 200
 DEFAULT_PAGE = 50
 # Named out here because `NotificationService.list` shadows `list` inside the class.
 Levels = list[str]
-Preferences = dict[str, Levels]
+Preferences = dict[str, Any]
 
 
 class NotificationNotFound(LookupError):
@@ -180,17 +182,26 @@ class NotificationService:
 
     def preferences(self, user: Any) -> Preferences:
         found = NotificationPreference.objects.filter(user=user).first()
-        return {"muted_levels": list(found.muted_levels) if found else []}
+        return {
+            "muted_levels": list(found.muted_levels) if found else [],
+            "email_digest": bool(found and found.email_digest),
+        }
 
-    def set_preferences(self, user: Any, muted_levels: Levels) -> Preferences:
-        """Replace the muted levels; an empty list mutes nothing."""
-        if set(muted_levels) - set(Level.values):
+    def set_preferences(
+        self, user: Any, muted_levels: Levels | None = None, email_digest: bool | None = None
+    ) -> Preferences:
+        """Replace what is given; ``None`` leaves it. An empty list mutes nothing."""
+        if set(muted_levels or ()) - set(Level.values):
             raise ApiError(
                 f"Levels are: {', '.join(Level.values)}.", title=ResponseTitle.VALIDATION_ERROR
             )
-        muted = sorted(set(muted_levels))
-        NotificationPreference.objects.update_or_create(user=user, defaults={"muted_levels": muted})
-        return {"muted_levels": muted}
+        changes: dict[str, Any] = {}
+        if muted_levels is not None:
+            changes["muted_levels"] = sorted(set(muted_levels))
+        if email_digest is not None:
+            changes["email_digest"] = email_digest
+        NotificationPreference.objects.update_or_create(user=user, defaults=changes)
+        return self.preferences(user)
 
     # -- changing state ---------------------------------------------------
 
@@ -244,6 +255,22 @@ class NotificationService:
 
     def mark_all_read(self, user: Any) -> dict[str, int]:
         return self._all(user, mark_all_read, "read_all")
+
+    def mark_many_read(self, user: Any, notification_ids: Iterable[UUID | str]) -> dict[str, int]:
+        """Read the ones a client has just shown, in one call. Ids it cannot see are ignored."""
+        try:
+            wanted = {UUID(str(identifier)) for identifier in notification_ids}
+        except ValueError:
+            raise ApiError(
+                "That is not a notification id.", title=ResponseTitle.VALIDATION_ERROR
+            ) from None
+        if len(wanted) > MAX_PAGE:
+            raise ApiError(f"Give at most {MAX_PAGE} ids.", title=ResponseTitle.VALIDATION_ERROR)
+        count = mark_many_read(user, wanted)
+        remaining = unread_count(user)
+        if count:
+            publish_state(user, "read", unread=remaining, ids=sorted(wanted))
+        return {"count": count, "unread": remaining}
 
     def dismiss_all(self, user: Any) -> dict[str, int]:
         """Empty the tray. Everything it cleared is marked read on the way out."""
