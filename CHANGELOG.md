@@ -6,6 +6,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-30
+
+**Upgrading.** Run `manage.py migrate`: apikeys, files, flags, notifications, shop and webhooks each add a migration.
+
 ### Security
 
 - `DJANGO_TRUSTED_PROXY_COUNT`: the client address is read from the entry your own proxies vouch
