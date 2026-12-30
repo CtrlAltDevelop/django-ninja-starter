@@ -267,7 +267,7 @@ def change_flag(actor: Any, key: str, fields: dict[str, Any], *, create: bool = 
         except ValidationError as error:
             raise FlagError(" ".join(error.messages)) from None
         flag.save()
-        if changes:
+        if changes or created:
             record(actor, "flag.saved", flag, {"key": key, **changes})
     return flag
 
